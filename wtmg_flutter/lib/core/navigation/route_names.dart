@@ -1,0 +1,35 @@
+class RouteNames {
+  static const String home = '/';
+  static const String myTasks = '/my-tasks';
+  static const String taskDetail = '/task-detail';
+  static const String taskEdit = '/task-edit';
+  static const String lists = '/lists';
+  static const String listDetail = '/list-detail';
+  static const String listEdit = '/list-edit';
+  static const String projects = '/projects';
+  static const String projectDetail = '/project-detail';
+  static const String calendar = '/calendar';
+  static const String timeline = '/timeline';
+  static const String team = '/team';
+  static const String profile = '/profile';
+  static const String search = '/search';
+  static const String reports = '/reports';
+  static const String notifications = '/notifications';
+  static const String notificationSettings = '/notification-settings';
+  static const String settings = '/settings';
+  static const String profileSettings = '/profile-settings';
+  static const String backup = '/backup';
+  static const String admin = '/admin';
+  static const String adminApprovals = '/admin/approvals';
+  static const String adminPeople = '/admin/people';
+  static const String adminCategories = '/admin/categories';
+  static const String adminGroupDetails = '/admin/group-details';
+  static const String adminGroupBackups = '/admin/group-backups';
+  static const String adminAppReleases = '/admin/app-releases';
+  static const String adminSystemStatus = '/admin/system-status';
+  static const String authSignIn = '/auth/sign-in';
+  static const String authSignUp = '/auth/sign-up';
+  static const String authConfirmEmail = '/auth/confirm-email';
+  static const String authResetPassword = '/auth/reset-password';
+  static const String authPendingApproval = '/auth/pending-approval';
+}
