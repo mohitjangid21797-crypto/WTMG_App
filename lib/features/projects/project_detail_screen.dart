@@ -96,7 +96,7 @@ class ProjectDetailScreen extends StatelessWidget {
                         firstDate: DateTime(DateTime.now().year - 2),
                         lastDate: DateTime(DateTime.now().year + 5),
                       );
-                      if (picked != null) {
+                      if (picked != null && ctx.mounted) {
                         setDialogState(() => dueDate = picked);
                       }
                     },

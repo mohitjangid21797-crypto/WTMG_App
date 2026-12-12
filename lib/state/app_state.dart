@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../data/demo/demo_data.dart';
 import '../data/models/academic_rank.dart';
 import '../data/models/admin_role.dart';
-import '../data/models/app_notification.dart';
 import '../data/models/app_user.dart';
 import '../data/models/category.dart';
 import '../data/models/project.dart';

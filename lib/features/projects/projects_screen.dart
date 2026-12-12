@@ -75,7 +75,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         firstDate: DateTime(DateTime.now().year - 1),
                         lastDate: DateTime(DateTime.now().year + 5),
                       );
-                      if (picked != null) {
+                      if (picked != null && ctx.mounted) {
                         setDialogState(() => dueDate = picked);
                       }
                     },
