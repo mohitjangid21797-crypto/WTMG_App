@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # wtmg_app
 
 A new Flutter project.
@@ -15,3 +16,7 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+=======
+# WTMG_App
+Water Resource managament
+>>>>>>> ca1dad4b38fbf649a4784ded974bb554a83bd763
