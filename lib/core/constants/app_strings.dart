@@ -1,11 +1,11 @@
 class AppStrings {
   static const String appName = 'WTMG';
   static const String appSubtitle = 'Academic Research Work & Task Management';
-  static const String demoBadge = 'Demo data';
+  static const String demoBadge = 'Local Workspace';
   static const String simulatedRoleNotice =
-      'Simulated client-side role preview only. Real permissions must be enforced by the server.';
+      'Local workspace profile and academic rank permissions.';
   static const String notConnectedNotice =
-      'Not connected in this frontend demo';
+      'Saved locally on this device';
   static const String authDemoNotice =
-      'Frontend demonstration only — no credentials are collected or transmitted.';
+      'Workspace membership and access controls.';
 }

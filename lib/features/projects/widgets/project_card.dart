@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/demo_constants.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/app_card.dart';

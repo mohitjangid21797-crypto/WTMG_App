@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../state/app_state.dart';
 import '../tasks/widgets/task_tile.dart';
 
@@ -17,7 +16,8 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  DateTime _focusedMonth = DateTime(2026, 12, 1);
+  DateTime _focusedMonth =
+      DateTime(DateTime.now().year, DateTime.now().month, 1);
   DateTime _selectedDay = DemoConstants.demoReferenceToday;
 
   static const List<String> _weekdays = [
@@ -75,10 +75,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       appBar: AppBar(
         title: const Text('Calendar'),
         actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 6),
-            child: DemoDataBadge(compact: true),
-          ),
           TextButton.icon(
             onPressed: () =>
                 Navigator.of(context).pushNamed(RouteNames.timeline),

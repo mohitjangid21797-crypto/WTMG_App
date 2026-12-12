@@ -1,31 +1,40 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
-import '../../core/widgets/status_chip.dart';
 import '../../data/models/admin_role.dart';
 import '../../state/app_state.dart';
 
-class GroupBackupsScreen extends StatelessWidget {
+class GroupBackupsScreen extends StatefulWidget {
   const GroupBackupsScreen({super.key});
+
+  @override
+  State<GroupBackupsScreen> createState() => _GroupBackupsScreenState();
+}
+
+class _GroupBackupsScreenState extends State<GroupBackupsScreen> {
+  final TextEditingController _restoreController = TextEditingController();
+  String? _statusMessage;
+  bool _isError = false;
+
+  @override
+  void dispose() {
+    _restoreController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final hasOwner = appState.userState.currentUser.hasAdminRole(AdminRole.owner);
+    final jsonBackup = appState.exportWorkspaceJson();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Group Backups'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -40,7 +49,7 @@ class GroupBackupsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Owner Admin Role Required (Simulated)',
+                        'Owner Admin Role Required',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -54,65 +63,91 @@ class GroupBackupsScreen extends StatelessWidget {
                       FilledButton.tonal(
                         onPressed: () => appState.userState
                             .toggleCurrentUserAdminRole(AdminRole.owner),
-                        child: const Text('Enable Simulated Owner Role'),
+                        child: const Text('Grant Owner Role'),
                       ),
                     ],
                   ),
                 )
               else ...[
+                const AppSectionHeader(
+                  title: 'Full Group Snapshot',
+                  subtitle: 'Export workspace members, projects, lists, and tasks.',
+                ),
                 AppCard(
-                  backgroundColor:
-                      theme.colorScheme.tertiaryContainer.withAlpha(65),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(
-                        Icons.cloud_off_outlined,
-                        color: theme.colorScheme.tertiary,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              AppStrings.notConnectedNotice,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'PostgreSQL group snapshots and off-site retention are handled by the server in a future integration phase.',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
+                      Text(
+                        '${appState.userState.users.length} members · ${appState.listState.allProjects.length} projects · ${appState.listState.allLists.length} lists · ${appState.taskState.allTasks.length} tasks',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: jsonBackup));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Group JSON backup copied to clipboard.'),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        label: const Text('Copy Group JSON Backup'),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 20),
-                const AppSectionHeader(title: 'Demo Snapshot Log'),
+                const AppSectionHeader(
+                  title: 'Restore Group Snapshot',
+                  subtitle: 'Paste previously exported WTMG JSON to restore.',
+                ),
                 AppCard(
-                  padding: EdgeInsets.zero,
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ListTile(
-                        leading: const Icon(Icons.storage_outlined),
-                        title: const Text('Scheduled Nightly Snapshot'),
-                        subtitle: const Text('Placeholder only — not connected'),
-                        trailing: const StatusChip(
-                          label: 'Demo only',
-                          color: Color(0xFF64748B),
+                      TextField(
+                        controller: _restoreController,
+                        maxLines: 5,
+                        decoration: const InputDecoration(
+                          labelText: 'Backup JSON',
+                          alignLabelWithHint: true,
                         ),
-                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Group backup triggers are not connected in this frontend demo.',
-                            ),
+                      ),
+                      if (_statusMessage != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          _statusMessage!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: _isError
+                                ? theme.colorScheme.error
+                                : theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
+                      ],
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          final ok = appState.importWorkspaceJson(
+                            _restoreController.text.trim(),
+                          );
+                          setState(() {
+                            if (ok) {
+                              _statusMessage = 'Group backup restored.';
+                              _isError = false;
+                              _restoreController.clear();
+                            } else {
+                              _statusMessage =
+                                  'Invalid JSON backup payload. Please verify formatting.';
+                              _isError = true;
+                            }
+                          });
+                        },
+                        icon: const Icon(Icons.restore_rounded, size: 18),
+                        label: const Text('Restore Group Backup'),
                       ),
                     ],
                   ),

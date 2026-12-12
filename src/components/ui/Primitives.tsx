@@ -30,7 +30,7 @@ export const DemoNoticeBanner: React.FC<{
   title?: string;
   message: string;
   action?: React.ReactNode;
-}> = ({ title = 'Frontend Demo', message, action }) => (
+}> = ({ title = 'Workspace Notice', message, action }) => (
   <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 text-xs text-slate-700 dark:text-slate-300">
     <div className="flex items-center gap-2 min-w-0">
       <span className="font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">

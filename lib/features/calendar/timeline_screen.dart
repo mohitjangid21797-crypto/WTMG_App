@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../state/app_state.dart';
 
@@ -20,20 +19,23 @@ class TimelineScreen extends StatelessWidget {
     final tasks = List.of(appState.visibleTasks)
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
 
-    final windowStart = DateTime(2026, 11, 1);
-    final windowEnd = DateTime(2027, 4, 30);
+    final now = DateTime.now();
+    var windowStart = DateTime(now.year, now.month - 1, 1);
+    var windowEnd = DateTime(now.year, now.month + 5, 1);
+    for (final p in projects) {
+      if (p.startDate.isBefore(windowStart)) {
+        windowStart = p.startDate.subtract(const Duration(days: 7));
+      }
+      if (p.dueDate.isAfter(windowEnd)) {
+        windowEnd = p.dueDate.add(const Duration(days: 7));
+      }
+    }
     final totalSpanDays =
         windowEnd.difference(windowStart).inDays.clamp(1, 3650);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Project Timeline'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -42,14 +44,15 @@ class TimelineScreen extends StatelessWidget {
             children: [
               AppSectionHeader(
                 title: 'Project Schedules',
-                subtitle: 'Nov 2026 – Apr 2027 window (Demo data)',
+                subtitle:
+                    '${DemoConstants.formatDate(windowStart)} – ${DemoConstants.formatDate(windowEnd)}',
               ),
               if (projects.isEmpty)
                 const AppCard(
                   child: AppEmptyState(
                     icon: Icons.view_timeline_outlined,
                     title: 'No visible projects',
-                    message: 'No projects are visible for the active role.',
+                    message: 'Create a project to track milestones on the timeline.',
                   ),
                 )
               else
@@ -164,7 +167,7 @@ class TimelineScreen extends StatelessWidget {
                   child: AppEmptyState(
                     icon: Icons.schedule_outlined,
                     title: 'No visible tasks',
-                    message: 'Switch demo roles to view other team timelines.',
+                    message: 'Create tasks to see their scheduled windows here.',
                   ),
                 )
               else

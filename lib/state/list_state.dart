@@ -39,8 +39,58 @@ class ListState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void deleteList(String listId) {
+    _lists = _lists.where((l) => l.id != listId).toList();
+    notifyListeners();
+  }
+
   void addCategory(Category category) {
     _categories = [..._categories, category];
+    notifyListeners();
+  }
+
+  void deleteCategory(String categoryId) {
+    _categories = _categories.where((c) => c.id != categoryId).toList();
+    notifyListeners();
+  }
+
+  void addProject(Project project) {
+    _projects = [project, ..._projects];
+    notifyListeners();
+  }
+
+  void updateProject(Project updated) {
+    _projects = _projects.map((p) => p.id == updated.id ? updated : p).toList();
+    notifyListeners();
+  }
+
+  void deleteProject(String projectId) {
+    _projects = _projects.where((p) => p.id != projectId).toList();
+    _lists = _lists.map((l) {
+      if (l.projectId != projectId) return l;
+      return WorkList(
+        id: l.id,
+        name: l.name,
+        description: l.description,
+        type: l.type,
+        ownerId: l.ownerId,
+        categoryId: l.categoryId,
+        visibilityLabel: l.visibilityLabel,
+        sharedWithUserIds: l.sharedWithUserIds,
+        seniorVisibilityEnabled: l.seniorVisibilityEnabled,
+      );
+    }).toList();
+    notifyListeners();
+  }
+
+  void replaceState({
+    required List<WorkList> lists,
+    required List<Category> categories,
+    required List<Project> projects,
+  }) {
+    _lists = lists;
+    _categories = categories;
+    _projects = projects;
     notifyListeners();
   }
 

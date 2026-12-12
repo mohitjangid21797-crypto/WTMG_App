@@ -92,64 +92,20 @@ class DemoAppRelease {
 }
 
 class DemoData {
-  static const List<DemoPendingApproval> initialApprovals = [
-    DemoPendingApproval(
-      id: 'apr-1',
-      displayName: 'Sneha Patil',
-      emailPlaceholder: 'sneha.patil@wtmg-demo.edu',
-      requestedRank: AcademicRank.mtech,
-      requestedSupervisorId: 'usr-meera',
-      submittedAtLabel: '2026-12-11 14:20',
-      note:
-          'Joining Water Resources Engineering thesis cohort for Monsoon 2027 runoff modeling.',
-      status: 'pending',
-    ),
-    DemoPendingApproval(
-      id: 'apr-2',
-      displayName: 'Vikram Rao',
-      emailPlaceholder: 'vikram.rao@wtmg-demo.edu',
-      requestedRank: AcademicRank.intern,
-      requestedSupervisorId: 'usr-arjun',
-      submittedAtLabel: '2026-12-10 17:05',
-      note: 'Winter research intern working on rain-gauge QA notebooks.',
-      status: 'pending',
-    ),
-  ];
+  static const List<DemoPendingApproval> initialApprovals = [];
 
   static const DemoGroupDetails initialGroupDetails = DemoGroupDetails(
-    groupName: 'WTMG — Water & Catchment Modeling Research Group',
-    institution: 'Institute of Water Resources & Environmental Systems (Demo)',
-    department: 'Department of Civil & Hydrological Engineering',
+    groupName: '',
+    institution: '',
+    department: '',
     policySummary:
         'Personal lists stay private unless explicitly shared. Work lists may allow visibility to senior academic ranks and direct supervisors. Admin roles manage group settings and categories without automatically exposing someone else\'s personal or restricted work.',
     seniorVisibilityDefault: true,
     requireApprovalForNewMembers: true,
   );
 
-  static const List<DemoAppRelease> releases = [
-    DemoAppRelease(
-      version: '0.9.0-demo',
-      releasedAt: '2026-12-12',
-      channel: 'Frontend Demo',
-      notes: [
-        'Material 3 responsive phone and tablet workspace',
-        'Simulated academic rank & separate admin role preview',
-        'Local task, list, subtask, review, and comment interactions',
-      ],
-    ),
-    DemoAppRelease(
-      version: '0.8.2-beta',
-      releasedAt: '2026-11-24',
-      channel: 'Internal Prototype',
-      notes: [
-        'Restricted-task visibility indicator and attachment demo rows',
-        'List templates for field sampling and manuscript submission',
-      ],
-    ),
-  ];
+  static const List<DemoAppRelease> releases = [];
 
-  /// Simulated client-side visibility rules for demo purposes only.
-  /// TODO(security): Replace with server-enforced authorization and PostgreSQL RLS.
   static bool isSupervisorOf(AppUser viewer, AppUser? owner) {
     if (owner == null) return false;
     return owner.supervisorIds.contains(viewer.id) ||

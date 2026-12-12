@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/models/admin_role.dart';
 import '../../data/models/category.dart';
 import '../../state/app_state.dart';
@@ -38,14 +37,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       iconLabel: _iconLabel,
       displayColor: AppColors.secondaryTeal,
       description: _descController.text.trim().isEmpty
-          ? 'Custom demo category added locally.'
+          ? 'Custom research category.'
           : _descController.text.trim(),
     );
     appState.listState.addCategory(category);
     _nameController.clear();
     _descController.clear();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Added category "${category.name}" (Demo).')),
+      SnackBar(content: Text('Added category "${category.name}".')),
     );
   }
 
@@ -60,12 +59,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Categories & Templates'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -80,7 +73,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Category Admin or Owner Role Required (Simulated)',
+                        'Category Admin or Owner Role Required',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -94,13 +87,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       FilledButton.tonal(
                         onPressed: () => appState.userState
                             .toggleCurrentUserAdminRole(AdminRole.categoryAdmin),
-                        child: const Text('Enable Simulated Category Admin'),
+                        child: const Text('Grant Category Admin Role'),
                       ),
                     ],
                   ),
                 )
               else ...[
-                const AppSectionHeader(title: 'Add Demo Category'),
+                const AppSectionHeader(title: 'Add Category'),
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,7 +114,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        value: _iconLabel,
+                        initialValue: _iconLabel,
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'Icon'),
                         items: const [
@@ -150,7 +143,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       FilledButton.icon(
                         onPressed: () => _addCategory(appState),
                         icon: const Icon(Icons.add_rounded, size: 18),
-                        label: const Text('Add Category (Demo)'),
+                        label: const Text('Add Category'),
                       ),
                     ],
                   ),
@@ -160,44 +153,60 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   title: 'Shared Categories',
                   subtitle: '${appState.listState.categories.length} configured',
                 ),
-                AppCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (var i = 0;
-                          i < appState.listState.categories.length;
-                          i++) ...[
-                        if (i > 0)
-                          Divider(
-                            height: 1,
-                            color: theme.colorScheme.outlineVariant,
+                if (appState.listState.categories.isEmpty)
+                  AppCard(
+                    child: Text(
+                      'No categories added yet. Create one above to organize lists and tasks.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                else
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (var i = 0;
+                            i < appState.listState.categories.length;
+                            i++) ...[
+                          if (i > 0)
+                            Divider(
+                              height: 1,
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                          Builder(
+                            builder: (context) {
+                              final cat = appState.listState.categories[i];
+                              return ListTile(
+                                leading: Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: cat.displayColor.withAlpha(24),
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  child: Icon(
+                                    cat.iconData,
+                                    size: 18,
+                                    color: cat.displayColor,
+                                  ),
+                                ),
+                                title: Text(cat.name),
+                                subtitle: Text(cat.description),
+                                trailing: IconButton(
+                                  tooltip: 'Delete category',
+                                  icon: const Icon(Icons.delete_outline, size: 20),
+                                  onPressed: () => appState.listState
+                                      .deleteCategory(cat.id),
+                                ),
+                              );
+                            },
                           ),
-                        Builder(
-                          builder: (context) {
-                            final cat = appState.listState.categories[i];
-                            return ListTile(
-                              leading: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: cat.displayColor.withAlpha(24),
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: Icon(
-                                  cat.iconData,
-                                  size: 18,
-                                  color: cat.displayColor,
-                                ),
-                              ),
-                              title: Text(cat.name),
-                              subtitle: Text(cat.description),
-                            );
-                          },
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
               ],
             ],
           ),

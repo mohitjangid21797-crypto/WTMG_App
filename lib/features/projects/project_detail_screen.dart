@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/demo/demo_data.dart';
 import '../../data/models/project.dart';
@@ -32,6 +31,186 @@ class ProjectDetailScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _showEditProjectDialog(
+    BuildContext context,
+    AppState appState,
+    Project project,
+  ) async {
+    final nameController = TextEditingController(text: project.name);
+    final descController = TextEditingController(text: project.description);
+    var visibleToWholeGroup = project.visibleToWholeGroup;
+    var progress = project.progress;
+    var dueDate = project.dueDate;
+    final memberRoles = <String, ProjectMemberRole>{
+      for (final m in project.members) m.userId: m.role,
+    };
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Edit Project'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    decoration: const InputDecoration(labelText: 'Project Name'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(labelText: 'Description'),
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: visibleToWholeGroup,
+                    title: const Text('Visible to whole group'),
+                    onChanged: (v) =>
+                        setDialogState(() => visibleToWholeGroup = v),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Progress: $progress%',
+                    style: Theme.of(ctx).textTheme.labelMedium,
+                  ),
+                  Slider(
+                    value: progress.toDouble(),
+                    min: 0,
+                    max: 100,
+                    divisions: 20,
+                    onChanged: (v) =>
+                        setDialogState(() => progress = v.round()),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        initialDate: dueDate,
+                        firstDate: DateTime(DateTime.now().year - 2),
+                        lastDate: DateTime(DateTime.now().year + 5),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => dueDate = picked);
+                      }
+                    },
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: Text('Due: ${DemoConstants.formatDate(dueDate)}'),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Member Roles',
+                    style: Theme.of(ctx).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  ...appState.userState.users.map((u) {
+                    return Row(
+                      children: [
+                        Expanded(child: Text(u.displayName)),
+                        DropdownButton<ProjectMemberRole?>(
+                          value: memberRoles[u.id],
+                          items: [
+                            const DropdownMenuItem<ProjectMemberRole?>(
+                              value: null,
+                              child: Text('None'),
+                            ),
+                            ...ProjectMemberRole.values.map(
+                              (r) => DropdownMenuItem<ProjectMemberRole?>(
+                                value: r,
+                                child: Text(r.label),
+                              ),
+                            ),
+                          ],
+                          onChanged: (role) {
+                            setDialogState(() {
+                              if (role == null) {
+                                memberRoles.remove(u.id);
+                              } else {
+                                memberRoles[u.id] = role;
+                              }
+                            });
+                          },
+                        ),
+                      ],
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (saved == true && nameController.text.trim().isNotEmpty) {
+      appState.listState.updateProject(
+        project.copyWith(
+          name: nameController.text.trim(),
+          description: descController.text.trim(),
+          visibleToWholeGroup: visibleToWholeGroup,
+          visibilityLabel: visibleToWholeGroup
+              ? 'Visible to whole group'
+              : 'Restricted to project members',
+          progress: progress,
+          dueDate: dueDate,
+          members: memberRoles.entries
+              .map((e) => ProjectMemberAssignment(userId: e.key, role: e.value))
+              .toList(),
+        ),
+      );
+    }
+
+    nameController.dispose();
+    descController.dispose();
+  }
+
+  Future<void> _confirmDeleteProject(
+    BuildContext context,
+    AppState appState,
+    Project project,
+  ) async {
+    final navigator = Navigator.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Project?'),
+        content: Text(
+          'Delete "${project.name}"? Linked lists and tasks will remain unlinked.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      appState.deleteProjectAndUnlink(project.id);
+      navigator.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
@@ -47,8 +226,7 @@ class ProjectDetailScreen extends StatelessWidget {
             child: AppEmptyState(
               icon: Icons.lock_outline,
               title: 'Project not accessible',
-              message:
-                  'This demo project is hidden for the active simulated role.',
+              message: 'This project is hidden for the active user.',
             ),
           ),
         ),
@@ -64,10 +242,18 @@ class ProjectDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Project Details'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
+        actions: [
+          IconButton(
+            tooltip: 'Edit project',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () =>
+                _showEditProjectDialog(context, appState, project),
+          ),
+          IconButton(
+            tooltip: 'Delete project',
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: () =>
+                _confirmDeleteProject(context, appState, project),
           ),
         ],
       ),
@@ -132,7 +318,9 @@ class ProjectDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      project.description,
+                      project.description.isEmpty
+                          ? 'No description provided.'
+                          : project.description,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -192,53 +380,66 @@ class ProjectDetailScreen extends StatelessWidget {
               const SizedBox(height: 20),
               AppSectionHeader(
                 title: 'Project Members & Roles',
-                subtitle: '${project.members.length} demo assignments',
+                subtitle: '${project.members.length} assigned members',
               ),
               AppCard(
                 padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < project.members.length; i++) ...[
-                      if (i > 0)
-                        Divider(
-                          height: 1,
-                          indent: 64,
-                          color: theme.colorScheme.outlineVariant,
+                child: project.members.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          'No members assigned yet. Tap Edit to assign team members.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      Builder(
-                        builder: (context) {
-                          final member = project.members[i];
-                          final user = appState.userState.usersById[member.userId];
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: user?.avatarColor ??
-                                  theme.colorScheme.primary,
-                              foregroundColor: Colors.white,
-                              child: Text(user?.initials ?? 'U'),
-                            ),
-                            title: Text(
-                              user?.displayName ?? member.userId,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            subtitle: Text(
-                              user?.academicRank.label ?? 'Member',
-                            ),
-                            trailing: StatusChip(
-                              label: member.role.label,
-                              color: _roleColor(member.role, theme),
-                            ),
-                            onTap: user == null
-                                ? null
-                                : () => Navigator.of(context).pushNamed(
-                                      RouteNames.profile,
-                                      arguments: user.id,
+                      )
+                    : Column(
+                        children: [
+                          for (var i = 0; i < project.members.length; i++) ...[
+                            if (i > 0)
+                              Divider(
+                                height: 1,
+                                indent: 64,
+                                color: theme.colorScheme.outlineVariant,
+                              ),
+                            Builder(
+                              builder: (context) {
+                                final member = project.members[i];
+                                final user =
+                                    appState.userState.usersById[member.userId];
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: user?.avatarColor ??
+                                        theme.colorScheme.primary,
+                                    foregroundColor: Colors.white,
+                                    child: Text(user?.initials ?? 'U'),
+                                  ),
+                                  title: Text(
+                                    user?.displayName ?? member.userId,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
                                     ),
-                          );
-                        },
+                                  ),
+                                  subtitle: Text(
+                                    user?.academicRank.label ?? 'Member',
+                                  ),
+                                  trailing: StatusChip(
+                                    label: member.role.label,
+                                    color: _roleColor(member.role, theme),
+                                  ),
+                                  onTap: user == null
+                                      ? null
+                                      : () => Navigator.of(context).pushNamed(
+                                            RouteNames.profile,
+                                            arguments: user.id,
+                                          ),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
                       ),
-                    ],
-                  ],
-                ),
               ),
               const SizedBox(height: 20),
               AppSectionHeader(
@@ -251,7 +452,7 @@ class ProjectDetailScreen extends StatelessWidget {
                     icon: Icons.list_alt_outlined,
                     title: 'No linked lists visible',
                     message:
-                        'Linked lists may be personal or restricted for the active demo user.',
+                        'Linked lists may be personal or restricted for the active user.',
                   ),
                 )
               else

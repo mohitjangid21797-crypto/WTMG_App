@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/demo_data_badge.dart';
+import '../../data/models/category.dart';
 import '../../data/models/work_list.dart';
 import '../../state/app_state.dart';
 
@@ -18,8 +18,9 @@ class _ListEditScreenState extends State<ListEditScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _descController;
+  late final TextEditingController _newCategoryController;
   late WorkListType _type;
-  late String _categoryId;
+  String? _categoryId;
   late bool _seniorVisibility;
   late List<String> _sharedUserIds;
   bool _initialized = false;
@@ -30,12 +31,14 @@ class _ListEditScreenState extends State<ListEditScreen> {
     if (_initialized) return;
     final appState = AppStateScope.of(context);
     final existing = widget.existingList;
+    final categories = appState.listState.categories;
 
     _nameController = TextEditingController(text: existing?.name ?? '');
     _descController = TextEditingController(text: existing?.description ?? '');
+    _newCategoryController = TextEditingController();
     _type = existing?.type ?? WorkListType.work;
-    _categoryId =
-        existing?.categoryId ?? appState.listState.categories.first.id;
+    _categoryId = existing?.categoryId ??
+        (categories.isNotEmpty ? categories.first.id : null);
     _seniorVisibility = existing?.seniorVisibilityEnabled ?? true;
     _sharedUserIds = List<String>.from(existing?.sharedWithUserIds ?? []);
     _initialized = true;
@@ -45,6 +48,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
   void dispose() {
     _nameController.dispose();
     _descController.dispose();
+    _newCategoryController.dispose();
     super.dispose();
   }
 
@@ -52,6 +56,24 @@ class _ListEditScreenState extends State<ListEditScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final appState = AppStateScope.of(context);
     final existing = widget.existingList;
+
+    var resolvedCategoryId = _categoryId;
+    if (resolvedCategoryId == null ||
+        !appState.listState.categoriesById.containsKey(resolvedCategoryId)) {
+      final catName = _newCategoryController.text.trim();
+      final id = 'cat-${DateTime.now().millisecondsSinceEpoch % 100000}';
+      appState.listState.addCategory(
+        Category(
+          id: id,
+          name: catName.isEmpty ? 'General Research' : catName,
+          iconLabel: 'modeling',
+          displayColor: const Color(0xFF1A56DB),
+          description: 'Workspace task category',
+        ),
+      );
+      resolvedCategoryId = id;
+    }
+
     final visibilityLabel = _type == WorkListType.personal
         ? (_sharedUserIds.isEmpty
             ? 'Personal list · Private to owner'
@@ -66,7 +88,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
           name: _nameController.text.trim(),
           description: _descController.text.trim(),
           type: _type,
-          categoryId: _categoryId,
+          categoryId: resolvedCategoryId,
           visibilityLabel: visibilityLabel,
           sharedWithUserIds: _sharedUserIds,
           seniorVisibilityEnabled:
@@ -76,12 +98,12 @@ class _ListEditScreenState extends State<ListEditScreen> {
     } else {
       appState.listState.addList(
         WorkList(
-          id: 'lst-${DateTime.now().millisecondsSinceEpoch % 10000}',
+          id: 'lst-${DateTime.now().millisecondsSinceEpoch % 100000}',
           name: _nameController.text.trim(),
           description: _descController.text.trim(),
           type: _type,
           ownerId: appState.userState.currentUser.id,
-          categoryId: _categoryId,
+          categoryId: resolvedCategoryId,
           visibilityLabel: visibilityLabel,
           sharedWithUserIds: _sharedUserIds,
           seniorVisibilityEnabled:
@@ -102,12 +124,6 @@ class _ListEditScreenState extends State<ListEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.existingList == null ? 'New List' : 'Edit List'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -152,21 +168,33 @@ class _ListEditScreenState extends State<ListEditScreen> {
                     onSelectionChanged: (s) => setState(() => _type = s.first),
                   ),
                   const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    value: _categoryId,
-                    decoration: const InputDecoration(labelText: 'Category'),
-                    items: categories
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c.id,
-                            child: Text(c.name),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _categoryId = v);
-                    },
-                  ),
+                  if (categories.isEmpty)
+                    TextFormField(
+                      controller: _newCategoryController,
+                      decoration: const InputDecoration(
+                        labelText: 'Category Name',
+                        hintText: 'e.g., Hydrological Modeling',
+                      ),
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      initialValue:
+                          categories.any((c) => c.id == _categoryId)
+                              ? _categoryId
+                              : null,
+                      decoration: const InputDecoration(labelText: 'Category'),
+                      items: categories
+                          .map(
+                            (c) => DropdownMenuItem(
+                              value: c.id,
+                              child: Text(c.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _categoryId = v);
+                      },
+                    ),
                   if (_type == WorkListType.work) ...[
                     const SizedBox(height: 8),
                     SwitchListTile(
@@ -181,39 +209,51 @@ class _ListEditScreenState extends State<ListEditScreen> {
                   ],
                   const SizedBox(height: 10),
                   Text(
-                    'Demo Sharing (Explicitly shared users)',
+                    'Explicitly Shared Members',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: appState.userState.users
-                        .where((u) => u.id != currentUserId)
-                        .map((u) {
-                      final selected = _sharedUserIds.contains(u.id);
-                      return FilterChip(
-                        label: Text(u.displayName),
-                        selected: selected,
-                        onSelected: (isSelected) {
-                          setState(() {
-                            if (isSelected) {
-                              _sharedUserIds.add(u.id);
-                            } else {
-                              _sharedUserIds.remove(u.id);
-                            }
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ),
+                  if (appState.userState.users
+                      .where((u) => u.id != currentUserId)
+                      .isEmpty)
+                    Text(
+                      'Add additional team members to share lists directly.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: appState.userState.users
+                          .where((u) => u.id != currentUserId)
+                          .map((u) {
+                        final selected = _sharedUserIds.contains(u.id);
+                        return FilterChip(
+                          label: Text(u.displayName),
+                          selected: selected,
+                          onSelected: (isSelected) {
+                            setState(() {
+                              if (isSelected) {
+                                _sharedUserIds.add(u.id);
+                              } else {
+                                _sharedUserIds.remove(u.id);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     onPressed: _save,
                     icon: const Icon(Icons.save_outlined),
                     label: Text(
                       widget.existingList == null
-                          ? 'Create Demo List'
+                          ? 'Create List'
                           : 'Save List Changes',
                     ),
                   ),

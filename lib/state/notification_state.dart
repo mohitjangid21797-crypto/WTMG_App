@@ -14,6 +14,25 @@ class NotificationState extends ChangeNotifier {
 
   int get unreadCount => _notifications.where((n) => !n.read).length;
 
+  void addNotification({
+    required String title,
+    required String message,
+    required DemoNotificationType type,
+    String? targetTaskId,
+  }) {
+    final next = AppNotification(
+      id: 'ntf-${DateTime.now().millisecondsSinceEpoch}',
+      title: title,
+      message: message,
+      type: type,
+      timestamp: DateTime.now(),
+      read: false,
+      targetTaskId: targetTaskId,
+    );
+    _notifications = [next, ..._notifications];
+    notifyListeners();
+  }
+
   void markRead(String id) {
     _notifications = _notifications
         .map((n) => n.id == id ? n.copyWith(read: true) : n)

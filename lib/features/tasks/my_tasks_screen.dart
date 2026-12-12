@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
@@ -93,12 +92,8 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
       appBar: AppBar(
         title: const Text('My Tasks'),
         actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 4),
-            child: DemoDataBadge(compact: true),
-          ),
           IconButton(
-            tooltip: 'Create new demo task',
+            tooltip: 'Create new task',
             icon: const Icon(Icons.add_rounded),
             onPressed: () =>
                 Navigator.of(context).pushNamed(RouteNames.taskEdit),
@@ -188,16 +183,29 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                 AppEmptyState(
                   title: 'No matching tasks',
                   message:
-                      'Try clearing one of the filters or switching to another role scope.',
-                  action: OutlinedButton(
-                    onPressed: () {
-                      setState(() {
-                        _statusFilter = null;
-                        _priorityFilter = null;
-                        _deadlineFilter = DeadlineFilter.all;
-                      });
-                    },
-                    child: const Text('Reset Filters'),
+                      'Create a new task or adjust your active filters and scope.',
+                  action: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => Navigator.of(context)
+                            .pushNamed(RouteNames.taskEdit),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('New Task'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () {
+                          setState(() {
+                            _statusFilter = null;
+                            _priorityFilter = null;
+                            _deadlineFilter = DeadlineFilter.all;
+                          });
+                        },
+                        child: const Text('Reset Filters'),
+                      ),
+                    ],
                   ),
                 )
               else
@@ -205,7 +213,7 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) => TaskTile(task: filtered[index]),
                 ),
             ],

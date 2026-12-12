@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/admin_role.dart';
 import '../../state/app_state.dart';
@@ -23,12 +22,6 @@ class ApprovalsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Member Approvals'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -43,7 +36,7 @@ class ApprovalsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Owner Admin Role Required (Simulated)',
+                        'Owner Admin Role Required',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -57,7 +50,7 @@ class ApprovalsScreen extends StatelessWidget {
                       FilledButton.tonal(
                         onPressed: () => appState.userState
                             .toggleCurrentUserAdminRole(AdminRole.owner),
-                        child: const Text('Enable Simulated Owner Role'),
+                        child: const Text('Grant Owner Role'),
                       ),
                     ],
                   ),
@@ -67,7 +60,7 @@ class ApprovalsScreen extends StatelessWidget {
                   child: AppEmptyState(
                     icon: Icons.how_to_reg_outlined,
                     title: 'No approval requests',
-                    message: 'All demo onboarding requests have been handled.',
+                    message: 'No pending membership requests right now.',
                   ),
                 )
               else
@@ -129,7 +122,7 @@ class ApprovalsScreen extends StatelessWidget {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'Marked ${req.displayName} as rejected (Demo).',
+                                          'Declined ${req.displayName}.',
                                         ),
                                       ),
                                     );
@@ -144,12 +137,12 @@ class ApprovalsScreen extends StatelessWidget {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          'Approved ${req.displayName} in local demo.',
+                                          'Approved ${req.displayName} and added to team.',
                                         ),
                                       ),
                                     );
                                   },
-                                  child: const Text('Approve (Demo)'),
+                                  child: const Text('Approve'),
                                 ),
                               ],
                             ),

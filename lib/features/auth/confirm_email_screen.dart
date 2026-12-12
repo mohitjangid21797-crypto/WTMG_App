@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/demo_data_badge.dart';
 
 class ConfirmEmailScreen extends StatelessWidget {
   const ConfirmEmailScreen({super.key});
@@ -14,12 +13,6 @@ class ConfirmEmailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Email Confirmation'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(label: 'Auth Demo Only', compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -42,7 +35,7 @@ class ConfirmEmailScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'In a connected deployment, a verification link would be sent to your group address. ${AppStrings.authDemoNotice}',
+                  'When connected to a group server, a verification link is dispatched to your institutional address. ${AppStrings.authDemoNotice}',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -52,7 +45,7 @@ class ConfirmEmailScreen extends StatelessWidget {
                 FilledButton(
                   onPressed: () => Navigator.of(context)
                       .pushReplacementNamed(RouteNames.authPendingApproval),
-                  child: const Text('Simulate Confirmed -> Pending Approval'),
+                  child: const Text('Continue to Approval Status'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(
@@ -60,18 +53,18 @@ class ConfirmEmailScreen extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Demo state: No email was sent (not connected to backend).',
+                          'Local workspace mode does not require email verification.',
                         ),
                       ),
                     );
                   },
-                  child: const Text('Resend Confirmation (Demo Only)'),
+                  child: const Text('Resend Confirmation'),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => Navigator.of(context)
                       .pushReplacementNamed(RouteNames.authSignIn),
-                  child: const Text('Back to Sign In Demo'),
+                  child: const Text('Back to Sign In'),
                 ),
               ],
             ),

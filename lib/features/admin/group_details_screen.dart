@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/models/admin_role.dart';
 import '../../state/app_state.dart';
 
@@ -56,12 +55,6 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Group Details'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -76,7 +69,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Owner Admin Role Required (Simulated)',
+                        'Owner Admin Role Required',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -90,7 +83,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
                       FilledButton.tonal(
                         onPressed: () => appState.userState
                             .toggleCurrentUserAdminRole(AdminRole.owner),
-                        child: const Text('Enable Simulated Owner Role'),
+                        child: const Text('Grant Owner Role'),
                       ),
                     ],
                   ),
@@ -161,7 +154,7 @@ class _GroupDetailsScreenState extends State<GroupDetailsScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(
-                                'Saved group settings locally (Demo).',
+                                'Saved group settings.',
                               ),
                             ),
                           );

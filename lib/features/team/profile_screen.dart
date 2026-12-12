@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../state/app_state.dart';
 import '../lists/widgets/list_card.dart';
@@ -32,7 +31,7 @@ class ProfileScreen extends StatelessWidget {
             child: AppEmptyState(
               icon: Icons.person_off_outlined,
               title: 'Profile unavailable',
-              message: 'This demo team member could not be found.',
+              message: 'This team member could not be found.',
             ),
           ),
         ),
@@ -95,12 +94,6 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Member Profile'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -191,7 +184,7 @@ class ProfileScreen extends StatelessWidget {
               AppSectionHeader(
                 title: 'Visible Lists',
                 subtitle:
-                    'Only shared or policy-visible lists appear for the active demo user.',
+                    'Only shared or policy-visible lists appear for the active user.',
               ),
               if (visibleListsForUser.isEmpty)
                 const AppCard(
@@ -199,7 +192,7 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.lock_person_outlined,
                     title: 'No visible lists',
                     message:
-                        'Personal lists or unshared work lists are hidden under demo visibility rules.',
+                        'Personal lists or unshared work lists remain hidden under workspace visibility rules.',
                   ),
                 )
               else

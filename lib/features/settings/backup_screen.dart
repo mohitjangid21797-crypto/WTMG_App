@@ -1,96 +1,152 @@
-import 'package:flutter/material.dart';
-import '../../core/constants/app_strings.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
-import '../../core/widgets/status_chip.dart';
+import '../../state/app_state.dart';
 
-class BackupScreen extends StatelessWidget {
+class BackupScreen extends StatefulWidget {
   const BackupScreen({super.key});
 
   @override
+  State<BackupScreen> createState() => _BackupScreenState();
+}
+
+class _BackupScreenState extends State<BackupScreen> {
+  final TextEditingController _restoreController = TextEditingController();
+  String? _statusMessage;
+  bool _isError = false;
+
+  @override
+  void dispose() {
+    _restoreController.dispose();
+    super.dispose();
+  }
+
+  void _copyBackup(BuildContext context, AppState appState) {
+    final jsonText = appState.exportWorkspaceJson();
+    Clipboard.setData(ClipboardData(text: jsonText));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Workspace JSON backup copied to clipboard.'),
+      ),
+    );
+  }
+
+  void _restoreBackup(AppState appState) {
+    final raw = _restoreController.text.trim();
+    if (raw.isEmpty) {
+      setState(() {
+        _statusMessage = 'Paste exported JSON backup data before restoring.';
+        _isError = true;
+      });
+      return;
+    }
+    final ok = appState.importWorkspaceJson(raw);
+    setState(() {
+      if (ok) {
+        _statusMessage = 'Workspace backup restored successfully.';
+        _isError = false;
+        _restoreController.clear();
+      } else {
+        _statusMessage = 'Invalid backup format. Please paste a valid WTMG JSON export.';
+        _isError = true;
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final exportPreview = appState.exportWorkspaceJson();
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Backup & Sync'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
+        title: const Text('Backup & Data Portability'),
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const AppSectionHeader(
+                title: 'Export Workspace Backup',
+                subtitle:
+                    'Copy your complete workspace JSON snapshot (users, projects, lists, tasks, and settings).',
+              ),
               AppCard(
-                backgroundColor:
-                    theme.colorScheme.tertiaryContainer.withAlpha(65),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.cloud_off_outlined,
-                          color: theme.colorScheme.tertiary,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            AppStrings.notConnectedNotice,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                    Text(
+                      '${appState.userState.users.length} members · ${appState.listState.projects.length} projects · ${appState.listState.allLists.length} lists · ${appState.taskState.allTasks.length} tasks',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 180),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: SingleChildScrollView(
+                        child: SelectableText(
+                          exportPreview,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
                           ),
                         ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Personal workspace exports, encrypted snapshots, and server synchronization require connecting to the future WTMG backend. No files or network transfers occur in this frontend demo.',
-                      style: theme.textTheme.bodySmall,
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () => _copyBackup(context, appState),
+                      icon: const Icon(Icons.copy_rounded, size: 18),
+                      label: const Text('Copy JSON Backup'),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
-              const AppSectionHeader(title: 'Demo Backup Options'),
+              const AppSectionHeader(
+                title: 'Restore from Backup',
+                subtitle: 'Paste previously exported WTMG JSON below.',
+              ),
               AppCard(
-                padding: EdgeInsets.zero,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.download_outlined),
-                      title: const Text('Personal Archive Snapshot'),
-                      subtitle: const Text(
-                        'Demo placeholder — file download not connected',
-                      ),
-                      trailing: const StatusChip(
-                        label: 'Demo only',
-                        color: Color(0xFF64748B),
-                      ),
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Personal backup export is not connected in this frontend demo.',
-                          ),
-                        ),
+                    TextField(
+                      controller: _restoreController,
+                      maxLines: 5,
+                      decoration: const InputDecoration(
+                        labelText: 'Backup JSON',
+                        hintText: '{"version":1,"users":[...]}',
+                        alignLabelWithHint: true,
                       ),
                     ),
-                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
-                    ListTile(
-                      leading: const Icon(Icons.sync_disabled_outlined),
-                      title: const Text('Background Server Sync'),
-                      subtitle: const Text('Offline local demo state active'),
-                      trailing: const StatusChip(
-                        label: 'Offline',
-                        color: Color(0xFFD97706),
+                    if (_statusMessage != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        _statusMessage!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: _isError
+                              ? theme.colorScheme.error
+                              : theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                    ],
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => _restoreBackup(appState),
+                      icon: const Icon(Icons.restore_rounded, size: 18),
+                      label: const Text('Restore Backup'),
                     ),
                   ],
                 ),

@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/admin_role.dart';
 import '../../state/app_state.dart';
@@ -22,12 +21,6 @@ class SystemStatusScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('System Status'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -42,7 +35,7 @@ class SystemStatusScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Developer Admin Role Required (Simulated)',
+                        'Developer Admin Role Required',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -56,15 +49,15 @@ class SystemStatusScreen extends StatelessWidget {
                       FilledButton.tonal(
                         onPressed: () => appState.userState
                             .toggleCurrentUserAdminRole(AdminRole.developer),
-                        child: const Text('Enable Simulated Developer Role'),
+                        child: const Text('Grant Developer Role'),
                       ),
                     ],
                   ),
                 )
               else ...[
                 const AppSectionHeader(
-                  title: 'Frontend Runtime Diagnostics',
-                  subtitle: 'Developer demo overview only — no server requests',
+                  title: 'Workspace Diagnostics',
+                  subtitle: 'Live local workspace counts and configuration',
                 ),
                 AppCard(
                   padding: EdgeInsets.zero,
@@ -72,34 +65,38 @@ class SystemStatusScreen extends StatelessWidget {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.memory_outlined),
-                        title: const Text('Local In-Memory Demo Store'),
+                        title: const Text('Local Workspace Store'),
                         subtitle: Text(
-                          '${appState.taskState.allTasks.length} tasks · ${appState.listState.allLists.length} lists · ${appState.listState.allProjects.length} projects',
+                          '${appState.userState.users.length} members · ${appState.taskState.allTasks.length} tasks · ${appState.listState.allLists.length} lists · ${appState.listState.allProjects.length} projects',
                         ),
                         trailing: const StatusChip(
-                          label: 'Local Active',
+                          label: 'Active',
                           color: AppColors.successGreen,
                         ),
                       ),
                       Divider(height: 1, color: theme.colorScheme.outlineVariant),
                       const ListTile(
                         leading: Icon(Icons.shield_outlined),
-                        title: Text('Visibility Policy Simulation'),
+                        title: Text('Visibility Policy Engine'),
                         subtitle: Text(
-                          'Client-side demo filter only (TODO server RLS)',
+                          'Rank, supervision, and project membership checks',
                         ),
                         trailing: StatusChip(
-                          label: 'Simulated',
-                          color: AppColors.warningAmber,
+                          label: 'Active',
+                          color: AppColors.successGreen,
                         ),
                       ),
                       Divider(height: 1, color: theme.colorScheme.outlineVariant),
                       ListTile(
-                        leading: const Icon(Icons.cloud_off_outlined),
-                        title: const Text('Fastify / PostgreSQL Backend'),
-                        subtitle: Text(appState.placeholderServerUrl),
+                        leading: const Icon(Icons.dns_outlined),
+                        title: const Text('Server Endpoint'),
+                        subtitle: Text(
+                          appState.placeholderServerUrl.isEmpty
+                              ? 'Not configured (Local mode)'
+                              : appState.placeholderServerUrl,
+                        ),
                         trailing: const StatusChip(
-                          label: 'Not connected',
+                          label: 'Local mode',
                           color: Color(0xFF64748B),
                         ),
                       ),

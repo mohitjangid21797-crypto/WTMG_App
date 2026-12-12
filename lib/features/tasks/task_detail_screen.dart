@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/demo/demo_data.dart';
 import '../../data/models/task.dart';
@@ -28,11 +27,13 @@ class TaskDetailScreen extends StatefulWidget {
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
   final TextEditingController _commentController = TextEditingController();
   final TextEditingController _reviewNotesController = TextEditingController();
+  final TextEditingController _subtaskController = TextEditingController();
 
   @override
   void dispose() {
     _commentController.dispose();
     _reviewNotesController.dispose();
+    _subtaskController.dispose();
     super.dispose();
   }
 
@@ -41,6 +42,137 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     return ids
         .map((id) => appState.userState.usersById[id]?.displayName ?? id)
         .join(', ');
+  }
+
+  Future<void> _confirmDeleteTask(BuildContext context, Task task) async {
+    final appState = AppStateScope.of(context);
+    final navigator = Navigator.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Task?'),
+        content: Text('Delete "${task.title}"? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      appState.taskState.deleteTask(task.id);
+      navigator.pop();
+    }
+  }
+
+  Future<void> _showAddDependencyDialog(BuildContext context, Task task) async {
+    final appState = AppStateScope.of(context);
+    final candidates = appState.visibleTasks
+        .where((t) => t.id != task.id && !task.dependencyIds.contains(t.id))
+        .toList();
+    if (candidates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No other tasks available to link.')),
+      );
+      return;
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Link Dependency'),
+        content: SizedBox(
+          width: 360,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: candidates.length,
+            itemBuilder: (_, index) {
+              final candidate = candidates[index];
+              return ListTile(
+                dense: true,
+                title: Text(candidate.title),
+                subtitle: Text(candidate.status.label),
+                onTap: () {
+                  appState.taskState.updateTask(
+                    task.copyWith(
+                      dependencyIds: [...task.dependencyIds, candidate.id],
+                    ),
+                  );
+                  Navigator.of(dialogContext).pop();
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAddAttachmentDialog(BuildContext context, Task task) async {
+    final appState = AppStateScope.of(context);
+    final nameController = TextEditingController();
+    final sizeController = TextEditingController(text: 'Local reference');
+
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add Attachment'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(
+                labelText: 'File Name or Resource',
+                hintText: 'e.g., calibration_results_v2.csv',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: sizeController,
+              decoration: const InputDecoration(
+                labelText: 'Size or Note',
+                hintText: 'e.g., 1.4 MB',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Attach'),
+          ),
+        ],
+      ),
+    );
+
+    if (added == true && nameController.text.trim().isNotEmpty) {
+      appState.taskState.addAttachment(
+        task.id,
+        fileName: nameController.text.trim(),
+        fileSizeLabel: sizeController.text.trim().isEmpty
+            ? 'Local reference'
+            : sizeController.text.trim(),
+        uploadedById: appState.userState.currentUser.id,
+      );
+    }
+    nameController.dispose();
+    sizeController.dispose();
   }
 
   @override
@@ -65,7 +197,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           icon: Icons.lock_outline,
           title: 'Task not accessible',
           message:
-              'This restricted or private demo task is hidden for the active simulated role.',
+              'This restricted or private task is hidden for the active user.',
         ),
       );
     }
@@ -82,17 +214,18 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Task ${task.id}'),
+        title: const Text('Task Details'),
         actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 4),
-            child: DemoDataBadge(compact: true),
-          ),
           IconButton(
             tooltip: 'Edit task',
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => Navigator.of(context)
                 .pushNamed(RouteNames.taskEdit, arguments: task),
+          ),
+          IconButton(
+            tooltip: 'Delete task',
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: () => _confirmDeleteTask(context, task),
           ),
         ],
       ),
@@ -297,41 +430,102 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       )
                     else
                       ...task.subtasks.map(
-                        (sub) => CheckboxListTile(
-                          contentPadding: EdgeInsets.zero,
-                          value: sub.completed,
-                          title: Text(
-                            sub.title,
-                            style: TextStyle(
-                              decoration: sub.completed
-                                  ? TextDecoration.lineThrough
-                                  : null,
+                        (sub) => Row(
+                          children: [
+                            Expanded(
+                              child: CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: sub.completed,
+                                title: Text(
+                                  sub.title,
+                                  style: TextStyle(
+                                    decoration: sub.completed
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                                onChanged: (_) => appState.taskState
+                                    .toggleSubtask(task.id, sub.id),
+                              ),
                             ),
-                          ),
-                          onChanged: (_) =>
-                              appState.taskState.toggleSubtask(task.id, sub.id),
+                            IconButton(
+                              tooltip: 'Remove subtask',
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () => appState.taskState
+                                  .deleteSubtask(task.id, sub.id),
+                            ),
+                          ],
                         ),
                       ),
-                    if (task.dependencyIds.isNotEmpty) ...[
-                      const Divider(height: 24),
-                      const AppSectionHeader(title: 'Dependencies'),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _subtaskController,
+                            decoration: const InputDecoration(
+                              hintText: 'Add a subtask...',
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () {
+                            if (_subtaskController.text.trim().isEmpty) return;
+                            appState.taskState.addSubtask(
+                              task.id,
+                              _subtaskController.text,
+                            );
+                            _subtaskController.clear();
+                          },
+                          child: const Text('Add'),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 24),
+                    AppSectionHeader(
+                      title: 'Dependencies (${task.dependencyIds.length})',
+                      trailing: TextButton.icon(
+                        onPressed: () => _showAddDependencyDialog(context, task),
+                        icon: const Icon(Icons.add_link_rounded, size: 18),
+                        label: const Text('Link'),
+                      ),
+                    ),
+                    if (task.dependencyIds.isEmpty)
+                      Text(
+                        'No task dependencies linked.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    else
                       Wrap(
                         spacing: 8,
+                        runSpacing: 6,
                         children: task.dependencyIds.map((depId) {
                           final dep = appState.taskState.taskById(depId);
-                          return ActionChip(
+                          return InputChip(
                             avatar: const Icon(Icons.link, size: 16),
                             label: Text(
-                              dep != null ? '${dep.id}: ${dep.title}' : depId,
+                              dep != null ? dep.title : depId,
                             ),
                             onPressed: () => Navigator.of(context).pushNamed(
                               RouteNames.taskDetail,
                               arguments: depId,
                             ),
+                            onDeleted: () {
+                              appState.taskState.updateTask(
+                                task.copyWith(
+                                  dependencyIds: task.dependencyIds
+                                      .where((id) => id != depId)
+                                      .toList(),
+                                ),
+                              );
+                            },
                           );
                         }).toList(),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -356,7 +550,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       TextField(
                         controller: _reviewNotesController,
                         decoration: const InputDecoration(
-                          labelText: 'Review notes (optional demo note)',
+                          labelText: 'Review notes (optional)',
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -413,14 +607,20 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppSectionHeader(
-                      title: 'Attachments (Demo-Only Rows)',
+                    AppSectionHeader(
+                      title: 'Attachments (${task.attachments.length})',
                       subtitle:
-                          'File upload and expiring download links are not connected in this frontend demo.',
+                          'Track research documents and local file references.',
+                      trailing: TextButton.icon(
+                        onPressed: () =>
+                            _showAddAttachmentDialog(context, task),
+                        icon: const Icon(Icons.attach_file_rounded, size: 18),
+                        label: const Text('Attach'),
+                      ),
                     ),
                     if (task.attachments.isEmpty)
                       Text(
-                        'No demo attachments on this task.',
+                        'No attachments on this task.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -432,19 +632,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           leading: const Icon(Icons.attach_file_rounded),
                           title: Text(att.fileName),
                           subtitle: Text(
-                            '${att.fileSizeLabel} · Uploaded ${att.uploadedAtLabel}',
+                            '${att.fileSizeLabel} · Added ${att.uploadedAtLabel}',
                           ),
-                          trailing: TextButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Not connected in this frontend demo — private file download requires backend API.',
-                                  ),
-                                ),
-                              );
-                            },
-                            child: const Text('Demo Row'),
+                          trailing: IconButton(
+                            tooltip: 'Remove attachment',
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: () => appState.taskState
+                                .deleteAttachment(task.id, att.id),
                           ),
                         ),
                       ),
@@ -508,7 +702,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           child: TextField(
                             controller: _commentController,
                             decoration: const InputDecoration(
-                              hintText: 'Add a local demo comment...',
+                              hintText: 'Add a comment...',
                               isDense: true,
                             ),
                           ),

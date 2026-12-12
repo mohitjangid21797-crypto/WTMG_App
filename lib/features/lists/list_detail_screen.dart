@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/demo/demo_data.dart';
 import '../../data/models/work_list.dart';
 import '../../state/app_state.dart';
@@ -17,6 +16,37 @@ class ListDetailScreen extends StatelessWidget {
   });
 
   final String listId;
+
+  Future<void> _confirmDeleteList(
+    BuildContext context,
+    AppState appState,
+    WorkList workList,
+  ) async {
+    final navigator = Navigator.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete List?'),
+        content: Text(
+          'Delete "${workList.name}" and all tasks inside it? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      appState.deleteListAndTasks(workList.id);
+      navigator.pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +69,7 @@ class ListDetailScreen extends StatelessWidget {
           icon: Icons.lock_person_outlined,
           title: 'List not accessible',
           message:
-              'Personal or restricted work lists remain hidden for the active simulated role.',
+              'Personal or restricted work lists remain hidden for the active user.',
         ),
       );
     }
@@ -56,15 +86,16 @@ class ListDetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(workList.name),
         actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 4),
-            child: DemoDataBadge(compact: true),
-          ),
           IconButton(
             tooltip: 'Edit list',
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => Navigator.of(context)
                 .pushNamed(RouteNames.listEdit, arguments: workList),
+          ),
+          IconButton(
+            tooltip: 'Delete list',
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: () => _confirmDeleteList(context, appState, workList),
           ),
         ],
       ),
@@ -84,12 +115,14 @@ class ListDetailScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      workList.description,
+                      workList.description.isEmpty
+                          ? 'No list description provided.'
+                          : workList.description,
                       style: theme.textTheme.bodyMedium,
                     ),
                     const Divider(height: 24),
                     Text(
-                      'Demo Sharing & Visibility Settings',
+                      'Sharing & Visibility Settings',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -130,7 +163,7 @@ class ListDetailScreen extends StatelessWidget {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: tasks.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) => TaskTile(task: tasks[index]),
                 ),
               const SizedBox(height: 72),

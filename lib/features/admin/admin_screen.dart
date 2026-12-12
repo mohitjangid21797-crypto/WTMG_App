@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/admin_role.dart';
 import '../../state/app_state.dart';
@@ -57,7 +56,7 @@ class AdminScreen extends StatelessWidget {
       ),
       (
         'Group Backups',
-        AppStrings.notConnectedNotice,
+        'Export and restore workspace JSON snapshots',
         Icons.cloud_sync_outlined,
         RouteNames.adminGroupBackups,
         user.hasAdminRole(AdminRole.owner),
@@ -65,7 +64,7 @@ class AdminScreen extends StatelessWidget {
       ),
       (
         'App Releases',
-        'Version notes & channel history (Demo)',
+        'Version notes & release history',
         Icons.new_releases_outlined,
         RouteNames.adminAppReleases,
         user.hasAdminRole(AdminRole.developer),
@@ -73,7 +72,7 @@ class AdminScreen extends StatelessWidget {
       ),
       (
         'System Status',
-        'Demo diagnostics & connectivity state',
+        'Workspace counts & local diagnostics',
         Icons.monitor_heart_outlined,
         RouteNames.adminSystemStatus,
         user.hasAdminRole(AdminRole.developer),
@@ -83,13 +82,7 @@ class AdminScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Admin Simulation'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
+        title: const Text('Group Admin'),
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -112,7 +105,7 @@ class AdminScreen extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Simulated Admin Role Preview',
+                            'Admin Roles',
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -145,7 +138,7 @@ class AdminScreen extends StatelessWidget {
               const SizedBox(height: 20),
               AppSectionHeader(
                 title: 'Administration Areas',
-                subtitle: 'Active demo user: ${user.displayName}',
+                subtitle: 'Active user: ${user.displayName}',
               ),
               AppCard(
                 padding: EdgeInsets.zero,

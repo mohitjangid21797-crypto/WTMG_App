@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../data/models/academic_rank.dart';
 import '../../../data/models/admin_role.dart';
@@ -28,9 +29,23 @@ class DemoRoleBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'Switch Demo Role & User',
-                      style: theme.textTheme.titleLarge,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Switch Active User & Role',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetContext).pop();
+                            Navigator.of(context).pushNamed(RouteNames.team);
+                          },
+                          icon: const Icon(Icons.groups_outlined, size: 18),
+                          label: const Text('Manage Team'),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -41,7 +56,7 @@ class DemoRoleBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Demo Team Member',
+                      'Workspace Member',
                       style: theme.textTheme.labelLarge,
                     ),
                     const SizedBox(height: 8),
@@ -85,9 +100,12 @@ class DemoRoleBanner extends StatelessWidget {
                     }),
                     const SizedBox(height: 14),
                     DropdownButtonFormField<AcademicRank>(
-                      value: currentUser.academicRank,
+                      key: ValueKey(
+                        '${currentUser.id}-${currentUser.academicRank.name}',
+                      ),
+                      initialValue: currentUser.academicRank,
                       decoration: const InputDecoration(
-                        labelText: 'Simulated Academic Rank',
+                        labelText: 'Academic Rank',
                       ),
                       items: AcademicRank.values
                           .map(
@@ -105,7 +123,7 @@ class DemoRoleBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'Simulated Admin Roles (separate from rank)',
+                      'Admin Roles (separate from rank)',
                       style: theme.textTheme.labelLarge,
                     ),
                     const SizedBox(height: 8),
@@ -175,7 +193,7 @@ class DemoRoleBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${currentUser.academicRank.shortLabel} · $adminText · Simulated',
+                  '${currentUser.academicRank.shortLabel} · $adminText',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

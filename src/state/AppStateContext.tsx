@@ -1,8 +1,15 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  AVATAR_PALETTE,
   DEMO_APPROVAL_REQUESTS,
   DEMO_GROUP_DETAILS,
+  DEMO_NOTIFICATION_PREFS,
   DEMO_RELEASES,
+  DEMO_TEMPLATES,
+  addDaysIso,
+  computeInitials,
+  formatTimestamp,
+  getTodayIso,
 } from '../data/demo/demoData';
 import {
   AcademicRank,
@@ -17,6 +24,7 @@ import {
   NotificationPreferences,
   PendingApprovalRequest,
   Project,
+  ProjectMember,
   ReviewDecision,
   Task,
   TaskComment,
@@ -24,8 +32,9 @@ import {
   TaskStatus,
   WorkList,
 } from '../data/models/types';
-import { demoRepositories } from '../data/repositories/demoRepositories';
 import { canViewList, canViewProject, canViewTask } from '../data/visibility';
+
+const STORAGE_KEY = 'wtmg_workspace_v1';
 
 export interface RouteParams {
   taskId?: string;
@@ -43,6 +52,37 @@ export interface RouteParams {
     | 'status';
 }
 
+export interface InitializeWorkspaceInput {
+  displayName: string;
+  email: string;
+  academicRank: AcademicRank;
+  researchFocus: string;
+  groupName: string;
+  institution: string;
+  department: string;
+}
+
+export interface CreateMemberInput {
+  displayName: string;
+  email: string;
+  academicRank: AcademicRank;
+  adminRoles: AdminRole[];
+  researchFocus: string;
+  supervisorIds: string[];
+  coSupervisorIds: string[];
+  mentorIds: string[];
+}
+
+export interface CreateProjectInput {
+  name: string;
+  description: string;
+  startDate: string;
+  dueDate: string;
+  visibleToWholeGroup: boolean;
+  status: 'active' | 'planning' | 'completed';
+  members: ProjectMember[];
+}
+
 export interface CreateTaskInput {
   title: string;
   description: string;
@@ -58,6 +98,7 @@ export interface CreateTaskInput {
   reviewerIds: string[];
   watcherIds: string[];
   restricted: boolean;
+  dependencyIds?: string[];
 }
 
 export interface CreateListInput {
@@ -70,6 +111,82 @@ export interface CreateListInput {
   seniorVisibilityEnabled: boolean;
 }
 
+export interface SubmitApprovalInput {
+  displayName: string;
+  email: string;
+  requestedRank: AcademicRank;
+  requestedSupervisorId?: string;
+  note: string;
+}
+
+interface PersistedWorkspace {
+  darkMode: boolean;
+  users: AppUser[];
+  currentUserId: string;
+  allTasks: Task[];
+  comments: TaskComment[];
+  allLists: WorkList[];
+  categories: Category[];
+  allProjects: Project[];
+  notifications: AppNotification[];
+  notificationPrefs: NotificationPreferences;
+  approvals: PendingApprovalRequest[];
+  groupDetails: DemoGroupDetails;
+  releases: DemoAppRelease[];
+  placeholderServerUrl: string;
+}
+
+function defaultWorkspace(): PersistedWorkspace {
+  return {
+    darkMode: false,
+    users: [],
+    currentUserId: '',
+    allTasks: [],
+    comments: [],
+    allLists: [],
+    categories: [],
+    allProjects: [],
+    notifications: [],
+    notificationPrefs: structuredClone(DEMO_NOTIFICATION_PREFS),
+    approvals: structuredClone(DEMO_APPROVAL_REQUESTS),
+    groupDetails: structuredClone(DEMO_GROUP_DETAILS),
+    releases: structuredClone(DEMO_RELEASES),
+    placeholderServerUrl: '',
+  };
+}
+
+function loadWorkspace(): PersistedWorkspace {
+  const base = defaultWorkspace();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw) as Partial<PersistedWorkspace>;
+    return {
+      darkMode: Boolean(parsed.darkMode),
+      users: Array.isArray(parsed.users) ? parsed.users : [],
+      currentUserId: typeof parsed.currentUserId === 'string' ? parsed.currentUserId : '',
+      allTasks: Array.isArray(parsed.allTasks) ? parsed.allTasks : [],
+      comments: Array.isArray(parsed.comments) ? parsed.comments : [],
+      allLists: Array.isArray(parsed.allLists) ? parsed.allLists : [],
+      categories: Array.isArray(parsed.categories) ? parsed.categories : [],
+      allProjects: Array.isArray(parsed.allProjects) ? parsed.allProjects : [],
+      notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+      notificationPrefs: parsed.notificationPrefs
+        ? { ...base.notificationPrefs, ...parsed.notificationPrefs }
+        : base.notificationPrefs,
+      approvals: Array.isArray(parsed.approvals) ? parsed.approvals : [],
+      groupDetails: parsed.groupDetails
+        ? { ...base.groupDetails, ...parsed.groupDetails }
+        : base.groupDetails,
+      releases: Array.isArray(parsed.releases) ? parsed.releases : [],
+      placeholderServerUrl:
+        typeof parsed.placeholderServerUrl === 'string' ? parsed.placeholderServerUrl : '',
+    };
+  } catch {
+    return base;
+  }
+}
+
 interface AppStateContextValue {
   // Navigation
   route: AppRoute;
@@ -80,11 +197,17 @@ interface AppStateContextValue {
   darkMode: boolean;
   toggleDarkMode: () => void;
 
-  // Users & Simulated Role Preview
+  // Workspace & Users
+  hasWorkspace: boolean;
   users: AppUser[];
   usersById: Record<string, AppUser>;
-  currentUser: AppUser;
+  currentUser: AppUser | null;
+  initializeWorkspace: (input: InitializeWorkspaceInput) => void;
+  addMember: (input: CreateMemberInput) => AppUser;
+  updateMember: (userId: string, patch: Partial<AppUser>) => void;
+  removeMember: (userId: string) => void;
   switchDemoUser: (userId: string) => void;
+  signInByEmail: (email: string) => boolean;
   setSimulatedRank: (rank: AcademicRank) => void;
   toggleSimulatedAdminRole: (role: AdminRole) => void;
 
@@ -114,35 +237,53 @@ interface AppStateContextValue {
   // Task Interactions
   createTask: (input: CreateTaskInput) => Task;
   updateTask: (taskId: string, patch: Partial<Task>) => void;
+  deleteTask: (taskId: string) => void;
+  addSubtask: (taskId: string, title: string) => void;
   toggleSubtask: (taskId: string, subtaskId: string) => void;
+  deleteSubtask: (taskId: string, subtaskId: string) => void;
+  addAttachment: (taskId: string, fileName: string, fileSizeLabel: string) => void;
+  deleteAttachment: (taskId: string, attachmentId: string) => void;
   addComment: (taskId: string, text: string) => void;
   recordReviewDecision: (taskId: string, decision: ReviewDecision, notes: string) => void;
 
   // List Interactions
   createList: (input: CreateListInput) => WorkList;
   updateList: (listId: string, patch: Partial<WorkList>) => void;
+  deleteList: (listId: string) => void;
   createListFromTemplate: (templateId: string, customName?: string) => WorkList;
 
-  // Admin & Settings (Demo Only)
+  // Project Interactions
+  createProject: (input: CreateProjectInput) => Project;
+  updateProject: (projectId: string, patch: Partial<Project>) => void;
+  deleteProject: (projectId: string) => void;
+
+  // Admin, Auth & Settings
   approvals: PendingApprovalRequest[];
+  submitApprovalRequest: (input: SubmitApprovalInput) => PendingApprovalRequest;
   resolveApproval: (id: string, status: 'approved' | 'declined') => void;
   updateMemberRoleAndRank: (
     userId: string,
     academicRank: AcademicRank,
     adminRoles: AdminRole[],
   ) => void;
-  addCategory: (cat: Omit<Category, 'id'>) => void;
+  addCategory: (cat: Omit<Category, 'id'>) => Category;
+  deleteCategory: (categoryId: string) => void;
   groupDetails: DemoGroupDetails;
   updateGroupDetails: (patch: Partial<DemoGroupDetails>) => void;
   releases: DemoAppRelease[];
+  addRelease: (release: DemoAppRelease) => void;
   placeholderServerUrl: string;
   setPlaceholderServerUrl: (url: string) => void;
   updateCurrentUserProfile: (patch: Partial<Pick<AppUser, 'displayName' | 'researchFocus'>>) => void;
 
-  // Global Actions
+  // Backup & Reset
+  exportWorkspaceJson: () => string;
+  importWorkspaceJson: (raw: string) => boolean;
+  resetDemoState: () => void;
+
+  // Global UI
   isNewTaskModalOpen: boolean;
   setNewTaskModalOpen: (open: boolean) => void;
-  resetDemoState: () => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
 }
@@ -150,40 +291,31 @@ interface AppStateContextValue {
 const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const initial = useMemo(() => loadWorkspace(), []);
   const [route, setRoute] = useState<AppRoute>('home');
   const [routeParams, setRouteParams] = useState<RouteParams>({});
-  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const [darkMode, setDarkMode] = useState<boolean>(initial.darkMode);
 
-  const [users, setUsers] = useState<AppUser[]>(() => demoRepositories.users.getUsers());
-  const [currentUserId, setCurrentUserId] = useState<string>('usr-priya');
+  const [users, setUsers] = useState<AppUser[]>(initial.users);
+  const [currentUserId, setCurrentUserId] = useState<string>(initial.currentUserId);
 
-  const [allTasks, setAllTasks] = useState<Task[]>(() => demoRepositories.tasks.getTasks());
-  const [comments, setComments] = useState<TaskComment[]>(() =>
-    demoRepositories.tasks.getComments(),
-  );
-  const [allLists, setAllLists] = useState<WorkList[]>(() => demoRepositories.lists.getLists());
-  const [categories, setCategories] = useState<Category[]>(() =>
-    demoRepositories.lists.getCategories(),
-  );
-  const [templates] = useState<ListTemplate[]>(() => demoRepositories.lists.getTemplates());
-  const [allProjects] = useState<Project[]>(() => demoRepositories.projects.getProjects());
+  const [allTasks, setAllTasks] = useState<Task[]>(initial.allTasks);
+  const [comments, setComments] = useState<TaskComment[]>(initial.comments);
+  const [allLists, setAllLists] = useState<WorkList[]>(initial.allLists);
+  const [categories, setCategories] = useState<Category[]>(initial.categories);
+  const [templates] = useState<ListTemplate[]>(() => structuredClone(DEMO_TEMPLATES));
+  const [allProjects, setAllProjects] = useState<Project[]>(initial.allProjects);
 
-  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
-    demoRepositories.notifications.getNotifications(),
-  );
-  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>(() =>
-    demoRepositories.notifications.getPreferences(),
+  const [notifications, setNotifications] = useState<AppNotification[]>(initial.notifications);
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>(
+    initial.notificationPrefs,
   );
 
-  const [approvals, setApprovals] = useState<PendingApprovalRequest[]>(() =>
-    structuredClone(DEMO_APPROVAL_REQUESTS),
-  );
-  const [groupDetails, setGroupDetails] = useState<DemoGroupDetails>(() =>
-    structuredClone(DEMO_GROUP_DETAILS),
-  );
-  const [releases] = useState<DemoAppRelease[]>(() => structuredClone(DEMO_RELEASES));
+  const [approvals, setApprovals] = useState<PendingApprovalRequest[]>(initial.approvals);
+  const [groupDetails, setGroupDetails] = useState<DemoGroupDetails>(initial.groupDetails);
+  const [releases, setReleases] = useState<DemoAppRelease[]>(initial.releases);
   const [placeholderServerUrl, setPlaceholderServerUrl] = useState<string>(
-    'https://wtmg-lab-server.example.edu (Not connected)',
+    initial.placeholderServerUrl,
   );
 
   const [isNewTaskModalOpen, setNewTaskModalOpen] = useState(false);
@@ -197,6 +329,45 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       root.classList.remove('dark');
     }
   }, [darkMode]);
+
+  useEffect(() => {
+    try {
+      const payload: PersistedWorkspace = {
+        darkMode,
+        users,
+        currentUserId,
+        allTasks,
+        comments,
+        allLists,
+        categories,
+        allProjects,
+        notifications,
+        notificationPrefs,
+        approvals,
+        groupDetails,
+        releases,
+        placeholderServerUrl,
+      };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [
+    darkMode,
+    users,
+    currentUserId,
+    allTasks,
+    comments,
+    allLists,
+    categories,
+    allProjects,
+    notifications,
+    notificationPrefs,
+    approvals,
+    groupDetails,
+    releases,
+    placeholderServerUrl,
+  ]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -216,7 +387,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [users],
   );
 
-  const currentUser = usersById[currentUserId] ?? users[0];
+  const currentUser: AppUser | null = usersById[currentUserId] ?? users[0] ?? null;
+  const hasWorkspace = users.length > 0 && currentUser !== null;
 
   const projectsById = useMemo(
     () => Object.fromEntries(allProjects.map((p) => [p.id, p])),
@@ -258,24 +430,135 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [notifications],
   );
 
+  const pushNotification = (
+    title: string,
+    message: string,
+    type: AppNotification['type'],
+    targetType?: AppNotification['targetType'],
+    targetId?: string,
+  ) => {
+    const next: AppNotification = {
+      id: `ntf-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      title,
+      message,
+      type,
+      timestamp: formatTimestamp(),
+      read: false,
+      targetType,
+      targetId,
+    };
+    setNotifications((prev) => [next, ...prev]);
+  };
+
   const toggleDarkMode = () => setDarkMode((d) => !d);
+
+  const initializeWorkspace = (input: InitializeWorkspaceInput) => {
+    const id = `usr-${Date.now()}`;
+    const owner: AppUser = {
+      id,
+      displayName: input.displayName.trim(),
+      emailPlaceholder: input.email.trim(),
+      academicRank: input.academicRank,
+      adminRoles: [AdminRole.Owner],
+      avatarColor: AVATAR_PALETTE[0],
+      initials: computeInitials(input.displayName),
+      researchFocus: input.researchFocus.trim(),
+      supervisorIds: [],
+      coSupervisorIds: [],
+      mentorIds: [],
+    };
+    setUsers([owner]);
+    setCurrentUserId(id);
+    setGroupDetails((prev) => ({
+      ...prev,
+      groupName: input.groupName.trim() || `${input.displayName.trim()}'s Research Group`,
+      institution: input.institution.trim(),
+      department: input.department.trim(),
+    }));
+    setRoute('home');
+    setRouteParams({});
+    showToast(`Workspace initialized for ${owner.displayName}`);
+  };
+
+  const addMember = (input: CreateMemberInput): AppUser => {
+    const id = `usr-${Date.now()}`;
+    const color = AVATAR_PALETTE[users.length % AVATAR_PALETTE.length];
+    const member: AppUser = {
+      id,
+      displayName: input.displayName.trim(),
+      emailPlaceholder: input.email.trim(),
+      academicRank: input.academicRank,
+      adminRoles: input.adminRoles,
+      avatarColor: color,
+      initials: computeInitials(input.displayName),
+      researchFocus: input.researchFocus.trim(),
+      supervisorIds: input.supervisorIds,
+      coSupervisorIds: input.coSupervisorIds,
+      mentorIds: input.mentorIds,
+    };
+    setUsers((prev) => [...prev, member]);
+    showToast(`Added ${member.displayName} to research team`);
+    return member;
+  };
+
+  const updateMember = (userId: string, patch: Partial<AppUser>) => {
+    setUsers((prev) =>
+      prev.map((u) => {
+        if (u.id !== userId) return u;
+        const nextName = patch.displayName !== undefined ? patch.displayName : u.displayName;
+        return {
+          ...u,
+          ...patch,
+          initials: computeInitials(nextName),
+        };
+      }),
+    );
+    showToast('Team member updated');
+  };
+
+  const removeMember = (userId: string) => {
+    if (users.length <= 1) {
+      showToast('Workspace requires at least one member.');
+      return;
+    }
+    const remaining = users.filter((u) => u.id !== userId);
+    setUsers(remaining);
+    if (currentUserId === userId && remaining[0]) {
+      setCurrentUserId(remaining[0].id);
+    }
+    showToast('Member removed from workspace');
+  };
 
   const switchDemoUser = (userId: string) => {
     setCurrentUserId(userId);
     const target = usersById[userId];
     if (target) {
-      showToast(`Demo profile switched to ${target.displayName}`);
+      showToast(`Active profile switched to ${target.displayName}`);
     }
   };
 
+  const signInByEmail = (email: string): boolean => {
+    const normalized = email.trim().toLowerCase();
+    const match = users.find((u) => u.emailPlaceholder.trim().toLowerCase() === normalized);
+    if (!match) {
+      showToast('No workspace member matches that email.');
+      return false;
+    }
+    setCurrentUserId(match.id);
+    showToast(`Signed in as ${match.displayName}`);
+    return true;
+  };
+
   const setSimulatedRank = (rank: AcademicRank) => {
+    if (!currentUser) return;
     setUsers((prev) =>
       prev.map((u) => (u.id === currentUser.id ? { ...u, academicRank: rank } : u)),
     );
-    showToast('Simulated academic rank updated for current demo session');
+    showToast('Academic rank updated');
   };
 
   const toggleSimulatedAdminRole = (role: AdminRole) => {
+    if (!currentUser) return;
     setUsers((prev) =>
       prev.map((u) => {
         if (u.id !== currentUser.id) return u;
@@ -286,52 +569,78 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         };
       }),
     );
-    showToast('Simulated admin role updated (visual preview only)');
+    showToast('Admin role updated');
+  };
+
+  const addCategory = (cat: Omit<Category, 'id'>): Category => {
+    const next: Category = { ...cat, id: `cat-${Date.now()}` };
+    setCategories((prev) => [...prev, next]);
+    showToast(`Category "${next.name}" added`);
+    return next;
+  };
+
+  const deleteCategory = (categoryId: string) => {
+    setCategories((prev) => prev.filter((c) => c.id !== categoryId));
+    showToast('Category deleted');
   };
 
   const createTask = (input: CreateTaskInput): Task => {
+    const ownerId = currentUser?.id ?? users[0]?.id ?? '';
+    const now = formatTimestamp();
     const newTask: Task = {
-      id: `tsk-${Math.floor(200 + Math.random() * 799)}`,
+      id: `tsk-${Date.now()}`,
       title: input.title.trim(),
       description: input.description.trim(),
       listId: input.listId,
       projectId: input.projectId || undefined,
-      ownerId: currentUser.id,
+      ownerId,
       status: 'todo',
       priority: input.priority,
       categoryId: input.categoryId,
-      startDate: input.startDate,
-      dueDate: input.dueDate,
+      startDate: input.startDate || getTodayIso(),
+      dueDate: input.dueDate || addDaysIso(3),
       dueTime: input.dueTime || '17:00',
-      assigneeIds: input.assigneeIds.length > 0 ? input.assigneeIds : [currentUser.id],
+      assigneeIds: input.assigneeIds.length > 0 ? input.assigneeIds : ownerId ? [ownerId] : [],
       collaboratorIds: input.collaboratorIds,
       reviewerIds: input.reviewerIds,
       watcherIds: input.watcherIds,
       subtasks: [],
-      dependencyIds: [],
+      dependencyIds: input.dependencyIds ?? [],
       restricted: input.restricted,
       progress: 0,
       reviewDecision: 'pending',
       attachments: [],
-      updatedAt: '2026-12-12 (Demo)',
+      updatedAt: now,
     };
     setAllTasks((prev) => [newTask, ...prev]);
-    setComments((prev) => [
-      {
-        id: `cmt-${Date.now()}`,
-        taskId: newTask.id,
-        authorId: currentUser.id,
-        text: 'Created task in local demo workspace.',
-        createdAt: '2026-12-12 (Demo)',
-        kind: 'activity',
-      },
-      ...prev,
-    ]);
-    showToast('Task created locally in demo state');
+    if (ownerId) {
+      setComments((prev) => [
+        {
+          id: `cmt-${Date.now()}`,
+          taskId: newTask.id,
+          authorId: ownerId,
+          text: 'Created task.',
+          createdAt: now,
+          kind: 'activity',
+        },
+        ...prev,
+      ]);
+    }
+    if (notificationPrefs.assignments) {
+      pushNotification(
+        `Task created: ${newTask.title}`,
+        `Due ${newTask.dueDate} at ${newTask.dueTime}`,
+        'assignment',
+        'task',
+        newTask.id,
+      );
+    }
+    showToast('Task created');
     return newTask;
   };
 
   const updateTask = (taskId: string, patch: Partial<Task>) => {
+    const now = formatTimestamp();
     setAllTasks((prev) =>
       prev.map((t) => {
         if (t.id !== taskId) return t;
@@ -347,13 +656,46 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...patch,
           status: nextStatus,
           progress: nextProgress,
-          updatedAt: '2026-12-12 (Demo)',
+          updatedAt: now,
         };
       }),
     );
   };
 
+  const deleteTask = (taskId: string) => {
+    setAllTasks((prev) =>
+      prev
+        .filter((t) => t.id !== taskId)
+        .map((t) => ({
+          ...t,
+          dependencyIds: t.dependencyIds.filter((d) => d !== taskId),
+        })),
+    );
+    setComments((prev) => prev.filter((c) => c.taskId !== taskId));
+    setNotifications((prev) => prev.filter((n) => n.targetId !== taskId));
+    showToast('Task deleted');
+  };
+
+  const addSubtask = (taskId: string, title: string) => {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    const now = formatTimestamp();
+    setAllTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        const subtasks = [
+          ...t.subtasks,
+          { id: `sub-${Date.now()}`, title: trimmed, completed: false },
+        ];
+        const completedCount = subtasks.filter((s) => s.completed).length;
+        const progress = Math.round((completedCount / subtasks.length) * 100);
+        return { ...t, subtasks, progress, updatedAt: now };
+      }),
+    );
+  };
+
   const toggleSubtask = (taskId: string, subtaskId: string) => {
+    const now = formatTimestamp();
     setAllTasks((prev) =>
       prev.map((t) => {
         if (t.id !== taskId) return t;
@@ -367,27 +709,96 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...t,
           subtasks,
           progress,
-          updatedAt: '2026-12-12 (Demo)',
+          updatedAt: now,
         };
       }),
     );
   };
 
+  const deleteSubtask = (taskId: string, subtaskId: string) => {
+    const now = formatTimestamp();
+    setAllTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        const subtasks = t.subtasks.filter((s) => s.id !== subtaskId);
+        const completedCount = subtasks.filter((s) => s.completed).length;
+        const progress =
+          subtasks.length > 0 ? Math.round((completedCount / subtasks.length) * 100) : t.progress;
+        return { ...t, subtasks, progress, updatedAt: now };
+      }),
+    );
+  };
+
+  const addAttachment = (taskId: string, fileName: string, fileSizeLabel: string) => {
+    const trimmed = fileName.trim();
+    if (!trimmed) return;
+    const now = formatTimestamp();
+    const uploaderId = currentUser?.id ?? '';
+    setAllTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        return {
+          ...t,
+          attachments: [
+            ...t.attachments,
+            {
+              id: `att-${Date.now()}`,
+              fileName: trimmed,
+              fileSizeLabel: fileSizeLabel.trim() || 'Attached file',
+              uploadedById: uploaderId,
+              uploadedAt: now,
+            },
+          ],
+          updatedAt: now,
+        };
+      }),
+    );
+    showToast(`Attached ${trimmed}`);
+  };
+
+  const deleteAttachment = (taskId: string, attachmentId: string) => {
+    const now = formatTimestamp();
+    setAllTasks((prev) =>
+      prev.map((t) => {
+        if (t.id !== taskId) return t;
+        return {
+          ...t,
+          attachments: t.attachments.filter((a) => a.id !== attachmentId),
+          updatedAt: now,
+        };
+      }),
+    );
+    showToast('Attachment removed');
+  };
+
   const addComment = (taskId: string, text: string) => {
-    if (!text.trim()) return;
+    if (!text.trim() || !currentUser) return;
+    const now = formatTimestamp();
     const next: TaskComment = {
       id: `cmt-${Date.now()}`,
       taskId,
       authorId: currentUser.id,
       text: text.trim(),
-      createdAt: '2026-12-12 (Just now)',
+      createdAt: now,
       kind: 'comment',
     };
     setComments((prev) => [...prev, next]);
-    showToast('Comment added to local demo thread');
+    if (notificationPrefs.comments) {
+      const taskTitle = tasksById[taskId]?.title ?? 'Task';
+      pushNotification(
+        `New comment on ${taskTitle}`,
+        `${currentUser.displayName}: ${next.text}`,
+        'comment',
+        'task',
+        taskId,
+      );
+    }
+    showToast('Comment posted');
   };
 
   const recordReviewDecision = (taskId: string, decision: ReviewDecision, notes: string) => {
+    if (!currentUser) return;
+    const now = formatTimestamp();
     setAllTasks((prev) =>
       prev.map((t) => {
         if (t.id !== taskId) return t;
@@ -403,7 +814,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           reviewNotes: notes.trim() || undefined,
           status: nextStatus,
           progress: decision === 'approved' ? 100 : t.progress,
-          updatedAt: '2026-12-12 (Demo)',
+          updatedAt: now,
         };
       }),
     );
@@ -414,20 +825,31 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         taskId,
         authorId: currentUser.id,
         text: `Recorded review decision: ${decision.replace('_', ' ')}${notes.trim() ? ` — "${notes.trim()}"` : ''}`,
-        createdAt: '2026-12-12 (Just now)',
+        createdAt: now,
         kind: 'activity',
       },
     ]);
-    showToast('Review decision recorded in local demo state');
+    if (notificationPrefs.reviews) {
+      const taskTitle = tasksById[taskId]?.title ?? 'Task';
+      pushNotification(
+        `Review ${decision.replace('_', ' ')}`,
+        `${currentUser.displayName} reviewed "${taskTitle}".`,
+        'review',
+        'task',
+        taskId,
+      );
+    }
+    showToast('Review decision saved');
   };
 
   const createList = (input: CreateListInput): WorkList => {
+    const ownerId = currentUser?.id ?? users[0]?.id ?? '';
     const newList: WorkList = {
       id: `lst-${Date.now()}`,
       name: input.name.trim(),
       description: input.description.trim(),
       type: input.type,
-      ownerId: currentUser.id,
+      ownerId,
       categoryId: input.categoryId,
       projectId: input.projectId || undefined,
       visibilityLabel:
@@ -442,7 +864,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       seniorVisibilityEnabled: input.type === 'work' ? input.seniorVisibilityEnabled : false,
     };
     setAllLists((prev) => [newList, ...prev]);
-    showToast('List created in local demo workspace');
+    showToast(`List "${newList.name}" created`);
     return newList;
   };
 
@@ -452,7 +874,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (l.id !== listId) return l;
         const nextType = patch.type ?? l.type;
         const nextShared = patch.sharedWithUserIds ?? l.sharedWithUserIds;
-        const nextSenior = nextType === 'work' ? (patch.seniorVisibilityEnabled ?? l.seniorVisibilityEnabled) : false;
+        const nextSenior =
+          nextType === 'work' ? (patch.seniorVisibilityEnabled ?? l.seniorVisibilityEnabled) : false;
         const visibilityLabel =
           nextType === 'personal'
             ? nextShared.length > 0
@@ -470,33 +893,58 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         };
       }),
     );
-    showToast('List settings updated locally');
+    showToast('List settings updated');
+  };
+
+  const deleteList = (listId: string) => {
+    const taskIdsInList = new Set(allTasks.filter((t) => t.listId === listId).map((t) => t.id));
+    setAllLists((prev) => prev.filter((l) => l.id !== listId));
+    setAllTasks((prev) => prev.filter((t) => t.listId !== listId));
+    setComments((prev) => prev.filter((c) => !taskIdsInList.has(c.taskId)));
+    showToast('List and its tasks deleted');
   };
 
   const createListFromTemplate = (templateId: string, customName?: string): WorkList => {
     const tpl = templates.find((t) => t.id === templateId) ?? templates[0];
+    let targetCategory = categories.find(
+      (c) => c.id === tpl.categoryId || c.name.toLowerCase() === tpl.categoryId.toLowerCase(),
+    );
+    if (!targetCategory) {
+      targetCategory = addCategory({
+        name: tpl.categoryId,
+        iconLabel: tpl.categoryId,
+        displayColor: '#1D4ED8',
+        description: `Created for ${tpl.name}`,
+      });
+    }
+
     const createdList = createList({
-      name: customName?.trim() || `${tpl.name} (Demo)`,
+      name: customName?.trim() || tpl.name,
       description: tpl.description,
       type: tpl.defaultType,
-      categoryId: tpl.categoryId,
+      categoryId: targetCategory.id,
       sharedWithUserIds: [],
       seniorVisibilityEnabled: tpl.defaultType === 'work',
     });
 
+    const ownerId = currentUser?.id ?? users[0]?.id ?? '';
+    const today = getTodayIso();
+    const due = addDaysIso(7);
+    const now = formatTimestamp();
+
     const seededTasks: Task[] = tpl.sampleTaskTitles.map((title, idx) => ({
       id: `tsk-${Date.now()}-${idx}`,
       title,
-      description: `Seeded from template "${tpl.name}". Edit or assign in this demo session.`,
+      description: `Added from template "${tpl.name}".`,
       listId: createdList.id,
-      ownerId: currentUser.id,
+      ownerId,
       status: 'todo',
       priority: 'medium',
-      categoryId: tpl.categoryId,
-      startDate: '2026-12-12',
-      dueDate: '2026-12-19',
+      categoryId: targetCategory!.id,
+      startDate: today,
+      dueDate: due,
       dueTime: '17:00',
-      assigneeIds: [currentUser.id],
+      assigneeIds: ownerId ? [ownerId] : [],
       collaboratorIds: [],
       reviewerIds: [],
       watcherIds: [],
@@ -506,10 +954,66 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       progress: 0,
       reviewDecision: 'pending',
       attachments: [],
-      updatedAt: '2026-12-12 (Demo)',
+      updatedAt: now,
     }));
     setAllTasks((prev) => [...seededTasks, ...prev]);
     return createdList;
+  };
+
+  const createProject = (input: CreateProjectInput): Project => {
+    const ownerId = currentUser?.id ?? users[0]?.id ?? '';
+    const hasOwnerInMembers = input.members.some((m) => m.userId === ownerId);
+    const members: ProjectMember[] =
+      ownerId && !hasOwnerInMembers
+        ? [{ userId: ownerId, role: 'manager' }, ...input.members]
+        : input.members;
+    const project: Project = {
+      id: `prj-${Date.now()}`,
+      name: input.name.trim(),
+      description: input.description.trim(),
+      ownerId,
+      startDate: input.startDate || getTodayIso(),
+      dueDate: input.dueDate || addDaysIso(30),
+      progress: input.status === 'completed' ? 100 : 0,
+      visibleToWholeGroup: input.visibleToWholeGroup,
+      visibilityLabel: input.visibleToWholeGroup
+        ? 'Visible to whole group'
+        : 'Restricted to project members',
+      members,
+      status: input.status,
+    };
+    setAllProjects((prev) => [project, ...prev]);
+    showToast(`Project "${project.name}" created`);
+    return project;
+  };
+
+  const updateProject = (projectId: string, patch: Partial<Project>) => {
+    setAllProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== projectId) return p;
+        const visible = patch.visibleToWholeGroup ?? p.visibleToWholeGroup;
+        return {
+          ...p,
+          ...patch,
+          visibleToWholeGroup: visible,
+          visibilityLabel: visible
+            ? 'Visible to whole group'
+            : 'Restricted to project members',
+        };
+      }),
+    );
+    showToast('Project updated');
+  };
+
+  const deleteProject = (projectId: string) => {
+    setAllProjects((prev) => prev.filter((p) => p.id !== projectId));
+    setAllLists((prev) =>
+      prev.map((l) => (l.projectId === projectId ? { ...l, projectId: undefined } : l)),
+    );
+    setAllTasks((prev) =>
+      prev.map((t) => (t.projectId === projectId ? { ...t, projectId: undefined } : t)),
+    );
+    showToast('Project deleted');
   };
 
   const markNotificationRead = (id: string) => {
@@ -518,16 +1022,58 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const markAllNotificationsRead = () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    showToast('All demo notifications marked as read');
+    showToast('All notifications marked as read');
   };
 
   const updateNotificationPrefs = (patch: Partial<NotificationPreferences>) => {
     setNotificationPrefs((prev) => ({ ...prev, ...patch }));
   };
 
+  const submitApprovalRequest = (input: SubmitApprovalInput): PendingApprovalRequest => {
+    const req: PendingApprovalRequest = {
+      id: `apr-${Date.now()}`,
+      displayName: input.displayName.trim(),
+      emailPlaceholder: input.email.trim(),
+      requestedRank: input.requestedRank,
+      requestedSupervisorId: input.requestedSupervisorId || undefined,
+      submittedAt: formatTimestamp(),
+      note: input.note.trim(),
+      status: 'pending',
+    };
+    setApprovals((prev) => [req, ...prev]);
+    pushNotification(
+      'New membership request',
+      `${req.displayName} requested to join (${req.requestedRank}).`,
+      'assignment',
+      'admin',
+    );
+    showToast('Membership request submitted for review');
+    return req;
+  };
+
   const resolveApproval = (id: string, status: 'approved' | 'declined') => {
+    const target = approvals.find((a) => a.id === id);
     setApprovals((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
-    showToast(`Demo member request ${status}`);
+    if (status === 'approved' && target) {
+      const alreadyExists = users.some(
+        (u) =>
+          u.emailPlaceholder.trim().toLowerCase() ===
+          target.emailPlaceholder.trim().toLowerCase(),
+      );
+      if (!alreadyExists) {
+        addMember({
+          displayName: target.displayName,
+          email: target.emailPlaceholder,
+          academicRank: target.requestedRank,
+          adminRoles: [],
+          researchFocus: target.note || 'Research Group Member',
+          supervisorIds: target.requestedSupervisorId ? [target.requestedSupervisorId] : [],
+          coSupervisorIds: [],
+          mentorIds: [],
+        });
+      }
+    }
+    showToast(`Member request ${status}`);
   };
 
   const updateMemberRoleAndRank = (
@@ -538,42 +1084,117 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, academicRank, adminRoles } : u)),
     );
-    showToast('Updated member demo rank & admin roles locally');
-  };
-
-  const addCategory = (cat: Omit<Category, 'id'>) => {
-    const next: Category = { ...cat, id: `cat-${Date.now()}` };
-    setCategories((prev) => [...prev, next]);
-    showToast('Category added to local demo state');
+    showToast('Updated member rank & admin roles');
   };
 
   const updateGroupDetails = (patch: Partial<DemoGroupDetails>) => {
     setGroupDetails((prev) => ({ ...prev, ...patch }));
-    showToast('Group policy details updated locally');
+    showToast('Group details updated');
+  };
+
+  const addRelease = (release: DemoAppRelease) => {
+    setReleases((prev) => [release, ...prev]);
+    showToast(`Added release v${release.version}`);
   };
 
   const updateCurrentUserProfile = (
     patch: Partial<Pick<AppUser, 'displayName' | 'researchFocus'>>,
   ) => {
+    if (!currentUser) return;
     setUsers((prev) =>
-      prev.map((u) => (u.id === currentUser.id ? { ...u, ...patch } : u)),
+      prev.map((u) =>
+        u.id === currentUser.id
+          ? {
+              ...u,
+              ...patch,
+              initials:
+                patch.displayName !== undefined
+                  ? computeInitials(patch.displayName)
+                  : u.initials,
+            }
+          : u,
+      ),
     );
-    showToast('Demo profile updated locally');
+    showToast('Profile updated');
+  };
+
+  const exportWorkspaceJson = (): string => {
+    const payload: PersistedWorkspace = {
+      darkMode,
+      users,
+      currentUserId,
+      allTasks,
+      comments,
+      allLists,
+      categories,
+      allProjects,
+      notifications,
+      notificationPrefs,
+      approvals,
+      groupDetails,
+      releases,
+      placeholderServerUrl,
+    };
+    return JSON.stringify(payload, null, 2);
+  };
+
+  const importWorkspaceJson = (raw: string): boolean => {
+    try {
+      const parsed = JSON.parse(raw) as Partial<PersistedWorkspace>;
+      if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
+        showToast('Backup must contain at least one workspace member.');
+        return false;
+      }
+      setDarkMode(Boolean(parsed.darkMode));
+      setUsers(parsed.users);
+      setCurrentUserId(parsed.currentUserId || parsed.users[0].id);
+      setAllTasks(Array.isArray(parsed.allTasks) ? parsed.allTasks : []);
+      setComments(Array.isArray(parsed.comments) ? parsed.comments : []);
+      setAllLists(Array.isArray(parsed.allLists) ? parsed.allLists : []);
+      setCategories(Array.isArray(parsed.categories) ? parsed.categories : []);
+      setAllProjects(Array.isArray(parsed.allProjects) ? parsed.allProjects : []);
+      setNotifications(Array.isArray(parsed.notifications) ? parsed.notifications : []);
+      if (parsed.notificationPrefs) {
+        setNotificationPrefs({ ...DEMO_NOTIFICATION_PREFS, ...parsed.notificationPrefs });
+      }
+      setApprovals(Array.isArray(parsed.approvals) ? parsed.approvals : []);
+      if (parsed.groupDetails) {
+        setGroupDetails({ ...DEMO_GROUP_DETAILS, ...parsed.groupDetails });
+      }
+      setReleases(Array.isArray(parsed.releases) ? parsed.releases : []);
+      setPlaceholderServerUrl(
+        typeof parsed.placeholderServerUrl === 'string' ? parsed.placeholderServerUrl : '',
+      );
+      setRoute('home');
+      setRouteParams({});
+      showToast('Workspace restored from backup');
+      return true;
+    } catch {
+      showToast('Invalid backup JSON file.');
+      return false;
+    }
   };
 
   const resetDemoState = () => {
-    setUsers(demoRepositories.users.getUsers());
-    setCurrentUserId('usr-priya');
-    setAllTasks(demoRepositories.tasks.getTasks());
-    setComments(demoRepositories.tasks.getComments());
-    setAllLists(demoRepositories.lists.getLists());
-    setCategories(demoRepositories.lists.getCategories());
-    setNotifications(demoRepositories.notifications.getNotifications());
-    setNotificationPrefs(demoRepositories.notifications.getPreferences());
-    setApprovals(structuredClone(DEMO_APPROVAL_REQUESTS));
-    setGroupDetails(structuredClone(DEMO_GROUP_DETAILS));
-    setPlaceholderServerUrl('https://wtmg-lab-server.example.edu (Not connected)');
-    showToast('All demo data reset to initial state');
+    const clean = defaultWorkspace();
+    setDarkMode(clean.darkMode);
+    setUsers(clean.users);
+    setCurrentUserId(clean.currentUserId);
+    setAllTasks(clean.allTasks);
+    setComments(clean.comments);
+    setAllLists(clean.allLists);
+    setCategories(clean.categories);
+    setAllProjects(clean.allProjects);
+    setNotifications(clean.notifications);
+    setNotificationPrefs(clean.notificationPrefs);
+    setApprovals(clean.approvals);
+    setGroupDetails(clean.groupDetails);
+    setReleases(clean.releases);
+    setPlaceholderServerUrl(clean.placeholderServerUrl);
+    window.localStorage.removeItem(STORAGE_KEY);
+    setRoute('home');
+    setRouteParams({});
+    showToast('Workspace data cleared');
   };
 
   return (
@@ -584,10 +1205,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         navigate,
         darkMode,
         toggleDarkMode,
+        hasWorkspace,
         users,
         usersById,
         currentUser,
+        initializeWorkspace,
+        addMember,
+        updateMember,
+        removeMember,
         switchDemoUser,
+        signInByEmail,
         setSimulatedRank,
         toggleSimulatedAdminRole,
         allTasks,
@@ -611,25 +1238,39 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateNotificationPrefs,
         createTask,
         updateTask,
+        deleteTask,
+        addSubtask,
         toggleSubtask,
+        deleteSubtask,
+        addAttachment,
+        deleteAttachment,
         addComment,
         recordReviewDecision,
         createList,
         updateList,
+        deleteList,
         createListFromTemplate,
+        createProject,
+        updateProject,
+        deleteProject,
         approvals,
+        submitApprovalRequest,
         resolveApproval,
         updateMemberRoleAndRank,
         addCategory,
+        deleteCategory,
         groupDetails,
         updateGroupDetails,
         releases,
+        addRelease,
         placeholderServerUrl,
         setPlaceholderServerUrl,
         updateCurrentUserProfile,
+        exportWorkspaceJson,
+        importWorkspaceJson,
+        resetDemoState,
         isNewTaskModalOpen,
         setNewTaskModalOpen,
-        resetDemoState,
         toastMessage,
         showToast,
       }}

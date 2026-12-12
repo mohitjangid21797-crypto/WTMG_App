@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/app_notification.dart';
 import '../../state/app_state.dart';
@@ -38,10 +37,6 @@ class NotificationsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 4),
-            child: DemoDataBadge(compact: true),
-          ),
           if (unread > 0)
             TextButton(
               onPressed: appState.notificationState.markAllRead,
@@ -74,7 +69,7 @@ class NotificationsScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Local demo inbox only. Push notifications and background sync are not connected in this frontend demo.',
+                        'Workspace inbox for task assignments, review decisions, and activity updates.',
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -86,8 +81,9 @@ class NotificationsScreen extends StatelessWidget {
                 const AppCard(
                   child: AppEmptyState(
                     icon: Icons.notifications_off_outlined,
-                    title: 'No demo notifications',
-                    message: 'Local demo alerts will appear here.',
+                    title: 'No notifications yet',
+                    message:
+                        'Task updates, assignments, and review alerts will appear here.',
                   ),
                 )
               else

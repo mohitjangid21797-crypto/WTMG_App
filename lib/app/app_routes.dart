@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/navigation/route_names.dart';
 import '../data/models/task.dart';
 import '../data/models/work_list.dart';
@@ -44,7 +44,7 @@ class AppRoutes {
       case RouteNames.myTasks:
         return MaterialPageRoute(builder: (_) => const MyTasksScreen());
       case RouteNames.taskDetail:
-        final taskId = settings.arguments as String? ?? 'tsk-101';
+        final taskId = settings.arguments as String? ?? '';
         return MaterialPageRoute(
           builder: (_) => TaskDetailScreen(taskId: taskId),
         );
@@ -59,7 +59,7 @@ class AppRoutes {
       case RouteNames.lists:
         return MaterialPageRoute(builder: (_) => const ListsScreen());
       case RouteNames.listDetail:
-        final listId = settings.arguments as String? ?? 'lst-flood-ops';
+        final listId = settings.arguments as String? ?? '';
         return MaterialPageRoute(
           builder: (_) => ListDetailScreen(listId: listId),
         );
@@ -71,7 +71,7 @@ class AppRoutes {
       case RouteNames.projects:
         return MaterialPageRoute(builder: (_) => const ProjectsScreen());
       case RouteNames.projectDetail:
-        final projectId = settings.arguments as String? ?? 'prj-basin-flood';
+        final projectId = settings.arguments as String? ?? '';
         return MaterialPageRoute(
           builder: (_) => ProjectDetailScreen(projectId: projectId),
         );
@@ -82,7 +82,7 @@ class AppRoutes {
       case RouteNames.team:
         return MaterialPageRoute(builder: (_) => const TeamScreen());
       case RouteNames.profile:
-        final userId = settings.arguments as String? ?? 'usr-priya';
+        final userId = settings.arguments as String? ?? '';
         return MaterialPageRoute(
           builder: (_) => ProfileScreen(userId: userId),
         );

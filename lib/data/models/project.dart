@@ -41,4 +41,28 @@ class Project {
   final bool visibleToWholeGroup;
   final String visibilityLabel;
   final List<ProjectMemberAssignment> members;
+
+  Project copyWith({
+    String? name,
+    String? description,
+    DateTime? startDate,
+    DateTime? dueDate,
+    int? progress,
+    bool? visibleToWholeGroup,
+    String? visibilityLabel,
+    List<ProjectMemberAssignment>? members,
+  }) {
+    return Project(
+      id: id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      ownerId: ownerId,
+      startDate: startDate ?? this.startDate,
+      dueDate: dueDate ?? this.dueDate,
+      progress: progress ?? this.progress,
+      visibleToWholeGroup: visibleToWholeGroup ?? this.visibleToWholeGroup,
+      visibilityLabel: visibilityLabel ?? this.visibilityLabel,
+      members: members ?? this.members,
+    );
+  }
 }
