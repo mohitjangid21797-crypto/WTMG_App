@@ -3,6 +3,7 @@ import {
   Bell,
   Calendar,
   Download,
+  FileText,
   Lock,
   Settings,
   Shield,
@@ -13,7 +14,9 @@ import {
   ACADEMIC_RANK_LABELS,
   ADMIN_ROLE_LABELS,
   AdminRole,
+  TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
+  TaskPriority,
   TaskStatus,
 } from '../data/models/types';
 import { hasAdminRole } from '../data/visibility';
@@ -229,14 +232,35 @@ export const ProfileView: React.FC = () => {
 };
 
 export const ReportsView: React.FC = () => {
-  const { visibleTasks, showToast } = useAppState();
-  const [csvOpen, setCsvOpen] = useState(false);
+  const { visibleTasks, visibleProjects, categories, currentUser, groupDetails, showToast } =
+    useAppState();
+  const [exportPreview, setExportPreview] = useState<'none' | 'csv' | 'pdf'>('none');
 
   const total = visibleTasks.length;
   const done = visibleTasks.filter((t) => t.status === 'done').length;
   const overdue = visibleTasks.filter(
     (t) => t.dueDate < DEMO_TODAY && t.status !== 'done',
   ).length;
+  const pendingReviews = visibleTasks.filter((t) => t.reviewDecision === 'pending').length;
+  const completionRate = total === 0 ? 0 : Math.round((done / total) * 100);
+  const avgTaskProgress =
+    total === 0
+      ? 0
+      : Math.round(visibleTasks.reduce((sum, t) => sum + t.progress, 0) / total);
+  const totalSubtasks = visibleTasks.reduce((sum, t) => sum + t.subtasks.length, 0);
+  const doneSubtasks = visibleTasks.reduce(
+    (sum, t) => sum + t.subtasks.filter((s) => s.completed).length,
+    0,
+  );
+  const avgProjectProgress =
+    visibleProjects.length === 0
+      ? 0
+      : Math.round(
+          visibleProjects.reduce((sum, p) => sum + p.progress, 0) / visibleProjects.length,
+        );
+
+  const pdfFileName = `WTMG_Research_Productivity_${DEMO_TODAY}.pdf`;
+
   const csv = [
     'id,title,status,priority,dueDate,progress,restricted',
     ...visibleTasks.map(
@@ -245,33 +269,61 @@ export const ReportsView: React.FC = () => {
     ),
   ].join('\n');
 
+  const formattedPdfSummary = [
+    'WTMG — RESEARCH PRODUCTIVITY REPORT (SIMULATED PDF DEMO)',
+    `Group: ${groupDetails.groupName}`,
+    `Prepared for: ${currentUser.displayName} (${ACADEMIC_RANK_LABELS[currentUser.academicRank]})`,
+    `Reference Date: ${DEMO_TODAY}`,
+    '',
+    `Completion Rate: ${completionRate}% (${done}/${total} tasks)`,
+    `Average Task Progress: ${avgTaskProgress}%`,
+    `Subtasks Completed: ${doneSubtasks}/${totalSubtasks}`,
+    `Overdue Tasks: ${overdue} · Pending Reviews: ${pendingReviews}`,
+    `Visible Projects Avg Progress: ${avgProjectProgress}% (${visibleProjects.length} projects)`,
+  ].join('\n');
+
   return (
     <div className="space-y-4">
       <SectionHeader
-        title="Reports & CSV Preview"
+        title="Reports & Export Previews"
         subtitle="Computed only from visible demo tasks"
         action={
-          <button
-            type="button"
-            onClick={() => setCsvOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700"
-          >
-            <Download className="w-3.5 h-3.5" /> {csvOpen ? 'Hide CSV' : 'CSV Preview'}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setExportPreview((v) => (v === 'csv' ? 'none' : 'csv'))}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700"
+            >
+              <Download className="w-3.5 h-3.5" />{' '}
+              {exportPreview === 'csv' ? 'Hide CSV' : 'CSV Preview'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setExportPreview((v) => (v === 'pdf' ? 'none' : 'pdf'))}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700"
+            >
+              <FileText className="w-3.5 h-3.5" />{' '}
+              {exportPreview === 'pdf' ? 'Hide PDF' : 'Export PDF (Demo)'}
+            </button>
+          </div>
         }
       />
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="text-2xl font-bold">{total}</div>
           <div className="text-xs text-slate-500">Visible Tasks</div>
         </div>
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <div className="text-2xl font-bold text-emerald-600">{done}</div>
-          <div className="text-xs text-slate-500">Completed</div>
+          <div className="text-2xl font-bold text-emerald-600">{completionRate}%</div>
+          <div className="text-xs text-slate-500">Completion Rate</div>
         </div>
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="text-2xl font-bold text-red-600">{overdue}</div>
           <div className="text-xs text-slate-500">Overdue</div>
+        </div>
+        <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="text-2xl font-bold text-amber-600">{avgTaskProgress}%</div>
+          <div className="text-xs text-slate-500">Avg Progress</div>
         </div>
       </div>
 
@@ -293,7 +345,110 @@ export const ReportsView: React.FC = () => {
         })}
       </div>
 
-      {csvOpen && (
+      {exportPreview === 'pdf' && (
+        <div className="p-5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white text-slate-900 space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <div className="text-sm font-extrabold tracking-wide text-blue-900">
+                RESEARCH PRODUCTIVITY REPORT
+              </div>
+              <div className="text-xs font-semibold text-slate-700">{groupDetails.groupName}</div>
+              <div className="text-xs text-slate-500 mt-0.5">
+                Prepared for {currentUser.displayName} ({ACADEMIC_RANK_LABELS[currentUser.academicRank]}) ·{' '}
+                {DEMO_TODAY}
+              </div>
+            </div>
+            <span className="px-2.5 py-1 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              DEMO PDF PREVIEW
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="text-[11px] font-medium text-slate-500">Completion Rate</div>
+              <div className="text-sm font-bold text-slate-900">
+                {completionRate}% ({done}/{total})
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="text-[11px] font-medium text-slate-500">Avg Task Progress</div>
+              <div className="text-sm font-bold text-slate-900">{avgTaskProgress}%</div>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="text-[11px] font-medium text-slate-500">Subtasks Done</div>
+              <div className="text-sm font-bold text-slate-900">
+                {doneSubtasks} / {totalSubtasks}
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+              <div className="text-[11px] font-medium text-slate-500">Projects Avg Progress</div>
+              <div className="text-sm font-bold text-slate-900">
+                {avgProjectProgress}% ({visibleProjects.length})
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div className="space-y-1.5">
+              <div className="font-bold text-slate-800">Priority Breakdown</div>
+              {(Object.keys(TASK_PRIORITY_LABELS) as TaskPriority[]).map((p) => {
+                const count = visibleTasks.filter((t) => t.priority === p).length;
+                return (
+                  <div key={p} className="flex justify-between text-slate-700">
+                    <span>{TASK_PRIORITY_LABELS[p]} priority</span>
+                    <span className="font-semibold">{count} tasks</span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="space-y-1.5">
+              <div className="font-bold text-slate-800">Category Completion</div>
+              {categories.map((cat) => {
+                const catTasks = visibleTasks.filter((t) => t.categoryId === cat.id);
+                const catDone = catTasks.filter((t) => t.status === 'done').length;
+                return (
+                  <div key={cat.id} className="flex justify-between text-slate-700">
+                    <span>{cat.name}</span>
+                    <span className="font-semibold">
+                      {catDone} / {catTasks.length} done
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 text-xs">
+            <span className="text-slate-500">
+              Simulated export: {pdfFileName} (Real PDF generation not connected in frontend demo)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(formattedPdfSummary);
+                  showToast('Copied formatted report summary');
+                }}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-50"
+              >
+                Copy Summary
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportPreview('none');
+                  showToast(`Simulated PDF export ready: ${pdfFileName} (Demo only)`);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700"
+              >
+                Simulate Save PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {exportPreview === 'csv' && (
         <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-900 text-slate-100 space-y-2">
           <div className="flex justify-between items-center text-xs">
             <span>Demo CSV Preview (File download not connected)</span>
