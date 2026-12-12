@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../state/app_state.dart';
 
@@ -47,12 +46,6 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile Settings'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -123,7 +116,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const AppSectionHeader(title: 'Edit Local Demo Profile'),
+                const AppSectionHeader(title: 'Edit Profile'),
                 AppCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -156,12 +149,12 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                           );
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Updated local demo profile.'),
+                              content: Text('Profile updated.'),
                             ),
                           );
                         },
                         icon: const Icon(Icons.save_outlined, size: 18),
-                        label: const Text('Save Local Changes'),
+                        label: const Text('Save Changes'),
                       ),
                     ],
                   ),

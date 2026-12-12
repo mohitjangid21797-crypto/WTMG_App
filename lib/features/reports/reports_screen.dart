@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
@@ -91,11 +90,11 @@ class ReportsScreen extends StatelessWidget {
     final todayStr = DemoConstants.formatDate(DemoConstants.demoReferenceToday);
     final b = StringBuffer();
 
-    b.writeln('WTMG — RESEARCH PRODUCTIVITY REPORT (SIMULATED PDF DEMO)');
+    b.writeln('WTMG — RESEARCH PRODUCTIVITY REPORT');
     b.writeln('Group: ${group.groupName}');
     b.writeln('Prepared for: ${user.displayName} (${user.academicRank.label})');
-    b.writeln('Reference Date: $todayStr');
-    b.writeln('Visibility Scope: Visible demo records only');
+    b.writeln('Date: $todayStr');
+    b.writeln('Visibility Scope: Visible workspace records');
     b.writeln('');
     b.writeln('EXECUTIVE PRODUCTIVITY METRICS');
     b.writeln('- Visible Tasks: ${metrics.totalTasks}');
@@ -128,7 +127,7 @@ class ReportsScreen extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('CSV Export Preview (Demo)'),
+        title: const Text('CSV Export Preview'),
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
@@ -137,7 +136,7 @@ class ReportsScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'File saving is not connected in this frontend demo. Generated from visible demo tasks only:',
+                  'Generated from your visible workspace tasks:',
                   style: Theme.of(dialogContext).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
@@ -169,7 +168,7 @@ class ReportsScreen extends StatelessWidget {
               Navigator.of(dialogContext).pop();
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Copied demo CSV preview to clipboard.'),
+                  content: Text('Copied CSV export to clipboard.'),
                 ),
               );
             },
@@ -202,7 +201,7 @@ class ReportsScreen extends StatelessWidget {
             children: [
               Icon(Icons.picture_as_pdf_outlined, size: 22),
               SizedBox(width: 8),
-              Expanded(child: Text('Simulated PDF Report Preview')),
+              Expanded(child: Text('Research Productivity Report')),
             ],
           ),
           content: SizedBox(
@@ -213,7 +212,7 @@ class ReportsScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Simulated client-side PDF layout only — file generation and device storage export are not connected in this frontend demo.',
+                    'Formatted summary generated from your visible tasks, subtasks, and projects.',
                     style: dTheme.textTheme.bodySmall?.copyWith(
                       color: dTheme.colorScheme.onSurfaceVariant,
                     ),
@@ -276,7 +275,7 @@ class ReportsScreen extends StatelessWidget {
                                   ),
                                 ),
                                 child: const Text(
-                                  'DEMO PDF',
+                                  'REPORT',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
@@ -435,17 +434,18 @@ class ReportsScreen extends StatelessWidget {
             ),
             FilledButton.icon(
               onPressed: () {
+                Clipboard.setData(ClipboardData(text: reportText));
                 Navigator.of(dialogContext).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      'Simulated PDF export complete: $fileName (Demo only — no file saved).',
+                      'Report summary copied ($fileName).',
                     ),
                   ),
                 );
               },
               icon: const Icon(Icons.download_done_rounded, size: 18),
-              label: const Text('Simulate Save PDF'),
+              label: const Text('Copy Full Report'),
             ),
           ],
         );
@@ -463,12 +463,6 @@ class ReportsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Reports'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -489,7 +483,7 @@ class ReportsScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Demo summaries reflect only tasks visible to ${appState.userState.currentUser.displayName}. CSV and PDF exports run local simulated previews.',
+                        'Summaries reflect tasks and projects visible to ${appState.userState.currentUser.displayName}.',
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -557,7 +551,7 @@ class ReportsScreen extends StatelessWidget {
                   FilledButton.tonalIcon(
                     onPressed: () => _showPdfExportDialog(context, appState),
                     icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                    label: const Text('Export PDF (Demo)'),
+                    label: const Text('Report Preview'),
                   ),
                 ],
               ),

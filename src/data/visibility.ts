@@ -8,14 +8,6 @@ import {
   WorkList,
 } from './models/types';
 
-/**
- * Simulated client-side visibility rules for WTMG demo data.
- *
- * TODO(security): Real authorization and visibility filtering MUST be enforced
- * by the WTMG server and PostgreSQL row-level policies. Client-side checks here
- * are strictly for interactive UI preview in this frontend demo.
- */
-
 export function isSeniorAcademicRank(rank: AcademicRank): boolean {
   return ACADEMIC_RANK_SENIORITY[rank] >= ACADEMIC_RANK_SENIORITY[AcademicRank.Postdoc];
 }
@@ -29,7 +21,8 @@ export function isSupervisorOf(viewer: AppUser, targetOwner: AppUser | undefined
   );
 }
 
-export function canViewProject(project: Project, viewer: AppUser): boolean {
+export function canViewProject(project: Project, viewer: AppUser | null | undefined): boolean {
+  if (!viewer) return false;
   if (project.visibleToWholeGroup) return true;
   if (project.ownerId === viewer.id) return true;
   if (project.members.some((m) => m.userId === viewer.id)) return true;
@@ -39,15 +32,15 @@ export function canViewProject(project: Project, viewer: AppUser): boolean {
 
 export function canViewList(
   list: WorkList,
-  viewer: AppUser,
+  viewer: AppUser | null | undefined,
   usersById: Record<string, AppUser>,
   projectsById: Record<string, Project>,
 ): boolean {
+  if (!viewer) return false;
   if (list.ownerId === viewer.id) return true;
   if (list.sharedWithUserIds.includes(viewer.id)) return true;
 
   // Personal lists are strictly private unless explicitly shared.
-  // Admin roles do NOT expose someone else's personal list.
   if (list.type === 'personal') {
     return false;
   }
@@ -83,15 +76,15 @@ export function isTaskParticipant(task: Task, userId: string): boolean {
 
 export function canViewTask(
   task: Task,
-  viewer: AppUser,
+  viewer: AppUser | null | undefined,
   listsById: Record<string, WorkList>,
   usersById: Record<string, AppUser>,
   projectsById: Record<string, Project>,
 ): boolean {
+  if (!viewer) return false;
   if (isTaskParticipant(task, viewer.id)) return true;
 
   // Restricted tasks are only visible to direct participants.
-  // Admin roles and academic seniority do NOT bypass restricted tasks.
   if (task.restricted) {
     return false;
   }
@@ -111,10 +104,10 @@ export function canViewTask(
   return false;
 }
 
-export function hasAnyAdminRole(user: AppUser): boolean {
-  return user.adminRoles.length > 0;
+export function hasAnyAdminRole(user: AppUser | null | undefined): boolean {
+  return Boolean(user && user.adminRoles.length > 0);
 }
 
-export function hasAdminRole(user: AppUser, role: AdminRole): boolean {
-  return user.adminRoles.includes(role);
+export function hasAdminRole(user: AppUser | null | undefined, role: AdminRole): boolean {
+  return Boolean(user && user.adminRoles.includes(role));
 }

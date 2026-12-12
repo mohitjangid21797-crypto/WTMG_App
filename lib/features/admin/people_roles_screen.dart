@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/academic_rank.dart';
 import '../../data/models/admin_role.dart';
@@ -20,6 +19,7 @@ class PeopleRolesScreen extends StatelessWidget {
   ) async {
     var selectedRank = user.academicRank;
     final selectedAdminRoles = Set<AdminRole>.from(user.adminRoles);
+    final messenger = ScaffoldMessenger.of(context);
 
     await showDialog<void>(
       context: context,
@@ -37,7 +37,7 @@ class PeopleRolesScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<AcademicRank>(
-                  value: selectedRank,
+                  initialValue: selectedRank,
                   isExpanded: true,
                   items: AcademicRank.values
                       .map(
@@ -91,10 +91,10 @@ class PeopleRolesScreen extends StatelessWidget {
                   adminRoles: selectedAdminRoles.toList(),
                 );
                 Navigator.of(dialogContext).pop();
-                ScaffoldMessenger.of(this.contextSafe(context)).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(
                     content: Text(
-                      'Updated ${user.displayName} in local demo state.',
+                      'Updated ${user.displayName}.',
                     ),
                   ),
                 );
@@ -107,8 +107,6 @@ class PeopleRolesScreen extends StatelessWidget {
     );
   }
 
-  BuildContext contextSafe(BuildContext context) => context;
-
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
@@ -118,12 +116,6 @@ class PeopleRolesScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('People & Roles'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -138,7 +130,7 @@ class PeopleRolesScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Owner Admin Role Required (Simulated)',
+                        'Owner Admin Role Required',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -152,7 +144,7 @@ class PeopleRolesScreen extends StatelessWidget {
                       FilledButton.tonal(
                         onPressed: () => appState.userState
                             .toggleCurrentUserAdminRole(AdminRole.owner),
-                        child: const Text('Enable Simulated Owner Role'),
+                        child: const Text('Grant Owner Role'),
                       ),
                     ],
                   ),

@@ -17,9 +17,7 @@ import {
   IUserRepository,
 } from './interfaces';
 
-// TODO(integration): Swap these local demo implementations for HTTP + offline-cached repositories.
-
-export class DemoUserRepository implements IUserRepository {
+export class LocalUserRepository implements IUserRepository {
   getUsers() {
     return structuredClone(DEMO_USERS);
   }
@@ -29,7 +27,7 @@ export class DemoUserRepository implements IUserRepository {
   }
 }
 
-export class DemoTaskRepository implements ITaskRepository {
+export class LocalTaskRepository implements ITaskRepository {
   getTasks() {
     return structuredClone(DEMO_TASKS);
   }
@@ -38,7 +36,7 @@ export class DemoTaskRepository implements ITaskRepository {
   }
 }
 
-export class DemoListRepository implements IListRepository {
+export class LocalListRepository implements IListRepository {
   getLists() {
     return structuredClone(DEMO_LISTS);
   }
@@ -50,13 +48,13 @@ export class DemoListRepository implements IListRepository {
   }
 }
 
-export class DemoProjectRepository implements IProjectRepository {
+export class LocalProjectRepository implements IProjectRepository {
   getProjects() {
     return structuredClone(DEMO_PROJECTS);
   }
 }
 
-export class DemoNotificationRepository implements INotificationRepository {
+export class LocalNotificationRepository implements INotificationRepository {
   getNotifications() {
     return structuredClone(DEMO_NOTIFICATIONS);
   }
@@ -66,9 +64,9 @@ export class DemoNotificationRepository implements INotificationRepository {
 }
 
 export const demoRepositories = {
-  users: new DemoUserRepository(),
-  tasks: new DemoTaskRepository(),
-  lists: new DemoListRepository(),
-  projects: new DemoProjectRepository(),
-  notifications: new DemoNotificationRepository(),
+  users: new LocalUserRepository(),
+  tasks: new LocalTaskRepository(),
+  lists: new LocalListRepository(),
+  projects: new LocalProjectRepository(),
+  notifications: new LocalNotificationRepository(),
 };

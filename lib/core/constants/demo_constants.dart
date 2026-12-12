@@ -1,5 +1,5 @@
 class DemoConstants {
-  static final DateTime demoReferenceToday = DateTime(2026, 12, 12);
+  static DateTime get demoReferenceToday => DateTime.now();
 
   static String formatDate(DateTime date) {
     final y = date.year.toString().padLeft(4, '0');

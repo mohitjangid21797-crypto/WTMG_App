@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/models/work_list.dart';
 import '../../state/app_state.dart';
 import 'widgets/list_card.dart';
@@ -35,10 +34,6 @@ class _ListsScreenState extends State<ListsScreen> {
       appBar: AppBar(
         title: const Text('Lists'),
         actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 4),
-            child: DemoDataBadge(compact: true),
-          ),
           IconButton(
             tooltip: 'Create new list',
             icon: const Icon(Icons.add_rounded),
@@ -70,7 +65,7 @@ class _ListsScreenState extends State<ListsScreen> {
                 const AppSectionHeader(
                   title: 'List Templates',
                   subtitle:
-                      'Start a local demo list pre-seeded with research tasks.',
+                      'Start a new list pre-seeded with structured research tasks.',
                 ),
                 ...appState.listState.templates.map(
                   (tpl) => Padding(

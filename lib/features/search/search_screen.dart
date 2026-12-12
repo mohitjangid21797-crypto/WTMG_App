@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
@@ -6,7 +6,6 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_search_field.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/models/task_comment.dart';
 import '../../state/app_state.dart';
 import '../lists/widgets/list_card.dart';
@@ -76,12 +75,6 @@ class _SearchScreenState extends State<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Search Workspace'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -138,7 +131,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     icon: Icons.search_off_rounded,
                     title: 'No matching items',
                     message:
-                        'Search only inspects items visible to the currently selected demo role.',
+                        'No tasks, lists, projects, or comments match your search.',
                   ),
                 )
               else ...[

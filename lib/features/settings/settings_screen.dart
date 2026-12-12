@@ -1,10 +1,8 @@
-import 'package:flutter/material.dart';
-import '../../core/constants/app_strings.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../state/app_state.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -35,6 +33,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.dispose();
   }
 
+  Future<void> _confirmClearWorkspace(
+    BuildContext context,
+    AppState appState,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear All Workspace Data?'),
+        content: const Text(
+          'This removes all members, projects, lists, tasks, and settings from this workspace and returns to onboarding.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Clear Workspace'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      appState.resetAllDemoData();
+      _serverController.text = appState.placeholderServerUrl;
+      navigator.popUntil((route) => route.isFirst);
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Workspace cleared.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
@@ -44,12 +79,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -81,7 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       leading: const Icon(Icons.notifications_outlined),
                       title: const Text('Notification Preferences'),
-                      subtitle: const Text('Quiet hours & local demo toggles'),
+                      subtitle: const Text('Quiet hours & alert triggers'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context)
                           .pushNamed(RouteNames.notificationSettings),
@@ -90,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       leading: const Icon(Icons.backup_outlined),
                       title: const Text('Backup & Data Portability'),
-                      subtitle: const Text(AppStrings.notConnectedNotice),
+                      subtitle: const Text('Export or restore JSON backups'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () =>
                           Navigator.of(context).pushNamed(RouteNames.backup),
@@ -139,8 +168,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 20),
               const AppSectionHeader(
-                title: 'Server Endpoint Placeholder',
-                subtitle: 'Frontend demo only — no network calls are made',
+                title: 'Workspace Endpoint',
+                subtitle: 'Local storage active; configure server endpoint when connected',
               ),
               AppCard(
                 child: Column(
@@ -149,7 +178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     TextField(
                       controller: _serverController,
                       decoration: const InputDecoration(
-                        labelText: 'Future WTMG API URL (Placeholder)',
+                        labelText: 'WTMG Server URL',
                         prefixIcon: Icon(Icons.dns_outlined),
                       ),
                     ),
@@ -162,29 +191,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               .setPlaceholderServerUrl(_serverController.text);
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text(
-                                'Saved placeholder URL locally. Server sync is not connected in this demo.',
-                              ),
+                              content: Text('Saved server URL preference.'),
                             ),
                           );
                         },
-                        child: const Text('Save Placeholder'),
+                        child: const Text('Save Endpoint'),
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
-              const AppSectionHeader(title: 'Demo Flows & Reset'),
+              const AppSectionHeader(title: 'Administration & Data Reset'),
               AppCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     ListTile(
                       leading: const Icon(Icons.admin_panel_settings_outlined),
-                      title: const Text('Admin Simulation'),
+                      title: const Text('Group Admin'),
                       subtitle: const Text(
-                        'Owner, Developer, and Category Admin screens',
+                        'Approvals, roles, categories, and group backups',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () =>
@@ -193,9 +220,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Divider(height: 1, color: theme.colorScheme.outlineVariant),
                     ListTile(
                       leading: const Icon(Icons.login_outlined),
-                      title: const Text('Authentication Demo Screens'),
+                      title: const Text('Account & Access'),
                       subtitle: const Text(
-                        'Sign in, sign up, email confirmation & reset',
+                        'Sign in, request group access, or update password',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context)
@@ -204,28 +231,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Divider(height: 1, color: theme.colorScheme.outlineVariant),
                     ListTile(
                       leading: Icon(
-                        Icons.restart_alt_rounded,
+                        Icons.delete_forever_outlined,
                         color: theme.colorScheme.error,
                       ),
                       title: Text(
-                        'Reset All Demo Data',
+                        'Clear All Workspace Data',
                         style: TextStyle(
                           color: theme.colorScheme.error,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       subtitle: const Text(
-                        'Restore initial tasks, lists, users, and notifications',
+                        'Erase all tasks, lists, members, and return to onboarding',
                       ),
-                      onTap: () {
-                        appState.resetAllDemoData();
-                        _serverController.text = appState.placeholderServerUrl;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Demo workspace reset to defaults.'),
-                          ),
-                        );
-                      },
+                      onTap: () => _confirmClearWorkspace(context, appState),
                     ),
                   ],
                 ),

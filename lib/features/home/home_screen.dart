@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
@@ -6,7 +6,6 @@ import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
@@ -52,12 +51,8 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('WTMG'),
         actions: [
-          const Padding(
-            padding: EdgeInsets.only(right: 4),
-            child: DemoDataBadge(compact: true),
-          ),
           IconButton(
-            tooltip: 'Search demo data',
+            tooltip: 'Search workspace',
             icon: const Icon(Icons.search_rounded),
             onPressed: () =>
                 Navigator.of(context).pushNamed(RouteNames.search),
@@ -147,7 +142,7 @@ class HomeScreen extends StatelessWidget {
                       const AppSectionHeader(
                         title: 'Group Overview',
                         subtitle:
-                            'Senior demo rank summary · Restricted & personal items remain hidden.',
+                            'Senior rank summary · Restricted & personal items remain hidden.',
                       ),
                       Text(
                         '${appState.userState.users.length} active members · ${visibleTasks.where((t) => t.status == TaskStatus.done).length} of ${visibleTasks.length} visible tasks done · ${appState.visibleLists.length} accessible lists',
@@ -220,7 +215,7 @@ class HomeScreen extends StatelessWidget {
               const AppSectionHeader(title: 'Reviews Awaiting Action'),
               if (reviewsAwaiting.isEmpty)
                 Text(
-                  'No reviews awaiting action for this demo role.',
+                  'No reviews awaiting action right now.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -234,12 +229,20 @@ class HomeScreen extends StatelessWidget {
                 ),
               const SizedBox(height: 20),
               const AppSectionHeader(title: 'Upcoming Deadlines'),
-              ...upcomingTasks.map(
-                (t) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: TaskTile(task: t),
+              if (upcomingTasks.isEmpty)
+                Text(
+                  'No upcoming tasks scheduled.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              else
+                ...upcomingTasks.map(
+                  (t) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TaskTile(task: t),
+                  ),
                 ),
-              ),
               const SizedBox(height: 20),
               AppSectionHeader(
                 title: 'Project Summaries',
@@ -249,6 +252,20 @@ class HomeScreen extends StatelessWidget {
                   child: const Text('All projects'),
                 ),
               ),
+              if (visibleProjects.isEmpty)
+                AppCard(
+                  child: AppEmptyState(
+                    icon: Icons.workspaces_outline,
+                    title: 'No projects yet',
+                    message: 'Create a research project to group lists, members, and milestones.',
+                    action: OutlinedButton.icon(
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(RouteNames.projects),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Open Projects'),
+                    ),
+                  ),
+                ),
               ...visibleProjects.map(
                 (p) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -303,54 +320,64 @@ class HomeScreen extends StatelessWidget {
               AppCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: 8,
+                  vertical: 12,
                 ),
-                child: Column(
-                  children: [
-                    for (var i = 0;
-                        i < appState.taskState.recentActivity.take(4).length;
-                        i++) ...[
-                      if (i > 0)
-                        Divider(
-                          height: 1,
-                          color: theme.colorScheme.outlineVariant,
+                child: appState.taskState.recentActivity.isEmpty
+                    ? Text(
+                        'No recent comments or task activity yet.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      Builder(
-                        builder: (context) {
-                          final c = appState.taskState.recentActivity[i];
-                          final author =
-                              appState.userState.usersById[c.authorId];
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            leading: CircleAvatar(
-                              radius: 15,
-                              backgroundColor: author?.avatarColor ??
-                                  theme.colorScheme.primary,
-                              foregroundColor: Colors.white,
-                              child: Text(
-                                author?.initials ?? 'U',
-                                style: const TextStyle(fontSize: 10),
+                      )
+                    : Column(
+                        children: [
+                          for (var i = 0;
+                              i <
+                                  appState.taskState.recentActivity
+                                      .take(4)
+                                      .length;
+                              i++) ...[
+                            if (i > 0)
+                              Divider(
+                                height: 1,
+                                color: theme.colorScheme.outlineVariant,
                               ),
+                            Builder(
+                              builder: (context) {
+                                final c = appState.taskState.recentActivity[i];
+                                final author =
+                                    appState.userState.usersById[c.authorId];
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  dense: true,
+                                  leading: CircleAvatar(
+                                    radius: 15,
+                                    backgroundColor: author?.avatarColor ??
+                                        theme.colorScheme.primary,
+                                    foregroundColor: Colors.white,
+                                    child: Text(
+                                      author?.initials ?? 'U',
+                                      style: const TextStyle(fontSize: 10),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    c.text,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    '${author?.displayName ?? c.authorId} · ${DemoConstants.formatDateTime(c.createdAt)}',
+                                  ),
+                                  onTap: () => Navigator.of(context).pushNamed(
+                                    RouteNames.taskDetail,
+                                    arguments: c.taskId,
+                                  ),
+                                );
+                              },
                             ),
-                            title: Text(
-                              c.text,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              '${author?.displayName ?? c.authorId} · ${DemoConstants.formatDateTime(c.createdAt)}',
-                            ),
-                            onTap: () => Navigator.of(context).pushNamed(
-                              RouteNames.taskDetail,
-                              arguments: c.taskId,
-                            ),
-                          );
-                        },
+                          ],
+                        ],
                       ),
-                    ],
-                  ],
-                ),
               ),
               const SizedBox(height: 80),
             ],

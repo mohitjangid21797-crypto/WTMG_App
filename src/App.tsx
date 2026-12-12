@@ -37,6 +37,7 @@ import {
   SettingsView,
   TeamView,
 } from './components/WorkspaceMoreViews';
+import { WorkspaceSetupView } from './components/WorkspaceSetupView';
 
 const PAGE_TITLES: Record<AppRoute, string> = {
   home: 'WTMG',
@@ -55,14 +56,15 @@ const PAGE_TITLES: Record<AppRoute, string> = {
   notifications: 'Notifications',
   'notification-settings': 'Notification Prefs',
   settings: 'Settings',
-  admin: 'Admin Simulation',
-  'auth-demo': 'Auth Demo',
+  admin: 'Group Admin',
+  'auth-demo': 'Account & Access',
 };
 
 const TOP_LEVEL_TABS: AppRoute[] = ['home', 'my-tasks', 'lists', 'projects'];
 
 export default function App() {
   const {
+    hasWorkspace,
     route,
     navigate,
     unreadNotificationCount,
@@ -89,7 +91,8 @@ export default function App() {
   };
 
   const renderPage = () => {
-    if (moreHubActive) return <MoreHubView />;
+    if (!hasWorkspace) return <WorkspaceSetupView />;
+    if (moreHubActive) return <MoreHubView onSelect={() => setMoreHubActive(false)} />;
 
     switch (route) {
       case 'home':
@@ -132,13 +135,15 @@ export default function App() {
   };
 
   const showFab =
-    !moreHubActive && (route === 'home' || route === 'my-tasks' || route === 'list-detail');
+    hasWorkspace &&
+    !moreHubActive &&
+    (route === 'home' || route === 'my-tasks' || route === 'list-detail');
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col items-center">
-      {/* Subtle viewport toggle strip on desktop */}
+      {/* Viewport toggle strip on desktop */}
       <div className="hidden sm:flex w-full max-w-5xl items-center justify-between px-4 py-2 text-xs text-slate-500">
-        <span>WTMG Android Mobile App Preview (Flutter source in lib/)</span>
+        <span>WTMG — Academic Research Work & Task Management</span>
         <button
           type="button"
           onClick={() => setWideMode((v) => !v)}
@@ -160,7 +165,7 @@ export default function App() {
         {/* Material 3 Sticky Top AppBar */}
         <header className="sticky top-0 z-30 h-14 px-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            {!isTopTab && !moreHubActive && (
+            {hasWorkspace && !isTopTab && !moreHubActive && (
               <button
                 type="button"
                 aria-label="Back"
@@ -179,42 +184,45 @@ export default function App() {
               </button>
             )}
             <h1 className="text-base font-bold tracking-tight truncate">
-              {moreHubActive ? 'Workspace' : PAGE_TITLES[route]}
+              {!hasWorkspace
+                ? 'WTMG Setup'
+                : moreHubActive
+                  ? 'Workspace'
+                  : PAGE_TITLES[route]}
             </h1>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              Demo data
-            </span>
-            <button
-              type="button"
-              aria-label="Search"
-              onClick={() => {
-                setMoreHubActive(false);
-                navigate('search');
-              }}
-              className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Notifications"
-              onClick={() => {
-                setMoreHubActive(false);
-                navigate('notifications');
-              }}
-              className="relative p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadNotificationCount > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
-                  {unreadNotificationCount}
-                </span>
-              )}
-            </button>
-          </div>
+          {hasWorkspace && (
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                aria-label="Search"
+                onClick={() => {
+                  setMoreHubActive(false);
+                  navigate('search');
+                }}
+                className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <Search className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Notifications"
+                onClick={() => {
+                  setMoreHubActive(false);
+                  navigate('notifications');
+                }}
+                className="relative p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotificationCount > 0 && (
+                  <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadNotificationCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
         </header>
 
         {/* Scrollable Body */}
@@ -232,50 +240,52 @@ export default function App() {
         )}
 
         {/* Material 3 Bottom Navigation Bar */}
-        <nav className="sticky bottom-0 z-30 h-16 px-2 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center">
-          {(
-            [
-              ['home', 'Home', Home],
-              ['my-tasks', 'Tasks', CheckCircle2],
-              ['lists', 'Lists', ListTodo],
-              ['projects', 'Projects', FolderKanban],
-              ['more', 'More', LayoutGrid],
-            ] as const
-          ).map(([tab, label, Icon]) => {
-            const active = activeBottomTab === tab;
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => handleBottomTab(tab)}
-                className="flex flex-col items-center justify-center gap-1 py-1"
-              >
-                <span
-                  className={`relative px-3 py-1 rounded-full transition-colors ${
-                    active
-                      ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
-                      : 'text-slate-500 dark:text-slate-400'
-                  }`}
+        {hasWorkspace && (
+          <nav className="sticky bottom-0 z-30 h-16 px-2 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center">
+            {(
+              [
+                ['home', 'Home', Home],
+                ['my-tasks', 'Tasks', CheckCircle2],
+                ['lists', 'Lists', ListTodo],
+                ['projects', 'Projects', FolderKanban],
+                ['more', 'More', LayoutGrid],
+              ] as const
+            ).map(([tab, label, Icon]) => {
+              const active = activeBottomTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => handleBottomTab(tab)}
+                  className="flex flex-col items-center justify-center gap-1 py-1"
                 >
-                  <Icon className="w-4 h-4" />
-                  {tab === 'more' && unreadNotificationCount > 0 && (
-                    <span className="absolute -top-0.5 right-1 w-2 h-2 rounded-full bg-red-600" />
-                  )}
-                </span>
-                <span
-                  className={`text-[10px] font-semibold ${
-                    active ? 'text-blue-700 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
-                  }`}
-                >
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+                  <span
+                    className={`relative px-3 py-1 rounded-full transition-colors ${
+                      active
+                        ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {tab === 'more' && unreadNotificationCount > 0 && (
+                      <span className="absolute -top-0.5 right-1 w-2 h-2 rounded-full bg-red-600" />
+                    )}
+                  </span>
+                  <span
+                    className={`text-[10px] font-semibold ${
+                      active ? 'text-blue-700 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </div>
 
-      <NewTaskModal />
+      {hasWorkspace && <NewTaskModal />}
 
       {toastMessage && (
         <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg whitespace-nowrap">

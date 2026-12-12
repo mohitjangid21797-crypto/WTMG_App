@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/layout/content_width.dart';
 import '../core/layout/responsive_scaffold.dart';
 import '../core/navigation/route_names.dart';
 import '../core/widgets/app_card.dart';
-import '../core/widgets/demo_data_badge.dart';
 import '../features/admin/admin_screen.dart';
 import '../features/calendar/calendar_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/lists/lists_screen.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/onboarding/workspace_setup_screen.dart';
 import '../features/projects/projects_screen.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -49,8 +49,12 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isTablet = ResponsiveScaffold.isTablet(context);
     final appState = AppStateScope.of(context);
+    if (!appState.userState.hasUsers) {
+      return const WorkspaceSetupScreen();
+    }
+
+    final isTablet = ResponsiveScaffold.isTablet(context);
     final theme = Theme.of(context);
     final unread = appState.notificationState.unreadCount;
 
@@ -244,7 +248,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
       ),
       (
         'Reports',
-        'Completion summaries & CSV demo export',
+        'Productivity metrics, CSV & PDF export',
         Icons.bar_chart_rounded,
         RouteNames.reports,
       ),
@@ -253,31 +257,31 @@ class _WorkspaceMoreScreen extends StatelessWidget {
     final groupEntries = [
       (
         'Research Team',
-        'Profiles, academic ranks & supervisors',
+        'Members, academic ranks & supervisors',
         Icons.groups_outlined,
         RouteNames.team,
       ),
       (
         unread > 0 ? 'Notifications ($unread unread)' : 'Notifications',
-        'Local demo inbox & preferences',
+        'Workspace activity inbox & preferences',
         Icons.notifications_outlined,
         RouteNames.notifications,
       ),
       (
         'Settings',
-        'Profile, appearance, server placeholder',
+        'Profile, appearance, backup & export',
         Icons.settings_outlined,
         RouteNames.settings,
       ),
       (
-        'Admin Simulation',
-        'Role-gated group configuration demos',
+        'Group Admin',
+        'Approvals, roles, categories & backups',
         Icons.admin_panel_settings_outlined,
         RouteNames.admin,
       ),
       (
-        'Auth Demo Flows',
-        'Sign in, sign up, confirmation & reset',
+        'Account & Access',
+        'Sign in, membership requests & verification',
         Icons.login_outlined,
         RouteNames.authSignIn,
       ),
@@ -329,15 +333,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Workspace'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Workspace')),
       body: SingleChildScrollView(
         child: ContentWidth(
           child: Column(

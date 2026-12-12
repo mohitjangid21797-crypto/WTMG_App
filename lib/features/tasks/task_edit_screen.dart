@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/demo_data_badge.dart';
+import '../../data/models/category.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
+import '../../data/models/work_list.dart';
 import '../../state/app_state.dart';
 
 class TaskEditScreen extends StatefulWidget {
@@ -27,15 +28,18 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _dueTimeController;
+  late final TextEditingController _newListController;
+  late final TextEditingController _newCategoryController;
 
   late TaskStatus _status;
   late TaskPriority _priority;
-  late String _listId;
-  late String _categoryId;
+  String? _listId;
+  String? _categoryId;
   String? _projectId;
   late DateTime _dueDate;
   late bool _restricted;
   late List<String> _assigneeIds;
+  late List<String> _reviewerIds;
   bool _initialized = false;
 
   @override
@@ -44,27 +48,36 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
     if (_initialized) return;
     final appState = AppStateScope.of(context);
     final existing = widget.existingTask;
-    final lists = appState.visibleLists;
-    final fallbackList = lists.isNotEmpty
-        ? lists.first.id
-        : appState.listState.allLists.first.id;
+    final lists = appState.visibleLists.isNotEmpty
+        ? appState.visibleLists
+        : appState.listState.allLists;
+    final categories = appState.listState.categories;
 
     _titleController = TextEditingController(text: existing?.title ?? '');
     _descriptionController =
         TextEditingController(text: existing?.description ?? '');
     _dueTimeController =
         TextEditingController(text: existing?.dueTimeLabel ?? '17:00');
+    _newListController = TextEditingController();
+    _newCategoryController = TextEditingController();
     _status = existing?.status ?? TaskStatus.todo;
     _priority = existing?.priority ?? TaskPriority.medium;
-    _listId = existing?.listId ?? widget.initialListId ?? fallbackList;
-    _categoryId =
-        existing?.categoryId ?? appState.listState.categories.first.id;
+    _listId = existing?.listId ??
+        widget.initialListId ??
+        (lists.isNotEmpty ? lists.first.id : null);
+    _categoryId = existing?.categoryId ??
+        (categories.isNotEmpty ? categories.first.id : null);
     _projectId = existing?.projectId;
-    _dueDate = existing?.dueDate ?? DateTime(2026, 12, 16);
+    _dueDate =
+        existing?.dueDate ?? DateTime.now().add(const Duration(days: 3));
     _restricted = existing?.restricted ?? false;
     _assigneeIds = List<String>.from(
-      existing?.assigneeIds ?? [appState.userState.currentUser.id],
+      existing?.assigneeIds ??
+          (appState.userState.hasUsers
+              ? [appState.userState.currentUser.id]
+              : const <String>[]),
     );
+    _reviewerIds = List<String>.from(existing?.reviewerIds ?? const <String>[]);
     _initialized = true;
   }
 
@@ -73,15 +86,18 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
     _titleController.dispose();
     _descriptionController.dispose();
     _dueTimeController.dispose();
+    _newListController.dispose();
+    _newCategoryController.dispose();
     super.dispose();
   }
 
   Future<void> _pickDueDate() async {
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate,
-      firstDate: DateTime(2026, 1, 1),
-      lastDate: DateTime(2028, 12, 31),
+      firstDate: DateTime(now.year - 2, 1, 1),
+      lastDate: DateTime(now.year + 5, 12, 31),
     );
     if (picked != null) {
       setState(() => _dueDate = picked);
@@ -91,7 +107,46 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final appState = AppStateScope.of(context);
+    final currentUserId = appState.userState.currentUser.id;
     final existing = widget.existingTask;
+
+    var resolvedCategoryId = _categoryId;
+    if (resolvedCategoryId == null ||
+        !appState.listState.categoriesById.containsKey(resolvedCategoryId)) {
+      final catName = _newCategoryController.text.trim();
+      final id = 'cat-${DateTime.now().millisecondsSinceEpoch % 100000}';
+      appState.listState.addCategory(
+        Category(
+          id: id,
+          name: catName.isEmpty ? 'General Research' : catName,
+          iconLabel: 'modeling',
+          displayColor: const Color(0xFF1A56DB),
+          description: 'Workspace task category',
+        ),
+      );
+      resolvedCategoryId = id;
+    }
+
+    var resolvedListId = _listId;
+    if (resolvedListId == null ||
+        !appState.listState.listsById.containsKey(resolvedListId)) {
+      final listName = _newListController.text.trim();
+      final id = 'lst-${DateTime.now().millisecondsSinceEpoch % 100000}';
+      appState.listState.addList(
+        WorkList(
+          id: id,
+          name: listName.isEmpty ? 'Research Tasks' : listName,
+          description: 'Created from task composer',
+          type: WorkListType.work,
+          ownerId: currentUserId,
+          categoryId: resolvedCategoryId,
+          visibilityLabel: 'Work list · Senior & team visibility',
+          projectId: _projectId,
+          seniorVisibilityEnabled: true,
+        ),
+      );
+      resolvedListId = id;
+    }
 
     if (existing != null) {
       appState.taskState.updateTask(
@@ -100,8 +155,8 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
           description: _descriptionController.text.trim(),
           status: _status,
           priority: _priority,
-          listId: _listId,
-          categoryId: _categoryId,
+          listId: resolvedListId,
+          categoryId: resolvedCategoryId,
           projectId: _projectId,
           clearProjectId: _projectId == null,
           dueDate: _dueDate,
@@ -109,6 +164,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
               ? '17:00'
               : _dueTimeController.text.trim(),
           assigneeIds: _assigneeIds,
+          reviewerIds: _reviewerIds,
           restricted: _restricted,
         ),
       );
@@ -116,19 +172,19 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
       appState.taskState.createNewTask(
         title: _titleController.text,
         description: _descriptionController.text,
-        listId: _listId,
+        listId: resolvedListId,
         projectId: _projectId,
-        ownerId: appState.userState.currentUser.id,
+        ownerId: currentUserId,
         priority: _priority,
-        categoryId: _categoryId,
-        startDate: DateTime(2026, 12, 12),
+        categoryId: resolvedCategoryId,
+        startDate: DateTime.now(),
         dueDate: _dueDate,
         dueTimeLabel: _dueTimeController.text.trim().isEmpty
             ? '17:00'
             : _dueTimeController.text.trim(),
         assigneeIds: _assigneeIds,
         collaboratorIds: const [],
-        reviewerIds: const [],
+        reviewerIds: _reviewerIds,
         watcherIds: const [],
         restricted: _restricted,
       );
@@ -146,13 +202,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existingTask == null ? 'New Demo Task' : 'Edit Task'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
+        title: Text(widget.existingTask == null ? 'New Task' : 'Edit Task'),
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -183,25 +233,38 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: lists.any((l) => l.id == _listId) ? _listId : null,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'List'),
-                    items: lists
-                        .map(
-                          (l) => DropdownMenuItem(
-                            value: l.id,
-                            child: Text('${l.name} (${l.type.label})'),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _listId = v);
-                    },
-                  ),
+                  if (lists.isEmpty)
+                    TextFormField(
+                      controller: _newListController,
+                      decoration: const InputDecoration(
+                        labelText: 'New List Name',
+                        hintText: 'e.g., Lab Tasks (auto-created)',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Please enter a list name to create'
+                          : null,
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      initialValue:
+                          lists.any((l) => l.id == _listId) ? _listId : null,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'List'),
+                      items: lists
+                          .map(
+                            (l) => DropdownMenuItem(
+                              value: l.id,
+                              child: Text('${l.name} (${l.type.label})'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _listId = v);
+                      },
+                    ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String?>(
-                    value: projects.any((p) => p.id == _projectId)
+                    initialValue: projects.any((p) => p.id == _projectId)
                         ? _projectId
                         : null,
                     isExpanded: true,
@@ -224,7 +287,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<TaskStatus>(
-                    value: _status,
+                    initialValue: _status,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: TaskStatus.values
@@ -244,7 +307,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<TaskPriority>(
-                          value: _priority,
+                          initialValue: _priority,
                           isExpanded: true,
                           decoration:
                               const InputDecoration(labelText: 'Priority'),
@@ -263,23 +326,36 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: DropdownButtonFormField<String>(
-                          value: _categoryId,
-                          isExpanded: true,
-                          decoration:
-                              const InputDecoration(labelText: 'Category'),
-                          items: categories
-                              .map(
-                                (c) => DropdownMenuItem(
-                                  value: c.id,
-                                  child: Text(c.name),
+                        child: categories.isEmpty
+                            ? TextFormField(
+                                controller: _newCategoryController,
+                                decoration: const InputDecoration(
+                                  labelText: 'New Category',
+                                  hintText: 'e.g., Fieldwork',
                                 ),
                               )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _categoryId = v);
-                          },
-                        ),
+                            : DropdownButtonFormField<String>(
+                                initialValue: categories.any((c) => c.id == _categoryId)
+                                    ? _categoryId
+                                    : null,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Category',
+                                ),
+                                items: categories
+                                    .map(
+                                      (c) => DropdownMenuItem(
+                                        value: c.id,
+                                        child: Text(c.name),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v != null) {
+                                    setState(() => _categoryId = v);
+                                  }
+                                },
+                              ),
                       ),
                     ],
                   ),
@@ -342,14 +418,40 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       );
                     }).toList(),
                   ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Reviewers',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: appState.userState.users.map((u) {
+                      final selected = _reviewerIds.contains(u.id);
+                      return FilterChip(
+                        label: Text(u.displayName),
+                        selected: selected,
+                        onSelected: (isSelected) {
+                          setState(() {
+                            if (isSelected) {
+                              _reviewerIds.add(u.id);
+                            } else {
+                              _reviewerIds.remove(u.id);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     onPressed: _save,
                     icon: const Icon(Icons.save_outlined),
                     label: Text(
                       widget.existingTask == null
-                          ? 'Save Demo Task'
-                          : 'Update Demo Task',
+                          ? 'Save Task'
+                          : 'Update Task',
                     ),
                   ),
                 ],

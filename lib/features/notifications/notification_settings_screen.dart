@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../data/models/app_notification.dart';
 import '../../state/app_state.dart';
 
@@ -23,12 +22,6 @@ class NotificationSettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notification Settings'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -49,7 +42,7 @@ class NotificationSettingsScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        '${AppStrings.notConnectedNotice}. Toggles update local demo preferences only.',
+                        '${AppStrings.notConnectedNotice}. Notification toggles apply to your workspace inbox.',
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -57,7 +50,7 @@ class NotificationSettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              const AppSectionHeader(title: 'Activity Triggers (Demo)'),
+              const AppSectionHeader(title: 'Activity Triggers'),
               AppCard(
                 padding: EdgeInsets.zero,
                 child: Column(

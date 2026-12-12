@@ -1,16 +1,164 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/academic_rank.dart';
+import '../../data/models/admin_role.dart';
 import '../../data/models/app_user.dart';
 import '../../state/app_state.dart';
 
 class TeamScreen extends StatelessWidget {
   const TeamScreen({super.key});
+
+  Future<void> _showAddMemberDialog(
+    BuildContext context,
+    AppState appState,
+  ) async {
+    final nameController = TextEditingController();
+    final emailController = TextEditingController();
+    final focusController = TextEditingController();
+    var rank = AcademicRank.phdStudent;
+    final selectedAdminRoles = <AdminRole>{};
+    String? supervisorId;
+
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add Team Member'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Full Name',
+                      hintText: 'e.g., Dr. Elena Alvarez',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email Address',
+                      hintText: 'name@university.edu',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<AcademicRank>(
+                    initialValue: rank,
+                    decoration: const InputDecoration(labelText: 'Academic Rank'),
+                    items: AcademicRank.values
+                        .map(
+                          (r) => DropdownMenuItem(
+                            value: r,
+                            child: Text(r.label),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => rank = v);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: focusController,
+                    decoration: const InputDecoration(
+                      labelText: 'Research Focus',
+                      hintText: 'e.g., Sediment transport & field hydrology',
+                    ),
+                  ),
+                  if (appState.userState.users.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String?>(
+                      initialValue: supervisorId,
+                      decoration: const InputDecoration(
+                        labelText: 'Supervisor (Optional)',
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('None'),
+                        ),
+                        ...appState.userState.users.map(
+                          (u) => DropdownMenuItem<String?>(
+                            value: u.id,
+                            child: Text(u.displayName),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) =>
+                          setDialogState(() => supervisorId = v),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(
+                    'Admin Roles',
+                    style: Theme.of(ctx).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: AdminRole.values.map((role) {
+                      final active = selectedAdminRoles.contains(role);
+                      return FilterChip(
+                        label: Text(role.label),
+                        selected: active,
+                        onSelected: (selected) {
+                          setDialogState(() {
+                            if (selected) {
+                              selectedAdminRoles.add(role);
+                            } else {
+                              selectedAdminRoles.remove(role);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Add Member'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (created == true && nameController.text.trim().isNotEmpty) {
+      appState.userState.addMember(
+        displayName: nameController.text.trim(),
+        email: emailController.text.trim().isEmpty
+            ? '${nameController.text.trim().toLowerCase().replaceAll(' ', '.')}@wtmg.org'
+            : emailController.text.trim(),
+        academicRank: rank,
+        adminRoles: selectedAdminRoles.toList(),
+        researchFocus: focusController.text.trim(),
+        supervisorIds: supervisorId == null ? const [] : [supervisorId!],
+      );
+    }
+
+    nameController.dispose();
+    emailController.dispose();
+    focusController.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +166,7 @@ class TeamScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final users = appState.userState.users;
     final usersById = appState.userState.usersById;
+    final currentUserId = appState.userState.currentUser.id;
 
     String mentorSummary(AppUser user) {
       final links = <String>[];
@@ -47,12 +196,18 @@ class TeamScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Research Team'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(compact: true),
+        actions: [
+          IconButton(
+            tooltip: 'Add member',
+            icon: const Icon(Icons.person_add_outlined),
+            onPressed: () => _showAddMemberDialog(context, appState),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showAddMemberDialog(context, appState),
+        icon: const Icon(Icons.person_add_outlined),
+        label: const Text('Add Member'),
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -73,7 +228,7 @@ class TeamScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Academic ranks and separate admin roles are demo metadata. Personal lists and restricted tasks stay hidden when viewing teammates.',
+                        'Academic ranks determine senior list visibility; admin roles grant workspace management permissions. Personal lists and restricted tasks stay hidden when viewing teammates.',
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -83,7 +238,7 @@ class TeamScreen extends StatelessWidget {
               const SizedBox(height: 16),
               AppSectionHeader(
                 title: 'Members & Supervision Links',
-                subtitle: '${users.length} demo researchers',
+                subtitle: '${users.length} researchers',
               ),
               ...users.map((user) {
                 final visibleAssignedCount = appState.visibleTasks
@@ -131,6 +286,18 @@ class TeamScreen extends StatelessWidget {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
+                                  if (users.length > 1 &&
+                                      user.id != currentUserId)
+                                    IconButton(
+                                      tooltip: 'Remove member',
+                                      visualDensity: VisualDensity.compact,
+                                      icon: const Icon(
+                                        Icons.person_remove_outlined,
+                                        size: 18,
+                                      ),
+                                      onPressed: () =>
+                                          appState.userState.removeMember(user.id),
+                                    ),
                                 ],
                               ),
                               const SizedBox(height: 6),
@@ -217,6 +384,7 @@ class TeamScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 72),
             ],
           ),
         ),

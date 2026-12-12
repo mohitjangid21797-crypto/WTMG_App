@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/demo_data_badge.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -13,9 +12,8 @@ class ResetPasswordScreen extends StatefulWidget {
 }
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
-  final TextEditingController _emailController =
-      TextEditingController(text: 'priya.kulkarni@wtmg-demo.edu');
-  bool _submittedDemo = false;
+  final TextEditingController _emailController = TextEditingController();
+  bool _submitted = false;
 
   @override
   void dispose() {
@@ -29,12 +27,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Password Reset'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(label: 'Auth Demo Only', compact: true),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
@@ -55,17 +47,22 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
-                    labelText: 'Account Email Placeholder',
+                    labelText: 'Account Email',
+                    hintText: 'name@university.edu',
                     prefixIcon: Icon(Icons.email_outlined),
                   ),
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: () => setState(() => _submittedDemo = true),
-                  child: const Text('Preview Reset Confirmation State'),
+                  onPressed: () {
+                    if (_emailController.text.trim().isEmpty) return;
+                    setState(() => _submitted = true);
+                  },
+                  child: const Text('Request Reset'),
                 ),
-                if (_submittedDemo) ...[
+                if (_submitted) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -74,7 +71,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      'Demo preview: Password reset instructions would be dispatched by the WTMG server when connected.',
+                      'Local workspace mode uses email-based member switching; configure an institutional server in Settings to send reset emails.',
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
@@ -83,7 +80,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 TextButton(
                   onPressed: () => Navigator.of(context)
                       .pushReplacementNamed(RouteNames.authSignIn),
-                  child: const Text('Back to Sign In Demo'),
+                  child: const Text('Back to Sign In'),
                 ),
               ],
             ),
