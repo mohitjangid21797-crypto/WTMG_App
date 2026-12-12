@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
@@ -6,6 +7,7 @@ import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_search_field.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/demo_data_badge.dart';
+import '../../data/models/task_comment.dart';
 import '../../state/app_state.dart';
 import '../lists/widgets/list_card.dart';
 import '../projects/widgets/project_card.dart';
@@ -20,7 +22,7 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
-  String _query = '';
+  String _scope = 'all';
 
   @override
   void dispose() {
@@ -31,37 +33,49 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final q = _query.trim().toLowerCase();
+    final theme = Theme.of(context);
+    final q = _controller.text.trim().toLowerCase();
 
-    final matchedTasks = appState.visibleTasks.where((t) {
+    final matchingTasks = appState.visibleTasks.where((t) {
       if (q.isEmpty) return true;
       return t.title.toLowerCase().contains(q) ||
-          t.description.toLowerCase().contains(q) ||
-          t.id.toLowerCase().contains(q);
+          t.description.toLowerCase().contains(q);
     }).toList();
 
-    final matchedLists = appState.visibleLists.where((l) {
+    final matchingLists = appState.visibleLists.where((l) {
       if (q.isEmpty) return true;
       return l.name.toLowerCase().contains(q) ||
           l.description.toLowerCase().contains(q);
     }).toList();
 
-    final matchedProjects = appState.visibleProjects.where((p) {
+    final matchingProjects = appState.visibleProjects.where((p) {
       if (q.isEmpty) return true;
       return p.name.toLowerCase().contains(q) ||
           p.description.toLowerCase().contains(q);
     }).toList();
 
-    final visibleTaskIds = appState.visibleTasks.map((t) => t.id).toSet();
-    final matchedComments = appState.taskState.recentActivity.where((c) {
-      if (!visibleTaskIds.contains(c.taskId)) return false;
-      if (q.isEmpty) return false;
-      return c.text.toLowerCase().contains(q);
-    }).toList();
+    final matchingComments = <TaskComment>[];
+    for (final task in appState.visibleTasks) {
+      for (final comment in appState.taskState.commentsForTask(task.id)) {
+        if (q.isEmpty || comment.text.toLowerCase().contains(q)) {
+          matchingComments.add(comment);
+        }
+      }
+    }
+
+    final showTasks = _scope == 'all' || _scope == 'tasks';
+    final showLists = _scope == 'all' || _scope == 'lists';
+    final showProjects = _scope == 'all' || _scope == 'projects';
+    final showComments = _scope == 'all' || _scope == 'comments';
+
+    final hasResults = (showTasks && matchingTasks.isNotEmpty) ||
+        (showLists && matchingLists.isNotEmpty) ||
+        (showProjects && matchingProjects.isNotEmpty) ||
+        (showComments && matchingComments.isNotEmpty);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Search'),
+        title: const Text('Search Workspace'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
@@ -76,64 +90,142 @@ class _SearchScreenState extends State<SearchScreen> {
             children: [
               AppSearchField(
                 controller: _controller,
-                onChanged: (v) => setState(() => _query = v),
-                onClear: () => setState(() => _query = ''),
+                hintText: 'Search visible tasks, lists, projects, comments...',
+                onChanged: (_) => setState(() {}),
+                onClear: () => setState(() {}),
               ),
-              const SizedBox(height: 16),
-              if (matchedTasks.isEmpty &&
-                  matchedLists.isEmpty &&
-                  matchedProjects.isEmpty &&
-                  matchedComments.isEmpty)
-                const AppEmptyState(
-                  title: 'No matching demo items',
-                  message:
-                      'Try searching for "hydrograph", "salinity", "Godavari", or "calibration".',
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      label: const Text('All'),
+                      selected: _scope == 'all',
+                      onSelected: (_) => setState(() => _scope = 'all'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text('Tasks (${matchingTasks.length})'),
+                      selected: _scope == 'tasks',
+                      onSelected: (_) => setState(() => _scope = 'tasks'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text('Lists (${matchingLists.length})'),
+                      selected: _scope == 'lists',
+                      onSelected: (_) => setState(() => _scope = 'lists'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text('Projects (${matchingProjects.length})'),
+                      selected: _scope == 'projects',
+                      onSelected: (_) => setState(() => _scope = 'projects'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text('Comments (${matchingComments.length})'),
+                      selected: _scope == 'comments',
+                      onSelected: (_) => setState(() => _scope = 'comments'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              if (!hasResults)
+                const AppCard(
+                  child: AppEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No matching items',
+                    message:
+                        'Search only inspects items visible to the currently selected demo role.',
+                  ),
                 )
               else ...[
-                if (matchedTasks.isNotEmpty) ...[
-                  AppSectionHeader(title: 'Tasks (${matchedTasks.length})'),
-                  ...matchedTasks.map(
+                if (showTasks && matchingTasks.isNotEmpty) ...[
+                  AppSectionHeader(
+                    title: 'Tasks',
+                    subtitle: '${matchingTasks.length} matches',
+                  ),
+                  ...matchingTasks.map(
                     (t) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.only(bottom: 10),
                       child: TaskTile(task: t),
                     ),
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (matchedLists.isNotEmpty) ...[
-                  AppSectionHeader(title: 'Lists (${matchedLists.length})'),
-                  ...matchedLists.map(
+                if (showLists && matchingLists.isNotEmpty) ...[
+                  AppSectionHeader(
+                    title: 'Lists',
+                    subtitle: '${matchingLists.length} matches',
+                  ),
+                  ...matchingLists.map(
                     (l) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.only(bottom: 10),
                       child: ListCard(workList: l),
                     ),
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (matchedProjects.isNotEmpty) ...[
+                if (showProjects && matchingProjects.isNotEmpty) ...[
                   AppSectionHeader(
-                      title: 'Projects (${matchedProjects.length})'),
-                  ...matchedProjects.map(
+                    title: 'Projects',
+                    subtitle: '${matchingProjects.length} matches',
+                  ),
+                  ...matchingProjects.map(
                     (p) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.only(bottom: 10),
                       child: ProjectCard(project: p),
                     ),
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (matchedComments.isNotEmpty) ...[
+                if (showComments && matchingComments.isNotEmpty) ...[
                   AppSectionHeader(
-                      title: 'Comments (${matchedComments.length})'),
-                  ...matchedComments.map(
-                    (c) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: AppCard(
-                        onTap: () => Navigator.of(context).pushNamed(
-                          RouteNames.taskDetail,
-                          arguments: c.taskId,
-                        ),
-                        child: Text('${c.taskId}: ${c.text}'),
-                      ),
+                    title: 'Comments & Activity',
+                    subtitle: '${matchingComments.length} matches',
+                  ),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < matchingComments.length; i++) ...[
+                          if (i > 0)
+                            Divider(
+                              height: 1,
+                              color: theme.colorScheme.outlineVariant,
+                            ),
+                          Builder(
+                            builder: (context) {
+                              final c = matchingComments[i];
+                              final author =
+                                  appState.userState.usersById[c.authorId];
+                              final task = appState.taskState.taskById(c.taskId);
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  radius: 16,
+                                  backgroundColor: author?.avatarColor ??
+                                      theme.colorScheme.primary,
+                                  foregroundColor: Colors.white,
+                                  child: Text(
+                                    author?.initials ?? 'U',
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                                title: Text(c.text),
+                                subtitle: Text(
+                                  '${author?.displayName ?? c.authorId} · ${task?.title ?? c.taskId} · ${DemoConstants.formatDateTime(c.createdAt)}',
+                                ),
+                                onTap: () => Navigator.of(context).pushNamed(
+                                  RouteNames.taskDetail,
+                                  arguments: c.taskId,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

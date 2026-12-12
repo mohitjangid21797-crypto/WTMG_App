@@ -19,17 +19,19 @@ class DemoDataBadge extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 8 : 10,
-          vertical: compact ? 2 : 4,
+          vertical: compact ? 3 : 4,
         ),
         decoration: BoxDecoration(
-          color: theme.colorScheme.secondaryContainer,
+          color: theme.colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
         ),
         child: Text(
           label,
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSecondaryContainer,
+            color: theme.colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
+            letterSpacing: 0.1,
           ),
         ),
       ),

@@ -16,14 +16,14 @@ class StatusChip extends StatelessWidget {
       case TaskStatus.todo:
         return StatusChip(
           label: status.label,
-          color: Colors.blueGrey,
+          color: const Color(0xFF475569),
           icon: Icons.radio_button_unchecked,
         );
       case TaskStatus.inProgress:
         return StatusChip(
           label: status.label,
           color: AppColors.seedPrimary,
-          icon: Icons.timelapse,
+          icon: Icons.timelapse_rounded,
         );
       case TaskStatus.inReview:
         return StatusChip(
@@ -35,13 +35,13 @@ class StatusChip extends StatelessWidget {
         return StatusChip(
           label: status.label,
           color: AppColors.successGreen,
-          icon: Icons.check_circle_outline,
+          icon: Icons.check_circle_outline_rounded,
         );
       case TaskStatus.blocked:
         return StatusChip(
           label: status.label,
           color: AppColors.dangerRed,
-          icon: Icons.block,
+          icon: Icons.block_rounded,
         );
     }
   }
@@ -49,13 +49,25 @@ class StatusChip extends StatelessWidget {
   factory StatusChip.fromPriority(TaskPriority priority) {
     switch (priority) {
       case TaskPriority.low:
-        return StatusChip(label: priority.label, color: Colors.blueGrey);
+        return StatusChip(
+          label: priority.label,
+          color: const Color(0xFF64748B),
+        );
       case TaskPriority.medium:
-        return StatusChip(label: priority.label, color: AppColors.secondaryTeal);
+        return StatusChip(
+          label: priority.label,
+          color: AppColors.secondaryTeal,
+        );
       case TaskPriority.high:
-        return StatusChip(label: priority.label, color: AppColors.warningAmber);
+        return StatusChip(
+          label: priority.label,
+          color: AppColors.warningAmber,
+        );
       case TaskPriority.urgent:
-        return StatusChip(label: priority.label, color: AppColors.dangerRed);
+        return StatusChip(
+          label: priority.label,
+          color: AppColors.dangerRed,
+        );
     }
   }
 
@@ -69,9 +81,9 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withAlpha(24),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withAlpha(76)),
+        color: color.withAlpha(20),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: color.withAlpha(65)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -85,6 +97,7 @@ class StatusChip extends StatelessWidget {
             style: theme.textTheme.labelSmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
             ),
           ),
         ],

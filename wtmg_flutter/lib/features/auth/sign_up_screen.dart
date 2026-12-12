@@ -32,11 +32,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Demo Sign Up'),
+        title: const Text('Sign Up (Demo)'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(label: 'Auth Demo Only'),
+            child: DemoDataBadge(label: 'Auth Demo Only', compact: true),
           ),
         ],
       ),
@@ -44,14 +44,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
         child: ContentWidth(
           maxWidth: 520,
           child: AppCard(
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   'Request Research Group Access',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: theme.textTheme.titleLarge,
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -96,7 +95,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     }
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 FilledButton(
                   onPressed: () => Navigator.of(context)
                       .pushReplacementNamed(RouteNames.authConfirmEmail),

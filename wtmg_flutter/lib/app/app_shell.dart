@@ -51,6 +51,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final isTablet = ResponsiveScaffold.isTablet(context);
     final appState = AppStateScope.of(context);
+    final theme = Theme.of(context);
     final unread = appState.notificationState.unreadCount;
 
     if (isTablet) {
@@ -62,24 +63,50 @@ class _AppShellState extends State<AppShell> {
               selectedIndex: safeIndex,
               onDestinationSelected: (i) => setState(() => _selectedIndex = i),
               labelType: NavigationRailLabelType.all,
-              leading: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: DemoDataBadge(label: 'WTMG', compact: true),
+              leading: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'W',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.onPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'WTMG',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               destinations: [
                 const NavigationRailDestination(
                   icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
+                  selectedIcon: Icon(Icons.home_rounded),
                   label: Text('Home'),
                 ),
                 const NavigationRailDestination(
-                  icon: Icon(Icons.checklist_outlined),
-                  selectedIcon: Icon(Icons.checklist),
+                  icon: Icon(Icons.check_circle_outline),
+                  selectedIcon: Icon(Icons.check_circle),
                   label: Text('My Tasks'),
                 ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.list_alt_outlined),
-                  selectedIcon: Icon(Icons.list_alt),
+                  selectedIcon: Icon(Icons.list_alt_rounded),
                   label: Text('Lists'),
                 ),
                 const NavigationRailDestination(
@@ -99,7 +126,7 @@ class _AppShellState extends State<AppShell> {
                 ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.bar_chart_outlined),
-                  selectedIcon: Icon(Icons.bar_chart),
+                  selectedIcon: Icon(Icons.bar_chart_rounded),
                   label: Text('Reports'),
                 ),
                 NavigationRailDestination(
@@ -123,8 +150,13 @@ class _AppShellState extends State<AppShell> {
                 ),
               ],
             ),
-            const VerticalDivider(width: 1),
-            Expanded(child: _tabletPages[safeIndex]),
+            VerticalDivider(width: 1, color: theme.colorScheme.outlineVariant),
+            Expanded(
+              child: IndexedStack(
+                index: safeIndex,
+                children: _tabletPages,
+              ),
+            ),
           ],
         ),
       );
@@ -132,37 +164,51 @@ class _AppShellState extends State<AppShell> {
 
     final phoneIndex = _selectedIndex.clamp(0, _phonePages.length - 1);
     return Scaffold(
-      body: _phonePages[phoneIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: phoneIndex,
-        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+      body: IndexedStack(
+        index: phoneIndex,
+        children: _phonePages,
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.checklist_outlined),
-            selectedIcon: Icon(Icons.checklist),
-            label: 'Tasks',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.list_alt_outlined),
-            selectedIcon: Icon(Icons.list_alt),
-            label: 'Lists',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.workspaces_outline),
-            selectedIcon: Icon(Icons.workspaces),
-            label: 'Projects',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.apps_outlined),
-            selectedIcon: Icon(Icons.apps),
-            label: 'More',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: phoneIndex,
+          onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.check_circle_outline),
+              selectedIcon: Icon(Icons.check_circle),
+              label: 'Tasks',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.list_alt_outlined),
+              selectedIcon: Icon(Icons.list_alt_rounded),
+              label: 'Lists',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.workspaces_outline),
+              selectedIcon: Icon(Icons.workspaces),
+              label: 'Projects',
+            ),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text('$unread'),
+                child: const Icon(Icons.grid_view_outlined),
+              ),
+              selectedIcon: const Icon(Icons.grid_view_rounded),
+              label: 'More',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -174,48 +220,52 @@ class _WorkspaceMoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
+    final theme = Theme.of(context);
     final unread = appState.notificationState.unreadCount;
 
-    final entries = [
+    final planningEntries = [
       (
         'Calendar',
-        'Monthly deadline view',
+        'Monthly deadline grid & daily tasks',
         Icons.calendar_month_outlined,
         RouteNames.calendar,
       ),
       (
         'Timeline',
-        'Project work schedule view',
+        'Project windows & chronological spans',
         Icons.view_timeline_outlined,
         RouteNames.timeline,
       ),
       (
-        'Team',
-        'Profiles, ranks, and supervisory links',
-        Icons.groups_outlined,
-        RouteNames.team,
-      ),
-      (
         'Search',
-        'Search tasks, lists, projects, comments',
-        Icons.search,
+        'Find tasks, lists, projects, comments',
+        Icons.search_rounded,
         RouteNames.search,
       ),
       (
         'Reports',
-        'Completion summaries & CSV demo preview',
-        Icons.bar_chart_outlined,
+        'Completion summaries & CSV demo export',
+        Icons.bar_chart_rounded,
         RouteNames.reports,
       ),
+    ];
+
+    final groupEntries = [
       (
-        'Notifications ($unread unread)',
+        'Research Team',
+        'Profiles, academic ranks & supervisors',
+        Icons.groups_outlined,
+        RouteNames.team,
+      ),
+      (
+        unread > 0 ? 'Notifications ($unread unread)' : 'Notifications',
         'Local demo inbox & preferences',
         Icons.notifications_outlined,
         RouteNames.notifications,
       ),
       (
         'Settings',
-        'Profile, theme, server placeholder, reset demo',
+        'Profile, appearance, server placeholder',
         Icons.settings_outlined,
         RouteNames.settings,
       ),
@@ -227,15 +277,60 @@ class _WorkspaceMoreScreen extends StatelessWidget {
       ),
       (
         'Auth Demo Flows',
-        'Sign in, sign up, confirm email, reset password',
+        'Sign in, sign up, confirmation & reset',
         Icons.login_outlined,
         RouteNames.authSignIn,
       ),
     ];
 
+    Widget buildSection(
+      String title,
+      List<(String, String, IconData, String)> items,
+    ) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              title,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      indent: 56,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
+                  ListTile(
+                    leading: Icon(
+                      items[i].$3,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(items[i].$1),
+                    subtitle: Text(items[i].$2),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).pushNamed(items[i].$4),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Workspace Directory'),
+        title: const Text('Workspace'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
@@ -246,23 +341,12 @@ class _WorkspaceMoreScreen extends StatelessWidget {
       body: SingleChildScrollView(
         child: ContentWidth(
           child: Column(
-            children: entries
-                .map(
-                  (e) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: AppCard(
-                      padding: EdgeInsets.zero,
-                      child: ListTile(
-                        leading: Icon(e.$3),
-                        title: Text(e.$1),
-                        subtitle: Text(e.$2),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => Navigator.of(context).pushNamed(e.$4),
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              buildSection('Planning & Insights', planningEntries),
+              const SizedBox(height: 20),
+              buildSection('Group & Preferences', groupEntries),
+            ],
           ),
         ),
       ),

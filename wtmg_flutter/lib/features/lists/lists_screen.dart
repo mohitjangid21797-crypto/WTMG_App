@@ -36,12 +36,12 @@ class _ListsScreenState extends State<ListsScreen> {
         title: const Text('Lists'),
         actions: [
           const Padding(
-            padding: EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: 4),
             child: DemoDataBadge(compact: true),
           ),
           IconButton(
             tooltip: 'Create new list',
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded),
             onPressed: () =>
                 Navigator.of(context).pushNamed(RouteNames.listEdit),
           ),
@@ -52,15 +52,18 @@ class _ListsScreenState extends State<ListsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'all', label: Text('All Visible')),
-                  ButtonSegment(value: 'personal', label: Text('Personal')),
-                  ButtonSegment(value: 'work', label: Text('Work Lists')),
-                  ButtonSegment(value: 'catalog', label: Text('Templates')),
-                ],
-                selected: {_tab},
-                onSelectionChanged: (s) => setState(() => _tab = s.first),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'all', label: Text('All Visible')),
+                    ButtonSegment(value: 'personal', label: Text('Personal')),
+                    ButtonSegment(value: 'work', label: Text('Work Lists')),
+                    ButtonSegment(value: 'catalog', label: Text('Templates')),
+                  ],
+                  selected: {_tab},
+                  onSelectionChanged: (s) => setState(() => _tab = s.first),
+                ),
               ),
               const SizedBox(height: 16),
               if (_tab == 'catalog') ...[
@@ -83,7 +86,7 @@ class _ListsScreenState extends State<ListsScreen> {
                                 Text(
                                   tpl.name,
                                   style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -127,7 +130,7 @@ class _ListsScreenState extends State<ListsScreen> {
                   (cat) => Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: AppCard(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(14),
                       child: Row(
                         children: [
                           Icon(cat.iconData, color: cat.displayColor),
@@ -162,7 +165,7 @@ class _ListsScreenState extends State<ListsScreen> {
                   action: FilledButton.icon(
                     onPressed: () =>
                         Navigator.of(context).pushNamed(RouteNames.listEdit),
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(Icons.add_rounded),
                     label: const Text('Create List'),
                   ),
                 ),

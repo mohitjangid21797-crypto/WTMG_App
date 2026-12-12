@@ -16,6 +16,7 @@ class ProjectCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AppCard(
+      padding: const EdgeInsets.all(16),
       onTap: () => Navigator.of(context)
           .pushNamed(RouteNames.projectDetail, arguments: project.id),
       child: Column(
@@ -23,44 +24,78 @@ class ProjectCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                project.visibleToWholeGroup
-                    ? Icons.public_outlined
-                    : Icons.lock_outline,
-                size: 18,
-                color: project.visibleToWholeGroup
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.tertiary,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: (project.visibleToWholeGroup
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.tertiary)
+                      .withAlpha(24),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  project.visibleToWholeGroup
+                      ? Icons.public_outlined
+                      : Icons.lock_outline,
+                  size: 18,
+                  color: project.visibleToWholeGroup
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.tertiary,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  project.name,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      project.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      project.visibilityLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: project.visibleToWholeGroup
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.tertiary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Text(
                 '${project.progress}%',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             project.description,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: project.progress / 100,
+              minHeight: 6,
+            ),
           ),
           const SizedBox(height: 10),
-          LinearProgressIndicator(value: project.progress / 100),
-          const SizedBox(height: 8),
           Text(
-            '${project.visibilityLabel} · ${DemoConstants.formatDate(project.startDate)} to ${DemoConstants.formatDate(project.dueDate)} · ${project.members.length} members',
+            '${DemoConstants.formatDate(project.startDate)} to ${DemoConstants.formatDate(project.dueDate)} · ${project.members.length} members',
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

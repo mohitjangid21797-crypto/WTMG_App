@@ -28,11 +28,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Password Reset State'),
+        title: const Text('Password Reset'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(label: 'Auth Demo Only'),
+            child: DemoDataBadge(label: 'Auth Demo Only', compact: true),
           ),
         ],
       ),
@@ -40,15 +40,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         child: ContentWidth(
           maxWidth: 480,
           child: AppCard(
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Reset Password',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Text('Reset Password', style: theme.textTheme.titleLarge),
                 const SizedBox(height: 6),
                 Text(
                   AppStrings.authDemoNotice,

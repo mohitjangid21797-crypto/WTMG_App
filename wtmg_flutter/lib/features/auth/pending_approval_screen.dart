@@ -13,11 +13,11 @@ class PendingApprovalScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pending Approval State'),
+        title: const Text('Pending Approval'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(label: 'Auth Demo Only'),
+            child: DemoDataBadge(label: 'Auth Demo Only', compact: true),
           ),
         ],
       ),
@@ -25,20 +25,19 @@ class PendingApprovalScreen extends StatelessWidget {
         child: ContentWidth(
           maxWidth: 480,
           child: AppCard(
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Icon(
-                  Icons.hourglass_top_outlined,
+                  Icons.hourglass_top_rounded,
                   size: 48,
                   color: theme.colorScheme.tertiary,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Awaiting Group Owner Approval',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: theme.textTheme.titleLarge,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),

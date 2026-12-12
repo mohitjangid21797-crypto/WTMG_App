@@ -30,11 +30,11 @@ class _SignInScreenState extends State<SignInScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Demo Sign In'),
+        title: const Text('Sign In (Demo)'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(label: 'Auth Demo Only'),
+            child: DemoDataBadge(label: 'Auth Demo Only', compact: true),
           ),
         ],
       ),
@@ -42,14 +42,13 @@ class _SignInScreenState extends State<SignInScreen> {
         child: ContentWidth(
           maxWidth: 480,
           child: AppCard(
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   'WTMG Research Workspace',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: theme.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -77,13 +76,13 @@ class _SignInScreenState extends State<SignInScreen> {
                     prefixIcon: Icon(Icons.lock_outline),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 FilledButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.login),
+                  icon: const Icon(Icons.login_rounded),
                   label: const Text('Return to Demo Workspace'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -91,7 +90,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     OutlinedButton(
                       onPressed: () => Navigator.of(context)
                           .pushReplacementNamed(RouteNames.authSignUp),
-                      child: const Text('Sign Up Demo'),
+                      child: const Text('Sign Up'),
                     ),
                     OutlinedButton(
                       onPressed: () => Navigator.of(context)
@@ -101,7 +100,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     OutlinedButton(
                       onPressed: () => Navigator.of(context)
                           .pushReplacementNamed(RouteNames.authConfirmEmail),
-                      child: const Text('Email Confirmation'),
+                      child: const Text('Email Confirm'),
                     ),
                     OutlinedButton(
                       onPressed: () => Navigator.of(context)

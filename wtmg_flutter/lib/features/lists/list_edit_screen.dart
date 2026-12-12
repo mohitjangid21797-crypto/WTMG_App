@@ -115,6 +115,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
           child: Form(
             key: _formKey,
             child: AppCard(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -135,7 +136,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
                       labelText: 'Description',
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   SegmentedButton<WorkListType>(
                     segments: const [
                       ButtonSegment(
@@ -150,7 +151,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
                     selected: {_type},
                     onSelectionChanged: (s) => setState(() => _type = s.first),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   DropdownButtonFormField<String>(
                     value: _categoryId,
                     decoration: const InputDecoration(labelText: 'Category'),
@@ -178,12 +179,12 @@ class _ListEditScreenState extends State<ListEditScreen> {
                       onChanged: (v) => setState(() => _seniorVisibility = v),
                     ),
                   ],
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
                     'Demo Sharing (Explicitly shared users)',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,

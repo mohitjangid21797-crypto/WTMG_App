@@ -2,20 +2,19 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/demo_data_badge.dart';
-import '../../state/app_state.dart';
+import '../../core/widgets/status_chip.dart';
 
 class BackupScreen extends StatelessWidget {
   const BackupScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Backup & Restore'),
+        title: const Text('Backup & Sync'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
@@ -25,67 +24,78 @@ class BackupScreen extends StatelessWidget {
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
-          maxWidth: 680,
-          child: AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Personal Backup & Restore',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppCard(
+                backgroundColor:
+                    theme.colorScheme.tertiaryContainer.withAlpha(65),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.cloud_off_outlined,
+                          color: theme.colorScheme.tertiary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            AppStrings.notConnectedNotice,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Personal workspace exports, encrypted snapshots, and server synchronization require connecting to the future WTMG backend. No files or network transfers occur in this frontend demo.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${AppStrings.notConnectedNotice}. In a connected integration, encrypted personal backups and server restore snapshots will be managed here.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(AppStrings.notConnectedNotice),
+              ),
+              const SizedBox(height: 20),
+              const AppSectionHeader(title: 'Demo Backup Options'),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.download_outlined),
+                      title: const Text('Personal Archive Snapshot'),
+                      subtitle: const Text(
+                        'Demo placeholder — file download not connected',
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.cloud_download_outlined),
-                  label: const Text(
-                    'Create Personal Backup (Not connected)',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(AppStrings.notConnectedNotice),
+                      trailing: const StatusChip(
+                        label: 'Demo only',
+                        color: Color(0xFF64748B),
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.restore),
-                  label: const Text(
-                    'Restore from Archive (Not connected)',
-                  ),
-                ),
-                const Divider(height: 28),
-                FilledButton.tonalIcon(
-                  onPressed: () {
-                    appState.resetAllDemoData();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Local demo workspace reset.'),
+                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Personal backup export is not connected in this frontend demo.',
+                          ),
+                        ),
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.restart_alt),
-                  label: const Text('Reset Local Demo State'),
+                    ),
+                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                    ListTile(
+                      leading: const Icon(Icons.sync_disabled_outlined),
+                      title: const Text('Background Server Sync'),
+                      subtitle: const Text('Offline local demo state active'),
+                      trailing: const StatusChip(
+                        label: 'Offline',
+                        color: Color(0xFFD97706),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

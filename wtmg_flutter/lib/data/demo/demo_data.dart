@@ -23,7 +23,7 @@ class DemoPendingApproval {
   final String requestedSupervisorId;
   final String submittedAtLabel;
   final String note;
-  final String status; // 'pending' | 'approved' | 'declined'
+  final String status;
 
   DemoPendingApproval copyWith({String? status}) {
     return DemoPendingApproval(
@@ -173,9 +173,6 @@ class DemoData {
   ) {
     if (list.ownerId == viewer.id) return true;
     if (list.sharedWithUserIds.contains(viewer.id)) return true;
-
-    // Personal lists are private unless explicitly shared.
-    // Admin roles do NOT expose personal lists.
     if (list.type == WorkListType.personal) return false;
 
     if (list.projectId != null) {
@@ -209,8 +206,6 @@ class DemoData {
     Map<String, Project> projectsById,
   ) {
     if (isTaskParticipant(task, viewer.id)) return true;
-
-    // Restricted tasks have limited visibility even from admins or senior ranks.
     if (task.restricted) return false;
 
     final list = listsById[task.listId];

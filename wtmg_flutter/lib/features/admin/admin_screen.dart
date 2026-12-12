@@ -3,8 +3,9 @@ import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/app_empty_state.dart';
+import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/demo_data_badge.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../data/models/admin_role.dart';
 import '../../state/app_state.dart';
 
@@ -16,10 +17,69 @@ class AdminScreen extends StatelessWidget {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final user = appState.userState.currentUser;
+    final pendingApprovals = appState.userState.approvals
+        .where((a) => a.status == 'pending')
+        .length;
 
-    final isOwner = user.hasAdminRole(AdminRole.owner);
-    final isDeveloper = user.hasAdminRole(AdminRole.developer);
-    final isCategoryAdmin = user.hasAdminRole(AdminRole.categoryAdmin);
+    final entries = [
+      (
+        'Member Approvals',
+        '$pendingApprovals pending requests',
+        Icons.how_to_reg_outlined,
+        RouteNames.adminApprovals,
+        user.hasAdminRole(AdminRole.owner),
+        'Owner role',
+      ),
+      (
+        'People & Academic Ranks',
+        'Manage ranks and separate admin roles',
+        Icons.manage_accounts_outlined,
+        RouteNames.adminPeople,
+        user.hasAdminRole(AdminRole.owner),
+        'Owner role',
+      ),
+      (
+        'Categories & Templates',
+        '${appState.listState.categories.length} shared categories',
+        Icons.category_outlined,
+        RouteNames.adminCategories,
+        user.hasAdminRole(AdminRole.categoryAdmin) ||
+            user.hasAdminRole(AdminRole.owner),
+        'Category admin / Owner',
+      ),
+      (
+        'Group Details & Policy',
+        appState.userState.groupDetails.groupName,
+        Icons.account_balance_outlined,
+        RouteNames.adminGroupDetails,
+        user.hasAdminRole(AdminRole.owner),
+        'Owner role',
+      ),
+      (
+        'Group Backups',
+        AppStrings.notConnectedNotice,
+        Icons.cloud_sync_outlined,
+        RouteNames.adminGroupBackups,
+        user.hasAdminRole(AdminRole.owner),
+        'Owner role',
+      ),
+      (
+        'App Releases',
+        'Version notes & channel history (Demo)',
+        Icons.new_releases_outlined,
+        RouteNames.adminAppReleases,
+        user.hasAdminRole(AdminRole.developer),
+        'Developer role',
+      ),
+      (
+        'System Status',
+        'Demo diagnostics & connectivity state',
+        Icons.monitor_heart_outlined,
+        RouteNames.adminSystemStatus,
+        user.hasAdminRole(AdminRole.developer),
+        'Developer role',
+      ),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -27,7 +87,7 @@ class AdminScreen extends StatelessWidget {
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(label: 'Simulated Admin', compact: true),
+            child: DemoDataBadge(compact: true),
           ),
         ],
       ),
@@ -37,138 +97,101 @@ class AdminScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppCard(
-                padding: const EdgeInsets.all(14),
+                backgroundColor:
+                    theme.colorScheme.tertiaryContainer.withAlpha(65),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Visual Role Simulation Only',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.security_outlined,
+                          size: 18,
+                          color: theme.colorScheme.tertiary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Simulated Admin Role Preview',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      '${AppStrings.simulatedRoleNotice} Admin roles manage group settings and never expose someone else\'s personal lists or restricted tasks.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      '${AppStrings.simulatedRoleNotice} Admin roles govern group settings only and never expose another researcher\'s personal lists or restricted tasks.',
+                      style: theme.textTheme.bodySmall,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Active demo admin roles: ${user.adminRoles.isEmpty ? 'None' : user.adminRoles.map((r) => r.label).join(', ')}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: AdminRole.values.map((role) {
+                        final selected = user.hasAdminRole(role);
+                        return FilterChip(
+                          label: Text(role.label),
+                          selected: selected,
+                          onSelected: (_) => appState.userState
+                              .toggleCurrentUserAdminRole(role),
+                        );
+                      }).toList(),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              if (!user.hasAnyAdminRole)
-                AppEmptyState(
-                  icon: Icons.admin_panel_settings_outlined,
-                  title: 'No admin role selected',
-                  message:
-                      'Enable Owner, Developer, or Category admin on Home to preview role-gated admin tools.',
-                  action: FilledButton(
-                    onPressed: () =>
-                        Navigator.of(context).pushNamed(RouteNames.home),
-                    child: const Text('Switch Demo Role on Home'),
-                  ),
-                )
-              else ...[
-                if (isOwner) ...[
-                  _AdminNavTile(
-                    icon: Icons.how_to_reg_outlined,
-                    title: 'Approvals',
-                    subtitle:
-                        'Review pending member requests (${appState.userState.approvals.where((a) => a.status == 'pending').length} pending)',
-                    onTap: () => Navigator.of(context)
-                        .pushNamed(RouteNames.adminApprovals),
-                  ),
-                  _AdminNavTile(
-                    icon: Icons.manage_accounts_outlined,
-                    title: 'People and Roles',
-                    subtitle:
-                        'Assign academic ranks and separate admin roles (demo)',
-                    onTap: () =>
-                        Navigator.of(context).pushNamed(RouteNames.adminPeople),
-                  ),
-                  _AdminNavTile(
-                    icon: Icons.account_balance_outlined,
-                    title: 'Group Details',
-                    subtitle: 'Name, institution, and group visibility defaults',
-                    onTap: () => Navigator.of(context)
-                        .pushNamed(RouteNames.adminGroupDetails),
-                  ),
-                  _AdminNavTile(
-                    icon: Icons.backup_outlined,
-                    title: 'Group Backups',
-                    subtitle: AppStrings.notConnectedNotice,
-                    onTap: () => Navigator.of(context)
-                        .pushNamed(RouteNames.adminGroupBackups),
-                  ),
-                ],
-                if (isOwner || isCategoryAdmin)
-                  _AdminNavTile(
-                    icon: Icons.category_outlined,
-                    title: 'Categories and Templates',
-                    subtitle:
-                        'Manage shared categories (${appState.listState.categories.length}) and templates (${appState.listState.templates.length})',
-                    onTap: () => Navigator.of(context)
-                        .pushNamed(RouteNames.adminCategories),
-                  ),
-                if (isOwner || isDeveloper) ...[
-                  _AdminNavTile(
-                    icon: Icons.new_releases_outlined,
-                    title: 'App Releases',
-                    subtitle: 'Demo release changelog and build notes',
-                    onTap: () => Navigator.of(context)
-                        .pushNamed(RouteNames.adminAppReleases),
-                  ),
-                  _AdminNavTile(
-                    icon: Icons.monitor_heart_outlined,
-                    title: 'System Status',
-                    subtitle: AppStrings.notConnectedNotice,
-                    onTap: () => Navigator.of(context)
-                        .pushNamed(RouteNames.adminSystemStatus),
-                  ),
-                ],
-              ],
+              const SizedBox(height: 20),
+              AppSectionHeader(
+                title: 'Administration Areas',
+                subtitle: 'Active demo user: ${user.displayName}',
+              ),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < entries.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          indent: 56,
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                      ListTile(
+                        leading: Icon(
+                          entries[i].$3,
+                          color: entries[i].$5
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                        title: Text(
+                          entries[i].$1,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(entries[i].$2),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            StatusChip(
+                              label: entries[i].$5 ? 'Unlocked' : entries[i].$6,
+                              color: entries[i].$5
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        ),
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(entries[i].$4),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AdminNavTile extends StatelessWidget {
-  const _AdminNavTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        child: ListTile(
-          leading: Icon(icon),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: onTap,
         ),
       ),
     );

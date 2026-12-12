@@ -160,6 +160,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
           child: Form(
             key: _formKey,
             child: AppCard(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -184,6 +185,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: lists.any((l) => l.id == _listId) ? _listId : null,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'List'),
                     items: lists
                         .map(
@@ -202,6 +204,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                     value: projects.any((p) => p.id == _projectId)
                         ? _projectId
                         : null,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Project (Optional)',
                     ),
@@ -222,6 +225,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<TaskStatus>(
                     value: _status,
+                    isExpanded: true,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: TaskStatus.values
                         .map(
@@ -241,6 +245,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       Expanded(
                         child: DropdownButtonFormField<TaskPriority>(
                           value: _priority,
+                          isExpanded: true,
                           decoration:
                               const InputDecoration(labelText: 'Priority'),
                           items: TaskPriority.values
@@ -260,6 +265,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           value: _categoryId,
+                          isExpanded: true,
                           decoration:
                               const InputDecoration(labelText: 'Category'),
                           items: categories

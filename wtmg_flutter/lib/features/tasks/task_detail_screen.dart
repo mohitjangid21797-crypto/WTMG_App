@@ -74,7 +74,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         title: Text('Task ${task.id}'),
         actions: [
           const Padding(
-            padding: EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: 4),
             child: DemoDataBadge(compact: true),
           ),
           IconButton(
@@ -94,7 +94,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: AppCard(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
+                    backgroundColor:
+                        theme.colorScheme.tertiaryContainer.withAlpha(70),
                     child: Row(
                       children: [
                         Icon(
@@ -118,9 +120,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   children: [
                     Text(
                       task.title,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: theme.textTheme.titleLarge,
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -146,7 +146,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     const Divider(height: 28),
                     Wrap(
                       spacing: 24,
-                      runSpacing: 10,
+                      runSpacing: 12,
                       children: [
                         _MetaItem(
                           label: 'Start Date',
@@ -161,29 +161,44 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           label: 'Progress',
                           value: '${task.progress}%',
                         ),
-                        if (list != null)
-                          ActionChip(
-                            avatar: const Icon(Icons.list_alt_outlined, size: 16),
-                            label: Text('List: ${list.name}'),
-                            onPressed: () => Navigator.of(context).pushNamed(
-                              RouteNames.listDetail,
-                              arguments: list.id,
-                            ),
-                          ),
-                        if (project != null)
-                          ActionChip(
-                            avatar: const Icon(Icons.workspaces_outline, size: 16),
-                            label: Text('Project: ${project.name}'),
-                            onPressed: () => Navigator.of(context).pushNamed(
-                              RouteNames.projectDetail,
-                              arguments: project.id,
-                            ),
-                          ),
                       ],
                     ),
+                    if (list != null || project != null) ...[
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (list != null)
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.list_alt_outlined,
+                                size: 16,
+                              ),
+                              label: Text('List: ${list.name}'),
+                              onPressed: () => Navigator.of(context).pushNamed(
+                                RouteNames.listDetail,
+                                arguments: list.id,
+                              ),
+                            ),
+                          if (project != null)
+                            ActionChip(
+                              avatar: const Icon(
+                                Icons.workspaces_outline,
+                                size: 16,
+                              ),
+                              label: Text('Project: ${project.name}'),
+                              onPressed: () => Navigator.of(context).pushNamed(
+                                RouteNames.projectDetail,
+                                arguments: project.id,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     Text(
-                      'Status & Progress (Local Demo Interaction)',
+                      'Status & Progress',
                       style: theme.textTheme.labelLarge,
                     ),
                     const SizedBox(height: 8),
@@ -230,22 +245,22 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       label: 'Owner',
                       value: owner?.displayName ?? task.ownerId,
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     _MetaItem(
                       label: 'Assignees',
                       value: _userNames(appState, task.assigneeIds),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     _MetaItem(
                       label: 'Collaborators',
                       value: _userNames(appState, task.collaboratorIds),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     _MetaItem(
                       label: 'Reviewers',
                       value: _userNames(appState, task.reviewerIds),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     _MetaItem(
                       label: 'Watchers',
                       value: _userNames(appState, task.watcherIds),
@@ -259,7 +274,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppSectionHeader(
-                      title: 'Subtasks (${task.subtasks.where((s) => s.completed).length}/${task.subtasks.length})',
+                      title:
+                          'Subtasks (${task.subtasks.where((s) => s.completed).length}/${task.subtasks.length})',
                     ),
                     if (task.subtasks.isEmpty)
                       Text(
@@ -324,7 +340,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           'Last review note: ${task.reviewNotes}',
                           style: theme.textTheme.bodySmall,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                       ],
                       TextField(
                         controller: _reviewNotesController,
@@ -332,7 +348,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           labelText: 'Review notes (optional demo note)',
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -347,7 +363,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               );
                               _reviewNotesController.clear();
                             },
-                            icon: const Icon(Icons.check),
+                            icon: const Icon(Icons.check_rounded, size: 18),
                             label: const Text('Approve'),
                           ),
                           OutlinedButton.icon(
@@ -360,7 +376,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               );
                               _reviewNotesController.clear();
                             },
-                            icon: const Icon(Icons.edit_note),
+                            icon: const Icon(Icons.edit_note_rounded, size: 18),
                             label: const Text('Request Changes'),
                           ),
                           TextButton(
@@ -402,7 +418,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       ...task.attachments.map(
                         (att) => ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.attach_file),
+                          leading: const Icon(Icons.attach_file_rounded),
                           title: Text(att.fileName),
                           subtitle: Text(
                             '${att.fileSizeLabel} · Uploaded ${att.uploadedAtLabel}',
@@ -443,14 +459,14 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       ...comments.map((c) {
                         final author = appState.userState.usersById[c.authorId];
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(
                                 c.kind == TaskCommentKind.activity
-                                    ? Icons.history
-                                    : Icons.chat_bubble_outline,
+                                    ? Icons.history_rounded
+                                    : Icons.chat_bubble_outline_rounded,
                                 size: 18,
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),

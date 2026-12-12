@@ -46,7 +46,7 @@ class ListDetailScreen extends StatelessWidget {
         title: Text(workList.name),
         actions: [
           const Padding(
-            padding: EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: 4),
             child: DemoDataBadge(compact: true),
           ),
           IconButton(
@@ -60,7 +60,7 @@ class ListDetailScreen extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context)
             .pushNamed(RouteNames.taskEdit, arguments: workList.id),
-        icon: const Icon(Icons.add_task),
+        icon: const Icon(Icons.add_task_rounded),
         label: const Text('Add Task'),
       ),
       body: SingleChildScrollView(
@@ -80,7 +80,7 @@ class ListDetailScreen extends StatelessWidget {
                     Text(
                       'Demo Sharing & Visibility Settings',
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -122,7 +122,7 @@ class ListDetailScreen extends StatelessWidget {
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) => TaskTile(task: tasks[index]),
                 ),
-              const SizedBox(height: 64),
+              const SizedBox(height: 72),
             ],
           ),
         ),

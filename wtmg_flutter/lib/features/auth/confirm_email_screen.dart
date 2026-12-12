@@ -13,11 +13,11 @@ class ConfirmEmailScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Email Confirmation State'),
+        title: const Text('Email Confirmation'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
-            child: DemoDataBadge(label: 'Auth Demo Only'),
+            child: DemoDataBadge(label: 'Auth Demo Only', compact: true),
           ),
         ],
       ),
@@ -25,6 +25,7 @@ class ConfirmEmailScreen extends StatelessWidget {
         child: ContentWidth(
           maxWidth: 480,
           child: AppCard(
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -36,9 +37,7 @@ class ConfirmEmailScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'Confirm Your Institutional Email',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: theme.textTheme.titleLarge,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -53,7 +52,7 @@ class ConfirmEmailScreen extends StatelessWidget {
                 FilledButton(
                   onPressed: () => Navigator.of(context)
                       .pushReplacementNamed(RouteNames.authPendingApproval),
-                  child: const Text('Simulate Email Confirmed -> Pending Approval'),
+                  child: const Text('Simulate Confirmed -> Pending Approval'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(

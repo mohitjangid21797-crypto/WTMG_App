@@ -27,10 +27,7 @@ class AppButton extends StatelessWidget {
             label: Text(label),
           );
         }
-        return FilledButton(
-          onPressed: onPressed,
-          child: Text(label),
-        );
+        return FilledButton(onPressed: onPressed, child: Text(label));
       case AppButtonVariant.outlined:
         if (icon != null) {
           return OutlinedButton.icon(
@@ -39,10 +36,7 @@ class AppButton extends StatelessWidget {
             label: Text(label),
           );
         }
-        return OutlinedButton(
-          onPressed: onPressed,
-          child: Text(label),
-        );
+        return OutlinedButton(onPressed: onPressed, child: Text(label));
       case AppButtonVariant.text:
         if (icon != null) {
           return TextButton.icon(
@@ -51,10 +45,7 @@ class AppButton extends StatelessWidget {
             label: Text(label),
           );
         }
-        return TextButton(
-          onPressed: onPressed,
-          child: Text(label),
-        );
+        return TextButton(onPressed: onPressed, child: Text(label));
     }
   }
 }

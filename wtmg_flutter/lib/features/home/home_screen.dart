@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
@@ -49,15 +50,15 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('WTMG Home'),
+        title: const Text('WTMG'),
         actions: [
           const Padding(
-            padding: EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: 4),
             child: DemoDataBadge(compact: true),
           ),
           IconButton(
             tooltip: 'Search demo data',
-            icon: const Icon(Icons.search),
+            icon: const Icon(Icons.search_rounded),
             onPressed: () =>
                 Navigator.of(context).pushNamed(RouteNames.search),
           ),
@@ -71,11 +72,12 @@ class HomeScreen extends StatelessWidget {
             onPressed: () =>
                 Navigator.of(context).pushNamed(RouteNames.notifications),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).pushNamed(RouteNames.taskEdit),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
         label: const Text('New Task'),
       ),
       body: SingleChildScrollView(
@@ -85,60 +87,88 @@ class HomeScreen extends StatelessWidget {
             children: [
               const DemoRoleBanner(),
               const SizedBox(height: 16),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  _MetricTile(
-                    label: "Today's Tasks",
-                    value: '${todaysTasks.length}',
-                    color: theme.colorScheme.primary,
-                  ),
-                  _MetricTile(
-                    label: 'Overdue',
-                    value: '${overdueTasks.length}',
-                    color: theme.colorScheme.error,
-                  ),
-                  _MetricTile(
-                    label: 'Reviews Awaiting',
-                    value: '${reviewsAwaiting.length}',
-                    color: theme.colorScheme.tertiary,
-                  ),
-                  _MetricTile(
-                    label: 'Visible Projects',
-                    value: '${visibleProjects.length}',
-                    color: theme.colorScheme.secondary,
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= 680 ? 4 : 2;
+                  return GridView.count(
+                    crossAxisCount: columns,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: columns == 4 ? 1.7 : 1.9,
+                    children: [
+                      _MetricTile(
+                        label: 'Due Today',
+                        value: '${todaysTasks.length}',
+                        icon: Icons.today_outlined,
+                        color: theme.colorScheme.primary,
+                        onTap: () => Navigator.of(context)
+                            .pushNamed(RouteNames.myTasks),
+                      ),
+                      _MetricTile(
+                        label: 'Overdue',
+                        value: '${overdueTasks.length}',
+                        icon: Icons.schedule_rounded,
+                        color: overdueTasks.isEmpty
+                            ? AppColors.successGreen
+                            : theme.colorScheme.error,
+                        onTap: () => Navigator.of(context)
+                            .pushNamed(RouteNames.myTasks),
+                      ),
+                      _MetricTile(
+                        label: 'Reviews',
+                        value: '${reviewsAwaiting.length}',
+                        icon: Icons.rate_review_outlined,
+                        color: AppColors.warningAmber,
+                        onTap: () => Navigator.of(context)
+                            .pushNamed(RouteNames.myTasks),
+                      ),
+                      _MetricTile(
+                        label: 'Projects',
+                        value: '${visibleProjects.length}',
+                        icon: Icons.workspaces_outline,
+                        color: AppColors.secondaryTeal,
+                        onTap: () => Navigator.of(context)
+                            .pushNamed(RouteNames.projects),
+                      ),
+                    ],
+                  );
+                },
               ),
               if (currentUser.academicRank.isSeniorRole) ...[
                 const SizedBox(height: 20),
                 AppCard(
+                  backgroundColor: theme.colorScheme.primaryContainer
+                      .withAlpha(45),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const AppSectionHeader(
-                        title: 'Group Overview (Senior Demo Role)',
+                        title: 'Group Overview',
                         subtitle:
-                            'Shown for Professor / Group Head and Postdoctoral Researcher demo ranks. Restricted and personal items stay hidden.',
+                            'Senior demo rank summary · Restricted & personal items remain hidden.',
                       ),
                       Text(
-                        '${appState.userState.users.length} research members · ${visibleTasks.where((t) => t.status == TaskStatus.done).length}/${visibleTasks.length} visible tasks completed · ${appState.visibleLists.length} accessible lists',
+                        '${appState.userState.users.length} active members · ${visibleTasks.where((t) => t.status == TaskStatus.done).length} of ${visibleTasks.length} visible tasks done · ${appState.visibleLists.length} accessible lists',
                         style: theme.textTheme.bodyMedium,
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          OutlinedButton(
+                          OutlinedButton.icon(
                             onPressed: () => Navigator.of(context)
                                 .pushNamed(RouteNames.reports),
-                            child: const Text('Open Group Reports'),
+                            icon: const Icon(Icons.bar_chart_rounded, size: 18),
+                            label: const Text('Group Reports'),
                           ),
-                          OutlinedButton(
+                          OutlinedButton.icon(
                             onPressed: () => Navigator.of(context)
                                 .pushNamed(RouteNames.team),
-                            child: const Text('View Team Hierarchy'),
+                            icon: const Icon(Icons.groups_outlined, size: 18),
+                            label: const Text('Team Hierarchy'),
                           ),
                         ],
                       ),
@@ -146,19 +176,22 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               AppSectionHeader(
-                title: "Today's Tasks (${DemoConstants.formatDate(today)})",
+                title: "Today's Tasks",
+                subtitle: DemoConstants.formatDate(today),
                 trailing: TextButton(
                   onPressed: () =>
                       Navigator.of(context).pushNamed(RouteNames.myTasks),
-                  child: const Text('My Tasks'),
+                  child: const Text('View all'),
                 ),
               ),
               if (todaysTasks.isEmpty)
-                const AppEmptyState(
-                  title: 'Nothing due today',
-                  message: 'No visible tasks have a deadline set for today.',
+                const AppCard(
+                  child: AppEmptyState(
+                    title: 'Nothing due today',
+                    message: 'No visible tasks have a deadline set for today.',
+                  ),
                 )
               else
                 ...todaysTasks.map(
@@ -167,12 +200,14 @@ class HomeScreen extends StatelessWidget {
                     child: TaskTile(task: t),
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               const AppSectionHeader(title: 'Overdue Tasks'),
               if (overdueTasks.isEmpty)
-                const AppEmptyState(
-                  title: 'No overdue tasks',
-                  message: 'All visible deadlines up to today are on track.',
+                const AppCard(
+                  child: AppEmptyState(
+                    title: 'All caught up',
+                    message: 'No overdue tasks in your visible workspace.',
+                  ),
                 )
               else
                 ...overdueTasks.map(
@@ -181,7 +216,7 @@ class HomeScreen extends StatelessWidget {
                     child: TaskTile(task: t),
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               const AppSectionHeader(title: 'Reviews Awaiting Action'),
               if (reviewsAwaiting.isEmpty)
                 Text(
@@ -197,7 +232,7 @@ class HomeScreen extends StatelessWidget {
                     child: TaskTile(task: t),
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               const AppSectionHeader(title: 'Upcoming Deadlines'),
               ...upcomingTasks.map(
                 (t) => Padding(
@@ -205,13 +240,13 @@ class HomeScreen extends StatelessWidget {
                   child: TaskTile(task: t),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               AppSectionHeader(
                 title: 'Project Summaries',
                 trailing: TextButton(
                   onPressed: () =>
                       Navigator.of(context).pushNamed(RouteNames.projects),
-                  child: const Text('All Projects'),
+                  child: const Text('All projects'),
                 ),
               ),
               ...visibleProjects.map(
@@ -229,16 +264,29 @@ class HomeScreen extends StatelessWidget {
                               child: Text(
                                 p.name,
                                 style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
-                            Text('${p.progress}%'),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${p.progress}%',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        LinearProgressIndicator(value: p.progress / 100),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: p.progress / 100,
+                            minHeight: 6,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
                           '${p.visibilityLabel} · Due ${DemoConstants.formatDate(p.dueDate)}',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -250,29 +298,61 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              const AppSectionHeader(title: 'Recent Activity (Demo)'),
+              const SizedBox(height: 20),
+              const AppSectionHeader(title: 'Recent Activity'),
               AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 child: Column(
-                  children: appState.taskState.recentActivity.take(4).map((c) {
-                    final author = appState.userState.usersById[c.authorId];
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      leading: const Icon(Icons.history, size: 18),
-                      title: Text(c.text),
-                      subtitle: Text(
-                        '${author?.displayName ?? c.authorId} · Task ${c.taskId} · ${DemoConstants.formatDateTime(c.createdAt)}',
+                  children: [
+                    for (var i = 0;
+                        i < appState.taskState.recentActivity.take(4).length;
+                        i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: 1,
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                      Builder(
+                        builder: (context) {
+                          final c = appState.taskState.recentActivity[i];
+                          final author =
+                              appState.userState.usersById[c.authorId];
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            leading: CircleAvatar(
+                              radius: 15,
+                              backgroundColor: author?.avatarColor ??
+                                  theme.colorScheme.primary,
+                              foregroundColor: Colors.white,
+                              child: Text(
+                                author?.initials ?? 'U',
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                            ),
+                            title: Text(
+                              c.text,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              '${author?.displayName ?? c.authorId} · ${DemoConstants.formatDateTime(c.createdAt)}',
+                            ),
+                            onTap: () => Navigator.of(context).pushNamed(
+                              RouteNames.taskDetail,
+                              arguments: c.taskId,
+                            ),
+                          );
+                        },
                       ),
-                      onTap: () => Navigator.of(context).pushNamed(
-                        RouteNames.taskDetail,
-                        arguments: c.taskId,
-                      ),
-                    );
-                  }).toList(),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(height: 64),
+              const SizedBox(height: 80),
             ],
           ),
         ),
@@ -285,39 +365,50 @@ class _MetricTile extends StatelessWidget {
   const _MetricTile({
     required this.label,
     required this.value,
+    required this.icon,
     required this.color,
+    required this.onTap,
   });
 
   final String label;
   final String value;
+  final IconData icon;
   final Color color;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: 160,
-      child: AppCard(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: color,
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                value,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
               ),
+              Icon(icon, size: 20, color: color),
+            ],
+          ),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

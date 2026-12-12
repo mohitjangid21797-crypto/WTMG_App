@@ -21,11 +21,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_initialized) return;
-    final appState = AppStateScope.of(context);
-    _serverController =
-        TextEditingController(text: appState.placeholderServerUrl);
-    _initialized = true;
+    if (!_initialized) {
+      final appState = AppStateScope.of(context);
+      _serverController =
+          TextEditingController(text: appState.placeholderServerUrl);
+      _initialized = true;
+    }
   }
 
   @override
@@ -52,177 +53,184 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
-          maxWidth: 760,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppCard(
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: user.avatarColor,
-                    foregroundColor: Colors.white,
-                    child: Text(user.initials),
-                  ),
-                  title: Text(user.displayName),
-                  subtitle: Text(
-                    '${user.academicRank.label} · ${user.emailPlaceholder}',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context)
-                      .pushNamed(RouteNames.profileSettings),
-                ),
-              ),
-              const SizedBox(height: 16),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AppSectionHeader(title: 'Appearance'),
-                    SegmentedButton<ThemeMode>(
-                      segments: const [
-                        ButtonSegment(
-                          value: ThemeMode.light,
-                          icon: Icon(Icons.light_mode_outlined),
-                          label: Text('Light'),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.dark,
-                          icon: Icon(Icons.dark_mode_outlined),
-                          label: Text('Dark'),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.system,
-                          icon: Icon(Icons.brightness_auto_outlined),
-                          label: Text('System'),
-                        ),
-                      ],
-                      selected: {appState.themeMode},
-                      onSelectionChanged: (s) => appState.setThemeMode(s.first),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              AppCard(
+                padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     ListTile(
-                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        backgroundColor: user.avatarColor,
+                        foregroundColor: Colors.white,
+                        child: Text(user.initials),
+                      ),
+                      title: Text(
+                        user.displayName,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${user.academicRank.label}${user.hasAnyAdminRole ? ' · ${user.adminRoles.map((r) => r.label).join(', ')}' : ''}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context)
+                          .pushNamed(RouteNames.profileSettings),
+                    ),
+                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                    ListTile(
                       leading: const Icon(Icons.notifications_outlined),
                       title: const Text('Notification Preferences'),
-                      subtitle: const Text('Local demo preferences'),
+                      subtitle: const Text('Quiet hours & local demo toggles'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context)
                           .pushNamed(RouteNames.notificationSettings),
                     ),
-                    const Divider(),
+                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
                     ListTile(
-                      contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.backup_outlined),
-                      title: const Text('Backup & Restore'),
+                      title: const Text('Backup & Data Portability'),
                       subtitle: const Text(AppStrings.notConnectedNotice),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () =>
                           Navigator.of(context).pushNamed(RouteNames.backup),
                     ),
-                    const Divider(),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.login_outlined),
-                      title: const Text('Authentication Demo Flows'),
-                      subtitle: const Text(
-                        'Sign in, sign up, email confirmation, reset password, pending approval',
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const AppSectionHeader(title: 'Appearance'),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Theme mode',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context)
-                          .pushNamed(RouteNames.authSignIn),
                     ),
-                    const Divider(),
+                    const SizedBox(height: 10),
+                    SegmentedButton<ThemeMode>(
+                      segments: const [
+                        ButtonSegment(
+                          value: ThemeMode.system,
+                          label: Text('System'),
+                          icon: Icon(Icons.brightness_auto_outlined),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.light,
+                          label: Text('Light'),
+                          icon: Icon(Icons.light_mode_outlined),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.dark,
+                          label: Text('Dark'),
+                          icon: Icon(Icons.dark_mode_outlined),
+                        ),
+                      ],
+                      selected: {appState.themeMode},
+                      onSelectionChanged: (selection) {
+                        appState.setThemeMode(selection.first);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const AppSectionHeader(
+                title: 'Server Endpoint Placeholder',
+                subtitle: 'Frontend demo only — no network calls are made',
+              ),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: _serverController,
+                      decoration: const InputDecoration(
+                        labelText: 'Future WTMG API URL (Placeholder)',
+                        prefixIcon: Icon(Icons.dns_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton.tonal(
+                        onPressed: () {
+                          appState
+                              .setPlaceholderServerUrl(_serverController.text);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Saved placeholder URL locally. Server sync is not connected in this demo.',
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Text('Save Placeholder'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const AppSectionHeader(title: 'Demo Flows & Reset'),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
                     ListTile(
-                      contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.admin_panel_settings_outlined),
                       title: const Text('Admin Simulation'),
                       subtitle: const Text(
-                        'Role-dependent demo admin screens (visual simulation only)',
+                        'Owner, Developer, and Category Admin screens',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () =>
                           Navigator.of(context).pushNamed(RouteNames.admin),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AppSectionHeader(
-                      title: 'Server Connection (Placeholder)',
-                      subtitle: AppStrings.notConnectedNotice,
-                    ),
-                    TextField(
-                      controller: _serverController,
-                      decoration: const InputDecoration(
-                        labelText: 'Placeholder Server Address',
+                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                    ListTile(
+                      leading: const Icon(Icons.login_outlined),
+                      title: const Text('Authentication Demo Screens'),
+                      subtitle: const Text(
+                        'Sign in, sign up, email confirmation & reset',
                       ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context)
+                          .pushNamed(RouteNames.authSignIn),
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        OutlinedButton(
-                          onPressed: () {
-                            appState.setPlaceholderServerUrl(
-                              _serverController.text.trim(),
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Saved locally. Connection test is not connected in this frontend demo.',
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Text('Save Placeholder'),
+                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                    ListTile(
+                      leading: Icon(
+                        Icons.restart_alt_rounded,
+                        color: theme.colorScheme.error,
+                      ),
+                      title: Text(
+                        'Reset All Demo Data',
+                        style: TextStyle(
+                          color: theme.colorScheme.error,
+                          fontWeight: FontWeight.w600,
                         ),
-                        const SizedBox(width: 12),
-                        Text(
-                          AppStrings.notConnectedNotice,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const AppSectionHeader(
-                      title: 'Demo Session Controls',
-                      subtitle:
-                          'Restore all tasks, lists, comments, roles, and notification preferences to initial sample values.',
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () {
+                      ),
+                      subtitle: const Text(
+                        'Restore initial tasks, lists, users, and notifications',
+                      ),
+                      onTap: () {
                         appState.resetAllDemoData();
+                        _serverController.text = appState.placeholderServerUrl;
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Demo data reset to initial state.'),
+                            content: Text('Demo workspace reset to defaults.'),
                           ),
                         );
                       },
-                      icon: const Icon(Icons.restart_alt),
-                      label: const Text('Reset All Demo Data'),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(height: 24),
             ],
           ),
         ),

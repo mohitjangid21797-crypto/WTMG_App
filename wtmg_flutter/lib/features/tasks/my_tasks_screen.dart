@@ -11,9 +11,9 @@ import '../../state/app_state.dart';
 import 'widgets/task_tile.dart';
 
 enum MyTasksScopeTab {
-  assignedToMe('Assigned to me'),
-  assignedByMe('Assigned by me'),
-  collaborations('Collaborations'),
+  assignedToMe('Assigned'),
+  assignedByMe('Created'),
+  collaborations('Collaborating'),
   reviews('Reviews'),
   watched('Watched');
 
@@ -94,12 +94,12 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
         title: const Text('My Tasks'),
         actions: [
           const Padding(
-            padding: EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: 4),
             child: DemoDataBadge(compact: true),
           ),
           IconButton(
             tooltip: 'Create new demo task',
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded),
             onPressed: () =>
                 Navigator.of(context).pushNamed(RouteNames.taskEdit),
           ),
@@ -128,59 +128,60 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  DropdownButton<TaskStatus?>(
-                    value: _statusFilter,
-                    hint: const Text('Status: All'),
-                    items: [
-                      const DropdownMenuItem<TaskStatus?>(
-                        value: null,
-                        child: Text('Status: All'),
-                      ),
-                      ...TaskStatus.values.map(
-                        (s) => DropdownMenuItem<TaskStatus?>(
-                          value: s,
-                          child: Text('Status: ${s.label}'),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _FilterDropdown<TaskStatus?>(
+                      value: _statusFilter,
+                      items: [
+                        const DropdownMenuItem<TaskStatus?>(
+                          value: null,
+                          child: Text('All statuses'),
                         ),
-                      ),
-                    ],
-                    onChanged: (v) => setState(() => _statusFilter = v),
-                  ),
-                  DropdownButton<TaskPriority?>(
-                    value: _priorityFilter,
-                    hint: const Text('Priority: All'),
-                    items: [
-                      const DropdownMenuItem<TaskPriority?>(
-                        value: null,
-                        child: Text('Priority: All'),
-                      ),
-                      ...TaskPriority.values.map(
-                        (p) => DropdownMenuItem<TaskPriority?>(
-                          value: p,
-                          child: Text('Priority: ${p.label}'),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) => setState(() => _priorityFilter = v),
-                  ),
-                  DropdownButton<DeadlineFilter>(
-                    value: _deadlineFilter,
-                    items: DeadlineFilter.values
-                        .map(
-                          (d) => DropdownMenuItem<DeadlineFilter>(
-                            value: d,
-                            child: Text(d.label),
+                        ...TaskStatus.values.map(
+                          (s) => DropdownMenuItem<TaskStatus?>(
+                            value: s,
+                            child: Text(s.label),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _deadlineFilter = v);
-                    },
-                  ),
-                ],
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _statusFilter = v),
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterDropdown<TaskPriority?>(
+                      value: _priorityFilter,
+                      items: [
+                        const DropdownMenuItem<TaskPriority?>(
+                          value: null,
+                          child: Text('All priorities'),
+                        ),
+                        ...TaskPriority.values.map(
+                          (p) => DropdownMenuItem<TaskPriority?>(
+                            value: p,
+                            child: Text(p.label),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _priorityFilter = v),
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterDropdown<DeadlineFilter>(
+                      value: _deadlineFilter,
+                      items: DeadlineFilter.values
+                          .map(
+                            (d) => DropdownMenuItem<DeadlineFilter>(
+                              value: d,
+                              child: Text(d.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _deadlineFilter = v);
+                      },
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
               if (filtered.isEmpty)
@@ -209,6 +210,43 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterDropdown<T> extends StatelessWidget {
+  const _FilterDropdown({
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  final T value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          isDense: true,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+          items: items,
+          onChanged: onChanged,
         ),
       ),
     );

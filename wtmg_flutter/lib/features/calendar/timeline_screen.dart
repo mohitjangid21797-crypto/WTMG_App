@@ -3,6 +3,7 @@ import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
@@ -16,12 +17,17 @@ class TimelineScreen extends StatelessWidget {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final projects = appState.visibleProjects;
-    final tasks = [...appState.visibleTasks]
+    final tasks = List.of(appState.visibleTasks)
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
+
+    final windowStart = DateTime(2026, 11, 1);
+    final windowEnd = DateTime(2027, 4, 30);
+    final totalSpanDays =
+        windowEnd.difference(windowStart).inDays.clamp(1, 3650);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Project & Work Timeline'),
+        title: const Text('Project Timeline'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 16),
@@ -34,98 +40,174 @@ class TimelineScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AppSectionHeader(
-                title: 'Project Schedule Windows',
-                subtitle: 'Select any project to view members, lists, and tasks.',
+              AppSectionHeader(
+                title: 'Project Schedules',
+                subtitle: 'Nov 2026 – Apr 2027 window (Demo data)',
               ),
-              ...projects.map(
-                (p) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppCard(
-                    onTap: () => Navigator.of(context)
-                        .pushNamed(RouteNames.projectDetail, arguments: p.id),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                p.name,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
+              if (projects.isEmpty)
+                const AppCard(
+                  child: AppEmptyState(
+                    icon: Icons.view_timeline_outlined,
+                    title: 'No visible projects',
+                    message: 'No projects are visible for the active role.',
+                  ),
+                )
+              else
+                ...projects.map((p) {
+                  final startOffset = p.startDate
+                      .difference(windowStart)
+                      .inDays
+                      .clamp(0, totalSpanDays);
+                  final endOffset = p.dueDate
+                      .difference(windowStart)
+                      .inDays
+                      .clamp(startOffset + 1, totalSpanDays);
+                  final leftFraction = startOffset / totalSpanDays;
+                  final widthFraction =
+                      ((endOffset - startOffset) / totalSpanDays).clamp(0.08, 1.0);
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AppCard(
+                      onTap: () => Navigator.of(context).pushNamed(
+                        RouteNames.projectDetail,
+                        arguments: p.id,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  p.name,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Text('${p.progress}%'),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        LinearProgressIndicator(value: p.progress / 100),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${DemoConstants.formatDate(p.startDate)} → ${DemoConstants.formatDate(p.dueDate)} · ${p.visibilityLabel}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                              const SizedBox(width: 8),
+                              Text(
+                                '${p.progress}%',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${DemoConstants.formatDate(p.startDate)} → ${DemoConstants.formatDate(p.dueDate)} · ${p.visibilityLabel}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final barWidth = constraints.maxWidth;
+                              final barLeft = barWidth * leftFraction;
+                              final spanWidth = (barWidth * widthFraction)
+                                  .clamp(28.0, barWidth - barLeft);
+                              return Container(
+                                height: 14,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: Stack(
+                                  children: [
+                                    Positioned(
+                                      left: barLeft,
+                                      top: 0,
+                                      bottom: 0,
+                                      width: spanWidth,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: theme.colorScheme.primary
+                                              .withAlpha(70),
+                                          borderRadius:
+                                              BorderRadius.circular(7),
+                                        ),
+                                        child: FractionallySizedBox(
+                                          alignment: Alignment.centerLeft,
+                                          widthFactor:
+                                              (p.progress / 100).clamp(0.05, 1.0),
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: theme.colorScheme.primary,
+                                              borderRadius:
+                                                  BorderRadius.circular(7),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              const SizedBox(height: 20),
+              AppSectionHeader(
+                title: 'Chronological Task Windows',
+                subtitle: 'Tap any item to inspect or edit',
+              ),
+              if (tasks.isEmpty)
+                const AppCard(
+                  child: AppEmptyState(
+                    icon: Icons.schedule_outlined,
+                    title: 'No visible tasks',
+                    message: 'Switch demo roles to view other team timelines.',
+                  ),
+                )
+              else
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < tasks.length; i++) ...[
+                        if (i > 0)
+                          Divider(
+                            height: 1,
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                        Builder(
+                          builder: (context) {
+                            final task = tasks[i];
+                            final project = task.projectId == null
+                                ? null
+                                : appState.listState.projectsById[task.projectId];
+                            return ListTile(
+                              title: Text(
+                                task.title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                '${DemoConstants.formatDate(task.startDate)} → ${DemoConstants.formatDate(task.dueDate)}${project != null ? ' · ${project.name}' : ''}',
+                              ),
+                              trailing: StatusChip.fromStatus(task.status),
+                              onTap: () => Navigator.of(context).pushNamed(
+                                RouteNames.taskDetail,
+                                arguments: task.id,
+                              ),
+                            );
+                          },
                         ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              const AppSectionHeader(
-                title: 'Task Timeline',
-                subtitle: 'Chronological start-to-deadline spans across visible work.',
-              ),
-              ...tasks.map((t) {
-                final durationDays =
-                    t.dueDate.difference(t.startDate).inDays.clamp(1, 30);
-                final factor = (durationDays / 18).clamp(0.15, 1.0);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: AppCard(
-                    onTap: () => Navigator.of(context)
-                        .pushNamed(RouteNames.taskDetail, arguments: t.id),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                t.title,
-                                style: theme.textTheme.titleSmall,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            StatusChip.fromStatus(t.status),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        FractionallySizedBox(
-                          widthFactor: factor,
-                          child: Container(
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${DemoConstants.formatDate(t.startDate)} → ${DemoConstants.formatDate(t.dueDate)} ($durationDays days)',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
             ],
           ),
         ),

@@ -22,71 +22,75 @@ class ListCard extends StatelessWidget {
         appState.visibleTasks.where((t) => t.listId == workList.id).length;
 
     return AppCard(
+      padding: const EdgeInsets.all(14),
       onTap: () => Navigator.of(context)
           .pushNamed(RouteNames.listDetail, arguments: workList.id),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                workList.type == WorkListType.personal
-                    ? Icons.person_outline
-                    : Icons.groups_outlined,
-                size: 20,
-                color: category?.displayColor ?? theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  workList.name,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Text(
-                '$taskCount tasks',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            workList.description,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: (category?.displayColor ?? theme.colorScheme.primary)
+                  .withAlpha(24),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              workList.type == WorkListType.personal
+                  ? Icons.lock_person_outlined
+                  : Icons.groups_outlined,
+              size: 20,
+              color: category?.displayColor ?? theme.colorScheme.primary,
             ),
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 6,
-            children: [
-              Text(
-                workList.visibilityLabel,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w600,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        workList.name,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$taskCount',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              if (category != null)
+                const SizedBox(height: 4),
                 Text(
-                  '· ${category.name}',
+                  workList.description,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${workList.visibilityLabel}${category != null ? ' · ${category.name}' : ''}${owner != null ? ' · ${owner.displayName}' : ''}',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              if (owner != null)
-                Text(
-                  '· Owner: ${owner.displayName}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

@@ -7,12 +7,16 @@ class AppCard extends StatelessWidget {
     this.onTap,
     this.padding = const EdgeInsets.all(16),
     this.margin = EdgeInsets.zero,
+    this.backgroundColor,
+    this.borderColor,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
+  final Color? backgroundColor;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -21,11 +25,13 @@ class AppCard extends StatelessWidget {
     return Card(
       margin: margin,
       elevation: 0,
-      color: theme.colorScheme.surface,
+      color: backgroundColor ?? theme.colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         side: BorderSide(
-          color: theme.colorScheme.outlineVariant,
+          color: borderColor ?? theme.colorScheme.outlineVariant,
+          width: 1,
         ),
       ),
       clipBehavior: Clip.antiAlias,
