@@ -5,6 +5,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/demo_data_badge.dart';
+import '../../data/demo/demo_data.dart';
 import '../../data/models/work_list.dart';
 import '../../state/app_state.dart';
 import '../tasks/widgets/task_tile.dart';
@@ -22,13 +23,23 @@ class ListDetailScreen extends StatelessWidget {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final workList = appState.listState.listsById[listId];
+    final currentUser = appState.userState.currentUser;
+    final isVisible = workList != null &&
+        DemoData.canViewList(
+          workList,
+          currentUser,
+          appState.userState.usersById,
+          appState.listState.projectsById,
+        );
 
-    if (workList == null) {
+    if (!isVisible) {
       return Scaffold(
         appBar: AppBar(title: const Text('List Details')),
         body: const AppEmptyState(
-          title: 'List not found',
-          message: 'This demo list does not exist.',
+          icon: Icons.lock_person_outlined,
+          title: 'List not accessible',
+          message:
+              'Personal or restricted work lists remain hidden for the active simulated role.',
         ),
       );
     }

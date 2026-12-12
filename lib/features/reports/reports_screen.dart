@@ -535,27 +535,33 @@ class ReportsScreen extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 20),
-              AppSectionHeader(
+              const AppSectionHeader(
                 title: 'Status Breakdown',
-                subtitle:
-                    '${metrics.inReviewTasks} in review · ${metrics.doneSubtasks}/${metrics.totalSubtasks} subtasks complete',
-                trailing: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _showCsvPreviewDialog(context, appState),
-                      icon: const Icon(Icons.table_view_outlined, size: 18),
-                      label: const Text('CSV Preview'),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => _showPdfExportDialog(context, appState),
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                      label: const Text('Export PDF (Demo)'),
-                    ),
-                  ],
+              ),
+              Text(
+                '${metrics.inReviewTasks} in review · ${metrics.doneSubtasks}/${metrics.totalSubtasks} subtasks complete',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => _showCsvPreviewDialog(context, appState),
+                    icon: const Icon(Icons.table_view_outlined, size: 18),
+                    label: const Text('CSV Preview'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => _showPdfExportDialog(context, appState),
+                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                    label: const Text('Export PDF (Demo)'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               AppCard(
                 child: Column(
                   children: TaskStatus.values.map((status) {

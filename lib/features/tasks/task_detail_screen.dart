@@ -7,6 +7,7 @@ import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/demo_data_badge.dart';
 import '../../core/widgets/status_chip.dart';
+import '../../data/demo/demo_data.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_comment.dart';
 import '../../data/models/task_status.dart';
@@ -47,13 +48,24 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final task = appState.taskState.taskById(widget.taskId);
+    final currentUser = appState.userState.currentUser;
+    final isVisible = task != null &&
+        DemoData.canViewTask(
+          task,
+          currentUser,
+          appState.listState.listsById,
+          appState.userState.usersById,
+          appState.listState.projectsById,
+        );
 
-    if (task == null) {
+    if (!isVisible) {
       return Scaffold(
         appBar: AppBar(title: const Text('Task Details')),
         body: const AppEmptyState(
-          title: 'Task not found',
-          message: 'This demo task is unavailable or has been reset.',
+          icon: Icons.lock_outline,
+          title: 'Task not accessible',
+          message:
+              'This restricted or private demo task is hidden for the active simulated role.',
         ),
       );
     }
@@ -65,7 +77,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final category = appState.listState.categoriesById[task.categoryId];
     final owner = appState.userState.usersById[task.ownerId];
     final comments = appState.taskState.commentsForTask(task.id);
-    final currentUser = appState.userState.currentUser;
     final canReview = task.reviewerIds.contains(currentUser.id) ||
         task.status == TaskStatus.inReview;
 
