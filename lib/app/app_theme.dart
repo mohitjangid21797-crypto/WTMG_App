@@ -95,13 +95,6 @@ class AppTheme {
       scaffoldBackgroundColor:
           isDark ? AppColors.darkCanvas : AppColors.lightCanvas,
       textTheme: textTheme,
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: ZoomPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-        },
-      ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         elevation: 0,
