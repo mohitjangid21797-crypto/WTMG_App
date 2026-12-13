@@ -80,7 +80,7 @@ class _BackupScreenState extends State<BackupScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      '${appState.userState.users.length} members · ${appState.listState.projects.length} projects · ${appState.listState.allLists.length} lists · ${appState.taskState.allTasks.length} tasks',
+                      '${appState.userState.users.length} members · ${appState.listState.allProjects.length} projects · ${appState.listState.allLists.length} lists · ${appState.taskState.allTasks.length} tasks',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

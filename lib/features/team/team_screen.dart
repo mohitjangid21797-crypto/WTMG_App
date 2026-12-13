@@ -19,7 +19,7 @@ class TeamScreen extends StatelessWidget {
     final nameController = TextEditingController();
     final emailController = TextEditingController();
     final focusController = TextEditingController();
-    var rank = AcademicRank.phdStudent;
+    var rank = AcademicRank.phd;
     final selectedAdminRoles = <AdminRole>{};
     String? supervisorId;
 
