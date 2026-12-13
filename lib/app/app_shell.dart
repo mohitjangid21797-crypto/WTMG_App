@@ -71,10 +71,8 @@ class _AppShellState extends State<AppShell> {
               const SizedBox(height: 16),
               AppCard(
                 backgroundColor:
-                    isDark ? AppColors.darkPeachCard : AppColors.peachCard,
-                borderColor: isDark
-                    ? AppColors.darkBorder
-                    : AppColors.peachRingTint,
+                    isDark ? AppColors.cyanSoft : AppColors.peachCard,
+                borderColor: AppColors.cyanPrimary.withAlpha(isDark ? 120 : 90),
                 padding: EdgeInsets.zero,
                 showShadow: false,
                 child: ListTile(
@@ -82,12 +80,12 @@ class _AppShellState extends State<AppShell> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.darkSurface : Colors.white,
+                      gradient: AppColors.cyanButtonGradient,
                       borderRadius: BorderRadius.circular(13),
                     ),
                     child: const Icon(
                       Icons.add_task_rounded,
-                      color: AppColors.amberDeep,
+                      color: Colors.white,
                     ),
                   ),
                   title: const Text(
@@ -121,8 +119,8 @@ class _AppShellState extends State<AppShell> {
                         child: Icon(
                           Icons.list_alt_rounded,
                           color: isDark
-                              ? AppColors.amberAccent
-                              : AppColors.tealDeep,
+                              ? AppColors.cyanPrimary
+                              : AppColors.cyanDeep,
                         ),
                       ),
                       title: const Text(
@@ -154,8 +152,8 @@ class _AppShellState extends State<AppShell> {
                         child: Icon(
                           Icons.workspaces_outline,
                           color: isDark
-                              ? AppColors.amberAccent
-                              : AppColors.tealDeep,
+                              ? AppColors.cyanPrimary
+                              : AppColors.cyanDeep,
                         ),
                       ),
                       title: const Text(
@@ -167,6 +165,39 @@ class _AppShellState extends State<AppShell> {
                       onTap: () {
                         Navigator.of(sheetCtx).pop();
                         Navigator.of(context).pushNamed(RouteNames.projects);
+                      },
+                    ),
+                    Divider(
+                      height: 1,
+                      indent: 68,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
+                    ListTile(
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.darkSurfaceSubtle
+                              : AppColors.peachCard,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(
+                          Icons.calendar_month_outlined,
+                          color: isDark
+                              ? AppColors.cyanPrimary
+                              : AppColors.cyanDeep,
+                        ),
+                      ),
+                      title: const Text(
+                        'Schedule Calendar',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text('Inspect hourly schedule & deadlines'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        Navigator.of(context).pushNamed(RouteNames.calendar);
                       },
                     ),
                   ],
@@ -211,10 +242,13 @@ class _AppShellState extends State<AppShell> {
                       decoration: BoxDecoration(
                         gradient: AppColors.azureHeroGradient(isDark: isDark),
                         borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.cyanPrimary.withAlpha(110),
+                        ),
                       ),
                       child: const Icon(
                         Icons.water_drop_outlined,
-                        color: AppColors.amberAccent,
+                        color: AppColors.cyanPrimary,
                         size: 20,
                       ),
                     ),
@@ -231,8 +265,8 @@ class _AppShellState extends State<AppShell> {
               ),
               destinations: [
                 const NavigationRailDestination(
-                  icon: Icon(Icons.grid_view_outlined),
-                  selectedIcon: Icon(Icons.grid_view_rounded),
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
                   label: Text('Home'),
                 ),
                 const NavigationRailDestination(
@@ -309,13 +343,14 @@ class _AppShellState extends State<AppShell> {
     ];
 
     final phoneIndex = _selectedIndex.clamp(0, phonePages.length - 1);
-    final activeNavColor = isDark ? AppColors.amberAccent : AppColors.tealDeep;
+    final activeNavColor = isDark ? AppColors.cyanPrimary : AppColors.cyanDeep;
     final inactiveNavColor = theme.colorScheme.onSurfaceVariant;
 
     Widget buildNavItem({
       required int index,
       required IconData icon,
       required IconData selectedIcon,
+      required String label,
       required String tooltip,
       bool showBadge = false,
     }) {
@@ -327,7 +362,7 @@ class _AppShellState extends State<AppShell> {
             onTap: () => setState(() => _selectedIndex = index),
             borderRadius: BorderRadius.circular(18),
             child: SizedBox(
-              height: 60,
+              height: 62,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -336,33 +371,36 @@ class _AppShellState extends State<AppShell> {
                     children: [
                       Icon(
                         selected ? selectedIcon : icon,
-                        size: 24,
+                        size: 22,
                         color: selected ? activeNavColor : inactiveNavColor,
                       ),
                       if (showBadge)
                         Positioned(
                           top: -2,
-                          right: -3,
+                          right: -4,
                           child: Container(
-                            width: 8,
-                            height: 8,
+                            width: 7.5,
+                            height: 7.5,
                             decoration: const BoxDecoration(
-                              color: AppColors.amberAccent,
+                              color: AppColors.cyanPrimary,
                               shape: BoxShape.circle,
                             ),
                           ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 5),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: selected ? 5 : 0,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: selected ? activeNavColor : Colors.transparent,
-                      shape: BoxShape.circle,
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected
+                          ? (isDark ? Colors.white : AppColors.charcoalInk)
+                          : inactiveNavColor,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -379,15 +417,23 @@ class _AppShellState extends State<AppShell> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
+          color: isDark ? const Color(0xFF10151F) : Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           border: Border(
             top: BorderSide(
-              color: theme.colorScheme.outlineVariant.withAlpha(130),
+              color: isDark
+                  ? AppColors.darkBorder.withAlpha(200)
+                  : AppColors.lightBorder,
             ),
           ),
           boxShadow: isDark
-              ? null
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(110),
+                    blurRadius: 20,
+                    offset: const Offset(0, -6),
+                  ),
+                ]
               : [
                   BoxShadow(
                     color: AppColors.charcoalInk.withAlpha(12),
@@ -399,19 +445,21 @@ class _AppShellState extends State<AppShell> {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 70,
+            height: 72,
             child: Row(
               children: [
                 buildNavItem(
                   index: 0,
-                  icon: Icons.grid_view_outlined,
-                  selectedIcon: Icons.grid_view_rounded,
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home_rounded,
+                  label: 'Home',
                   tooltip: 'Home',
                 ),
                 buildNavItem(
                   index: 1,
                   icon: Icons.calendar_today_outlined,
                   selectedIcon: Icons.calendar_today_rounded,
+                  label: 'Tasks',
                   tooltip: 'My Tasks',
                 ),
                 Padding(
@@ -424,24 +472,30 @@ class _AppShellState extends State<AppShell> {
                         onTap: () => _openQuickCreateSheet(context),
                         customBorder: const CircleBorder(),
                         child: Container(
-                          width: 56,
-                          height: 56,
-                          padding: const EdgeInsets.all(5),
+                          width: 58,
+                          height: 58,
+                          padding: const EdgeInsets.all(4.5),
                           decoration: BoxDecoration(
-                            color: isDark
-                                ? AppColors.amberAccent.withAlpha(42)
-                                : AppColors.amberHalo,
+                            color: AppColors.cyanPrimary
+                                .withAlpha(isDark ? 36 : 42),
                             shape: BoxShape.circle,
                           ),
                           child: Container(
-                            decoration: const BoxDecoration(
-                              gradient: AppColors.amberButtonGradient,
+                            decoration: BoxDecoration(
+                              gradient: AppColors.cyanButtonGradient,
                               shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.cyanPrimary.withAlpha(115),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
                             child: const Icon(
                               Icons.add_rounded,
                               color: Colors.white,
-                              size: 26,
+                              size: 27,
                             ),
                           ),
                         ),
@@ -451,14 +505,16 @@ class _AppShellState extends State<AppShell> {
                 ),
                 buildNavItem(
                   index: 2,
-                  icon: Icons.bar_chart_outlined,
-                  selectedIcon: Icons.bar_chart_rounded,
+                  icon: Icons.list_alt_outlined,
+                  selectedIcon: Icons.list_alt_rounded,
+                  label: 'Lists',
                   tooltip: 'Lists & Projects',
                 ),
                 buildNavItem(
                   index: 3,
                   icon: Icons.person_outline_rounded,
                   selectedIcon: Icons.person_rounded,
+                  label: 'Workspace',
                   tooltip: 'Workspace & More',
                   showBadge: unread > 0,
                 ),
@@ -548,11 +604,8 @@ class _HubPillTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     return Material(
-      color: selected
-          ? (isDark ? AppColors.amberAccent : AppColors.tealDeep)
-          : Colors.transparent,
+      color: selected ? AppColors.cyanPrimary : Colors.transparent,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
@@ -564,9 +617,9 @@ class _HubPillTab extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.labelLarge?.copyWith(
               color: selected
-                  ? (isDark ? AppColors.tealDarker : Colors.white)
+                  ? AppColors.darkCanvas
                   : theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ),
@@ -589,7 +642,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
     final planningEntries = [
       (
         'Calendar',
-        'Monthly deadline grid & daily tasks',
+        'Hourly timeline & monthly deadline grid',
         Icons.calendar_month_outlined,
         RouteNames.calendar,
       ),
@@ -688,8 +741,8 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                         items[i].$3,
                         size: 20,
                         color: isDark
-                            ? AppColors.amberAccent
-                            : AppColors.tealDeep,
+                            ? AppColors.cyanPrimary
+                            : AppColors.cyanDeep,
                       ),
                     ),
                     title: Text(

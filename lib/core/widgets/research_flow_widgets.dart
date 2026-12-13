@@ -9,6 +9,7 @@ import '../constants/app_colors.dart';
 import '../constants/demo_constants.dart';
 import '../navigation/route_names.dart';
 import 'app_card.dart';
+import 'editorial_hero_widgets.dart';
 import 'status_chip.dart';
 
 /// Resolves a clear, icon-paired state badge for a task so overdue, blocked,
@@ -56,7 +57,7 @@ class TaskStateCue {
     if (diffDays <= 2 && diffDays >= 0) {
       return TaskStateCue(
         label: diffDays == 0 ? 'Due Today' : 'Due Soon',
-        color: AppColors.amberDeep,
+        color: AppColors.warningAmber,
         icon: Icons.schedule_rounded,
         isUrgent: true,
       );
@@ -64,20 +65,20 @@ class TaskStateCue {
     if (task.status == TaskStatus.inReview) {
       return const TaskStateCue(
         label: 'In Review',
-        color: AppColors.amberDeep,
+        color: AppColors.violetAccent,
         icon: Icons.rate_review_outlined,
       );
     }
     if (task.status == TaskStatus.inProgress) {
       return const TaskStateCue(
         label: 'In Progress',
-        color: AppColors.secondaryTeal,
+        color: AppColors.cyanPrimary,
         icon: Icons.play_circle_outline_rounded,
       );
     }
     return const TaskStateCue(
       label: 'Queued',
-      color: AppColors.slateLabel,
+      color: AppColors.darkMutedText,
       icon: Icons.radio_button_unchecked_rounded,
     );
   }
@@ -113,14 +114,20 @@ class CurrentFocusCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkPeachCard : AppColors.peachCard,
-        borderRadius: BorderRadius.circular(24),
+        color: isDark ? AppColors.darkSurface : Colors.white,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? AppColors.darkBorder : AppColors.peachRingTint,
-          width: 1.2,
+          color: AppColors.cyanPrimary.withAlpha(isDark ? 95 : 85),
+          width: 1.1,
         ),
         boxShadow: isDark
-            ? null
+            ? [
+                BoxShadow(
+                  color: AppColors.cyanPrimary.withAlpha(18),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ]
             : [
                 BoxShadow(
                   color: AppColors.charcoalInk.withAlpha(10),
@@ -147,8 +154,11 @@ class CurrentFocusCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.tealDeep,
-                        borderRadius: BorderRadius.circular(18),
+                        color: AppColors.cyanSoft,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.cyanPrimary.withAlpha(110),
+                        ),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -156,13 +166,13 @@ class CurrentFocusCard extends StatelessWidget {
                           Icon(
                             Icons.center_focus_strong_rounded,
                             size: 13,
-                            color: AppColors.amberAccent,
+                            color: AppColors.cyanPrimary,
                           ),
                           SizedBox(width: 5),
                           Text(
                             'CURRENT FOCUS',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.cyanGlow,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.6,
@@ -186,8 +196,8 @@ class CurrentFocusCard extends StatelessWidget {
                         icon: Icon(
                           Icons.check_circle_outline_rounded,
                           color: isDark
-                              ? AppColors.amberAccent
-                              : AppColors.tealDeep,
+                              ? AppColors.cyanPrimary
+                              : AppColors.cyanDeep,
                         ),
                       ),
                   ],
@@ -204,7 +214,9 @@ class CurrentFocusCard extends StatelessWidget {
                             Text(
                               breadcrumb,
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: AppColors.amberDeep,
+                                color: isDark
+                                    ? AppColors.cyanPrimary
+                                    : AppColors.cyanDeep,
                                 fontWeight: FontWeight.w700,
                               ),
                               maxLines: 1,
@@ -217,7 +229,9 @@ class CurrentFocusCard extends StatelessWidget {
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                               fontSize: 17,
-                              color: isDark ? Colors.white : AppColors.tealDeep,
+                              color: isDark
+                                  ? Colors.white
+                                  : AppColors.charcoalInk,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -244,18 +258,20 @@ class CurrentFocusCard extends StatelessWidget {
                         painter: _MiniProgressRingPainter(
                           fraction: task.progress / 100.0,
                           trackColor: isDark
-                              ? AppColors.darkSurfaceSubtle
-                              : Colors.white,
+                              ? AppColors.darkElevated
+                              : AppColors.lightSurfaceSubtle,
                           progressColor: cue.color == AppColors.dangerRed
                               ? AppColors.dangerRed
-                              : AppColors.amberAccent,
+                              : AppColors.cyanPrimary,
                         ),
                         child: Center(
                           child: Text(
                             '${task.progress}%',
                             style: theme.textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: isDark ? Colors.white : AppColors.tealDeep,
+                              color: isDark
+                                  ? Colors.white
+                                  : AppColors.charcoalInk,
                             ),
                           ),
                         ),
@@ -272,9 +288,10 @@ class CurrentFocusCard extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: task.progress / 100,
                           minHeight: 6,
+                          color: AppColors.cyanPrimary,
                           backgroundColor: isDark
-                              ? AppColors.darkSurfaceSubtle
-                              : Colors.white.withAlpha(200),
+                              ? AppColors.darkElevated
+                              : AppColors.lightSurfaceSubtle,
                         ),
                       ),
                     ),
@@ -305,18 +322,21 @@ class CurrentFocusCard extends StatelessWidget {
   }
 }
 
-/// Horizontal or wrapped strip showing project momentum curves and bottlenecks.
+/// Horizontal strip of dark project cards matching "My Project" in the reference:
+/// segmented cyan progress bar, overlapping member avatars, and due countdown.
 class ProjectMomentumStrip extends StatelessWidget {
   const ProjectMomentumStrip({
     super.key,
     required this.projects,
     required this.visibleTasks,
     required this.onOpenProject,
+    this.usersById = const {},
   });
 
   final List<Project> projects;
   final List<Task> visibleTasks;
   final ValueChanged<Project> onOpenProject;
+  final Map<String, AppUser> usersById;
 
   @override
   Widget build(BuildContext context) {
@@ -327,7 +347,7 @@ class ProjectMomentumStrip extends StatelessWidget {
     if (projects.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 158,
+      height: 152,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: projects.length,
@@ -340,65 +360,49 @@ class ProjectMomentumStrip extends StatelessWidget {
               .where((t) => t.status == TaskStatus.blocked)
               .length;
           final overdueCount = pTasks.where((t) => t.isOverdue(today)).length;
-          final reviewCount = pTasks
-              .where(
-                (t) =>
-                    t.status == TaskStatus.inReview ||
-                    t.reviewDecision == ReviewDecision.pending,
-              )
-              .length;
 
-          final bottleneckCount = blockedCount + overdueCount;
-          final isTeal = index == 0;
-          final bg = isTeal
-              ? AppColors.tealDeep
-              : (isDark ? AppColors.darkSurface : Colors.white);
-          final titleColor =
-              isTeal || isDark ? Colors.white : AppColors.tealDeep;
-          final subColor = isTeal
-              ? Colors.white.withAlpha(195)
-              : theme.colorScheme.onSurfaceVariant;
+          final daysLeft = project.dueDate
+              .difference(DateTime(today.year, today.month, today.day))
+              .inDays;
+          final dueText = daysLeft < 0
+              ? '${daysLeft.abs()}d overdue'
+              : (daysLeft == 0 ? 'Due today' : '$daysLeft day${daysLeft == 1 ? '' : 's'}');
 
-          String statusText;
-          IconData statusIcon;
-          Color statusColor;
-          if (blockedCount > 0) {
-            statusText = '$blockedCount blocked';
-            statusIcon = Icons.block_rounded;
-            statusColor = AppColors.dangerRed;
-          } else if (overdueCount > 0) {
-            statusText = '$overdueCount overdue';
-            statusIcon = Icons.warning_amber_rounded;
-            statusColor = AppColors.amberAccent;
-          } else if (reviewCount > 0) {
-            statusText = '$reviewCount awaiting review';
-            statusIcon = Icons.rate_review_outlined;
-            statusColor = AppColors.amberAccent;
-          } else {
-            statusText = 'Momentum steady';
-            statusIcon = Icons.trending_up_rounded;
-            statusColor = AppColors.successGreen;
-          }
+          final members = project.members
+              .map((m) => usersById[m.userId])
+              .whereType<AppUser>()
+              .toList();
+
+          final cardSurface =
+              isDark ? AppColors.darkSurfaceSubtle : Colors.white;
+          final titleColor = isDark ? Colors.white : AppColors.charcoalInk;
+          final accentBarColor = blockedCount > 0 || overdueCount > 0
+              ? AppColors.warningAmber
+              : (index.isOdd ? AppColors.violetAccent : AppColors.cyanPrimary);
 
           return SizedBox(
             width: 248,
             child: Container(
               decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(22),
-                border: isTeal
-                    ? null
-                    : Border.all(
-                        color: theme.colorScheme.outlineVariant.withAlpha(150),
-                      ),
+                color: cardSurface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: index == 0
+                      ? AppColors.cyanPrimary.withAlpha(isDark ? 90 : 80)
+                      : theme.colorScheme.outlineVariant
+                          .withAlpha(isDark ? 210 : 150),
+                ),
                 boxShadow: isDark
-                    ? null
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(65),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ]
                     : [
                         BoxShadow(
-                          color: (isTeal
-                                  ? AppColors.tealDeep
-                                  : AppColors.charcoalInk)
-                              .withAlpha(isTeal ? 40 : 8),
+                          color: AppColors.charcoalInk.withAlpha(10),
                           blurRadius: 16,
                           offset: const Offset(0, 6),
                         ),
@@ -409,121 +413,119 @@ class ProjectMomentumStrip extends StatelessWidget {
                 color: Colors.transparent,
                 child: InkWell(
                   onTap: () => onOpenProject(project),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: 46,
-                        child: CustomPaint(
-                          painter: _MomentumWavePainter(
-                            progress: project.progress / 100.0,
-                            waveColor: isTeal
-                                ? Colors.white.withAlpha(24)
-                                : AppColors.amberAccent.withAlpha(30),
-                            strokeColor: bottleneckCount > 0
-                                ? AppColors.amberAccent
-                                : (isTeal
-                                    ? AppColors.amberAccent
-                                    : AppColors.secondaryTeal),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(15),
-                        child: Column(
+                  child: Padding(
+                    padding: const EdgeInsets.all(15),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
+                            Container(
+                              width: 3.5,
+                              height: 36,
+                              margin: const EdgeInsets.only(right: 10, top: 2),
+                              decoration: BoxDecoration(
+                                color: accentBarColor,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
                                     project.name,
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       color: titleColor,
                                       fontWeight: FontWeight.w800,
+                                      height: 1.25,
                                     ),
-                                    maxLines: 1,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isTeal
-                                        ? AppColors.amberAccent
-                                        : AppColors.peachCard,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    '${project.progress}%',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      color: isTeal
-                                          ? Colors.white
-                                          : AppColors.tealDeep,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${pTasks.length} visible tasks · Due ${DemoConstants.formatDate(project.dueDate)}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: subColor,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const Spacer(),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isTeal
-                                    ? Colors.white.withAlpha(22)
-                                    : statusColor.withAlpha(20),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    statusIcon,
-                                    size: 13,
-                                    color: isTeal ? Colors.white : statusColor,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      statusText,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: isTeal
-                                            ? Colors.white
-                                            : statusColor,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
                                   ),
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              Icons.more_horiz_rounded,
+                              size: 18,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 12),
+                        SegmentedProgressBar(
+                          progress: project.progress,
+                          segmentCount: 14,
+                          height: 10,
+                          activeColor: AppColors.cyanPrimary,
+                        ),
+                        const SizedBox(height: 5),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${project.progress}% complete · ${pTasks.length} tasks',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 10.5,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: members.isNotEmpty
+                                  ? UserAvatarStack(
+                                      users: members,
+                                      maxVisible: 3,
+                                      radius: 10.5,
+                                      backgroundColor: cardSurface,
+                                      suffixLabel: members.length > 3
+                                          ? '+${members.length - 3} members'
+                                          : '${members.length} member${members.length == 1 ? '' : 's'}',
+                                    )
+                                  : Text(
+                                      '${project.members.length} members',
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                            ),
+                            const SizedBox(width: 6),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.hourglass_bottom_rounded,
+                                  size: 12,
+                                  color: daysLeft < 0
+                                      ? AppColors.dangerRed
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  dueText,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: daysLeft < 0
+                                        ? AppColors.dangerRed
+                                        : theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -576,15 +578,17 @@ class ResearchStreamTimeline extends StatelessWidget {
               final list = listsById[task.listId];
               final isFirst = i == 0;
               final isLast = i == tasks.length - 1;
-              final usePeach = i.isOdd;
+              final useElevated = i.isOdd;
               final railColor = isDark
                   ? AppColors.darkBorder
-                  : AppColors.tealDeep.withAlpha(55);
+                  : AppColors.cyanDeep.withAlpha(65);
+              final cardColor = useElevated
+                  ? (isDark ? AppColors.darkSurfaceSubtle : Colors.white)
+                  : theme.colorScheme.surface;
 
               final assignees = task.assigneeIds
                   .map((id) => usersById[id])
                   .whereType<AppUser>()
-                  .take(3)
                   .toList();
 
               return IntrinsicHeight(
@@ -606,7 +610,7 @@ class ResearchStreamTimeline extends StatelessWidget {
                                     ? cue.color
                                     : (isDark
                                         ? Colors.white
-                                        : AppColors.tealDeep),
+                                        : AppColors.charcoalInk),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -624,7 +628,7 @@ class ResearchStreamTimeline extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
-                      width: 30,
+                      width: 28,
                       child: CustomPaint(
                         painter: _StreamNodeRailPainter(
                           isFirst: isFirst,
@@ -645,22 +649,22 @@ class ResearchStreamTimeline extends StatelessWidget {
                               ? Duration.zero
                               : const Duration(milliseconds: 200),
                           decoration: BoxDecoration(
-                            color: usePeach
-                                ? (isDark
-                                    ? AppColors.darkPeachCard
-                                    : AppColors.peachCard)
-                                : theme.colorScheme.surface,
-                            borderRadius: BorderRadius.circular(20),
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(18),
                             border: Border.all(
                               color: cue.isUrgent
                                   ? cue.color.withAlpha(110)
-                                  : (usePeach && !isDark
-                                      ? AppColors.peachRingTint
-                                      : theme.colorScheme.outlineVariant
-                                          .withAlpha(140)),
+                                  : theme.colorScheme.outlineVariant
+                                      .withAlpha(isDark ? 200 : 150),
                             ),
                             boxShadow: isDark
-                                ? null
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(55),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ]
                                 : [
                                     BoxShadow(
                                       color: AppColors.charcoalInk.withAlpha(7),
@@ -674,134 +678,141 @@ class ResearchStreamTimeline extends StatelessWidget {
                             color: Colors.transparent,
                             child: InkWell(
                               onTap: () => onTaskTap(task),
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              child: IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            task.title,
-                                            style: theme.textTheme.titleSmall
-                                                ?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                              decoration:
-                                                  task.status == TaskStatus.done
-                                                      ? TextDecoration
-                                                          .lineThrough
-                                                      : null,
-                                              color: task.status ==
-                                                      TaskStatus.done
-                                                  ? theme.colorScheme
-                                                      .onSurfaceVariant
-                                                  : (isDark
-                                                      ? Colors.white
-                                                      : AppColors.tealDeep),
-                                            ),
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        if (task.restricted) ...[
-                                          const SizedBox(width: 6),
-                                          Tooltip(
-                                            message: 'Restricted task',
-                                            child: Icon(
-                                              Icons.lock_outline_rounded,
-                                              size: 15,
-                                              color: AppColors.amberDeep,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
+                                    Container(
+                                      width: 4,
+                                      color: cue.color,
                                     ),
-                                    if (project != null || list != null) ...[
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        [
-                                          ?project?.name,
-                                          ?list?.name,
-                                        ].join(' · '),
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                          color: theme
-                                              .colorScheme.onSurfaceVariant,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                    if (task.progress > 0 &&
-                                        task.progress < 100) ...[
-                                      const SizedBox(height: 8),
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(4),
-                                        child: LinearProgressIndicator(
-                                          value: task.progress / 100,
-                                          minHeight: 4,
-                                        ),
-                                      ),
-                                    ],
-                                    const SizedBox(height: 10),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Wrap(
-                                            spacing: 6,
-                                            runSpacing: 4,
-                                            children: [
-                                              StatusChip(
-                                                label: cue.label,
-                                                color: cue.color,
-                                                icon: cue.icon,
-                                              ),
-                                              StatusChip.fromPriority(
-                                                task.priority,
-                                              ),
-                                              if (task.dependencyIds.isNotEmpty)
-                                                StatusChip(
-                                                  label:
-                                                      '${task.dependencyIds.length} dep',
-                                                  color: AppColors.indigoAccent,
-                                                  icon: Icons.account_tree_outlined,
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                        if (assignees.isNotEmpty)
-                                          Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: assignees
-                                                .map(
-                                                  (u) => Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                      left: 3,
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(14),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    task.title,
+                                                    style: theme
+                                                        .textTheme.titleSmall
+                                                        ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      decoration: task.status ==
+                                                              TaskStatus.done
+                                                          ? TextDecoration
+                                                              .lineThrough
+                                                          : null,
+                                                      color: task.status ==
+                                                              TaskStatus.done
+                                                          ? theme.colorScheme
+                                                              .onSurfaceVariant
+                                                          : (isDark
+                                                              ? Colors.white
+                                                              : AppColors
+                                                                  .charcoalInk),
                                                     ),
-                                                    child: CircleAvatar(
-                                                      radius: 11,
-                                                      backgroundColor:
-                                                          u.avatarColor,
-                                                      foregroundColor:
-                                                          Colors.white,
-                                                      child: Text(
-                                                        u.initials,
-                                                        style: const TextStyle(
-                                                          fontSize: 8.5,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                        ),
-                                                      ),
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                                if (task.restricted) ...[
+                                                  const SizedBox(width: 6),
+                                                  const Tooltip(
+                                                    message: 'Restricted task',
+                                                    child: Icon(
+                                                      Icons
+                                                          .lock_outline_rounded,
+                                                      size: 15,
+                                                      color: AppColors
+                                                          .warningAmber,
                                                     ),
                                                   ),
-                                                )
-                                                .toList(),
-                                          ),
-                                      ],
+                                                ],
+                                              ],
+                                            ),
+                                            if (project != null ||
+                                                list != null) ...[
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                [
+                                                  ?project?.name,
+                                                  ?list?.name,
+                                                ].join(' · '),
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: theme.colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ],
+                                            if (task.progress > 0 &&
+                                                task.progress < 100) ...[
+                                              const SizedBox(height: 8),
+                                              ClipRRect(
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                                child: LinearProgressIndicator(
+                                                  value: task.progress / 100,
+                                                  minHeight: 4,
+                                                ),
+                                              ),
+                                            ],
+                                            const SizedBox(height: 10),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Wrap(
+                                                    spacing: 6,
+                                                    runSpacing: 4,
+                                                    children: [
+                                                      StatusChip(
+                                                        label: cue.label,
+                                                        color: cue.color,
+                                                        icon: cue.icon,
+                                                      ),
+                                                      StatusChip.fromPriority(
+                                                        task.priority,
+                                                      ),
+                                                      if (task.dependencyIds
+                                                          .isNotEmpty)
+                                                        StatusChip(
+                                                          label:
+                                                              '${task.dependencyIds.length} dep',
+                                                          color: AppColors
+                                                              .violetAccent,
+                                                          icon: Icons
+                                                              .account_tree_outlined,
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                if (assignees.isNotEmpty) ...[
+                                                  const SizedBox(width: 8),
+                                                  UserAvatarStack(
+                                                    users: assignees,
+                                                    maxVisible: 3,
+                                                    radius: 10.5,
+                                                    backgroundColor: cardColor,
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -857,14 +868,14 @@ class TaskWorkflowPathCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: isActive
-                ? (isDark ? AppColors.darkPeachCard : AppColors.peachCard)
+                ? (isDark ? AppColors.cyanSoft : AppColors.peachCard)
                 : (isDark
                     ? AppColors.darkSurfaceSubtle
                     : AppColors.lightSurfaceSubtle),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isActive
-                  ? AppColors.amberAccent
+                  ? AppColors.cyanPrimary
                   : theme.colorScheme.outlineVariant,
               width: isActive ? 1.5 : 1,
             ),
@@ -875,7 +886,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: accent.withAlpha(26),
+                  color: accent.withAlpha(28),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, size: 16, color: accent),
@@ -897,7 +908,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
                       title,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : AppColors.tealDeep,
+                        color: isDark ? Colors.white : AppColors.charcoalInk,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -926,7 +937,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
               Icon(
                 Icons.route_outlined,
                 size: 18,
-                color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+                color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -950,7 +961,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
               icon: Icons.workspaces_outline,
               kind: 'PROJECT',
               title: '${project!.name} (${project!.progress}%)',
-              accent: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+              accent: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
               onTap: () => Navigator.of(context).pushNamed(
                 RouteNames.projectDetail,
                 arguments: project!.id,
@@ -965,7 +976,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
                   : Icons.list_alt_rounded,
               kind: '${workList!.type.label.toUpperCase()} LIST',
               title: workList!.name,
-              accent: AppColors.secondaryTeal,
+              accent: AppColors.violetAccent,
               onTap: () => Navigator.of(context).pushNamed(
                 RouteNames.listDetail,
                 arguments: workList!.id,
@@ -987,7 +998,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
               kind: 'UNBLOCKS',
               title:
                   '$downstreamCount downstream ${downstreamCount == 1 ? 'task' : 'tasks'} waiting on this milestone',
-              accent: AppColors.amberDeep,
+              accent: AppColors.warningAmber,
             ),
           ],
         ],
@@ -1006,7 +1017,7 @@ class _WorkflowConnectorArrow extends StatelessWidget {
       width: 48,
       child: CustomPaint(
         painter: _VerticalPathConnectorPainter(
-          color: AppColors.amberAccent,
+          color: AppColors.cyanPrimary,
         ),
       ),
     );
@@ -1147,9 +1158,9 @@ class DependencyPathCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkPeachCard : AppColors.peachCard,
+              color: isDark ? AppColors.cyanSoft : AppColors.peachCard,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.amberAccent, width: 1.4),
+              border: Border.all(color: AppColors.cyanPrimary, width: 1.4),
             ),
             child: Row(
               children: [
@@ -1160,7 +1171,7 @@ class DependencyPathCard extends StatelessWidget {
                     'Current: ${task.title}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : AppColors.tealDeep,
+                      color: isDark ? Colors.white : AppColors.charcoalInk,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1228,15 +1239,13 @@ class ProjectResearchMap extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkPeachCard
-                      : AppColors.peachCard,
+                  color: isDark ? AppColors.cyanSoft : AppColors.peachCard,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: const Icon(
                   Icons.hub_outlined,
                   size: 19,
-                  color: AppColors.amberDeep,
+                  color: AppColors.cyanPrimary,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1263,7 +1272,7 @@ class ProjectResearchMap extends StatelessWidget {
                 label: '${project.progress}%',
                 color: project.progress >= 100
                     ? AppColors.successGreen
-                    : AppColors.tealDeep,
+                    : AppColors.cyanPrimary,
               ),
             ],
           ),
@@ -1279,6 +1288,9 @@ class ProjectResearchMap extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: AppColors.azureHeroGradient(isDark: isDark),
                   borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppColors.cyanPrimary.withAlpha(80),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -1289,7 +1301,7 @@ class ProjectResearchMap extends StatelessWidget {
                         painter: _MiniProgressRingPainter(
                           fraction: project.progress / 100.0,
                           trackColor: AppColors.tealTrack,
-                          progressColor: AppColors.amberAccent,
+                          progressColor: AppColors.cyanPrimary,
                         ),
                         child: Center(
                           child: Text(
@@ -1342,10 +1354,8 @@ class ProjectResearchMap extends StatelessWidget {
             height: 28,
             child: CustomPaint(
               painter: _BranchSplitPainter(
-                lineColor: isDark
-                    ? AppColors.amberAccent.withAlpha(140)
-                    : AppColors.tealDeep.withAlpha(110),
-                dotColor: AppColors.amberAccent,
+                lineColor: AppColors.cyanPrimary.withAlpha(isDark ? 140 : 120),
+                dotColor: AppColors.cyanPrimary,
               ),
             ),
           ),
@@ -1416,7 +1426,7 @@ class ProjectResearchMap extends StatelessWidget {
                                 ? Icons.lock_outline
                                 : Icons.workspaces_outlined,
                             size: 14,
-                            color: AppColors.amberDeep,
+                            color: AppColors.cyanPrimary,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -1462,7 +1472,7 @@ class ProjectResearchMap extends StatelessWidget {
               'Connected Milestone Flow',
               style: theme.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : AppColors.tealDeep,
+                color: isDark ? Colors.white : AppColors.charcoalInk,
               ),
             ),
             const SizedBox(height: 8),
@@ -1601,7 +1611,7 @@ class _MapBranchBox extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+                color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -1609,7 +1619,7 @@ class _MapBranchBox extends StatelessWidget {
                   title,
                   style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : AppColors.tealDeep,
+                    color: isDark ? Colors.white : AppColors.charcoalInk,
                   ),
                 ),
               ),
@@ -1678,65 +1688,6 @@ class _MiniProgressRingPainter extends CustomPainter {
       oldDelegate.fraction != fraction ||
       oldDelegate.trackColor != trackColor ||
       oldDelegate.progressColor != progressColor;
-}
-
-class _MomentumWavePainter extends CustomPainter {
-  const _MomentumWavePainter({
-    required this.progress,
-    required this.waveColor,
-    required this.strokeColor,
-  });
-
-  final double progress;
-  final Color waveColor;
-  final Color strokeColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final baseY = h * (0.72 - 0.36 * progress.clamp(0.0, 1.0));
-
-    final curvePath = Path()
-      ..moveTo(0, h * 0.78)
-      ..cubicTo(
-        w * 0.28,
-        h * 0.82,
-        w * 0.45,
-        baseY + 8,
-        w * 0.72,
-        baseY,
-      )
-      ..cubicTo(
-        w * 0.86,
-        baseY - 6,
-        w * 0.94,
-        baseY - 10,
-        w,
-        baseY - 12,
-      );
-
-    final fillPath = Path.from(curvePath)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-
-    canvas.drawPath(fillPath, Paint()..color = waveColor);
-    canvas.drawPath(
-      curvePath,
-      Paint()
-        ..color = strokeColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MomentumWavePainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.waveColor != waveColor ||
-      oldDelegate.strokeColor != strokeColor;
 }
 
 class _StreamNodeRailPainter extends CustomPainter {
@@ -1915,9 +1866,9 @@ class TimelineGanttTrack extends StatelessWidget {
           trackColor: isDark
               ? AppColors.darkSurfaceSubtle
               : AppColors.lightSurfaceSubtle,
-          spanColor: AppColors.tealDeep.withAlpha(isDark ? 110 : 50),
-          progressColor: isDark ? AppColors.amberAccent : AppColors.tealDeep,
-          todayColor: AppColors.amberDeep,
+          spanColor: AppColors.cyanDeep.withAlpha(isDark ? 95 : 50),
+          progressColor: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
+          todayColor: AppColors.cyanGlow,
         ),
       ),
     );

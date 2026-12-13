@@ -1,80 +1,85 @@
 import 'package:material_ui/material_ui.dart';
 
 class AppColors {
-  // Primary Deep Petrol-Teal & Warm Apricot-Orange palette
-  static const Color tealDeep = Color(0xFF1A434E);
-  static const Color tealDarker = Color(0xFF13333C);
-  static const Color tealRingTint = Color(0xFF235260);
-  static const Color tealTrack = Color(0xFF3A626E);
+  // Primary Dark Near-Black/Navy + Bright Cyan/Turquoise Palette
+  static const Color darkCanvas = Color(0xFF0A0D14);
+  static const Color darkSurface = Color(0xFF141924);
+  static const Color darkSurfaceSubtle = Color(0xFF1B2231);
+  static const Color darkElevated = Color(0xFF21293B);
+  static const Color darkBorder = Color(0xFF263146);
+  static const Color darkMutedText = Color(0xFF8B97AD);
 
-  static const Color amberAccent = Color(0xFFF5A64B);
-  static const Color amberDeep = Color(0xFFE08C2E);
-  static const Color amberSoft = Color(0xFFFDEBD6);
-  static const Color amberHalo = Color(0xFFFCE6CA);
+  // Bright Cyan / Turquoise Accents
+  static const Color cyanPrimary = Color(0xFF14C8F5);
+  static const Color cyanDeep = Color(0xFF089ED4);
+  static const Color cyanGlow = Color(0xFF4BE0FF);
+  static const Color cyanSoft = Color(0xFF0F2D3D);
+  static const Color cyanHalo = Color(0xFF10384B);
 
-  static const Color peachCard = Color(0xFFFCEBDD);
-  static const Color peachRingTint = Color(0xFFF5DFCA);
+  // Restrained Category & Timeline Status Accents
+  static const Color successGreen = Color(0xFF22C55E);
+  static const Color violetAccent = Color(0xFFA855F7);
+  static const Color warningAmber = Color(0xFFF59E0B);
+  static const Color dangerRed = Color(0xFFEF4444);
 
-  // Unified aliases used across existing modules
-  static const Color seedPrimary = tealDeep;
-  static const Color azureGradientStart = Color(0xFF22515E);
-  static const Color azurePrimary = tealDeep;
-  static const Color azureDeep = tealDarker;
-  static const Color azureSoftFill = peachCard;
-  static const Color azureIconCircle = amberAccent;
-  static const Color azureIconCircleEnd = amberDeep;
-  static const Color azureBorder = Color(0xFFE5EAF0);
+  // Legacy & Semantic Aliases preserved for full compatibility across modules
+  static const Color tealDeep = Color(0xFF0E2938);
+  static const Color tealDarker = Color(0xFF071620);
+  static const Color tealRingTint = Color(0xFF1D4458);
+  static const Color tealTrack = Color(0xFF243347);
 
-  // Dark-mode hero stops
-  static const Color darkSheetStart = Color(0xFF1A3A44);
-  static const Color darkSheetEnd = Color(0xFF112830);
+  static const Color amberAccent = cyanPrimary;
+  static const Color amberDeep = cyanDeep;
+  static const Color amberSoft = cyanSoft;
+  static const Color amberHalo = cyanHalo;
 
-  // Semantic accents
-  static const Color secondaryTeal = Color(0xFF1F6E7A);
-  static const Color indigoAccent = Color(0xFF4F5D95);
-  static const Color warningAmber = Color(0xFFF5A64B);
-  static const Color dangerRed = Color(0xFFDC3B3B);
-  static const Color successGreen = Color(0xFF1D9A5F);
-  static const Color restrictedAmber = Color(0xFFE08C2E);
+  static const Color peachCard = Color(0xFFEAF7FC);
+  static const Color peachRingTint = Color(0xFFCDEBF7);
+  static const Color darkPeachCard = Color(0xFF192130);
 
-  // Light surfaces & ink
-  static const Color charcoalInk = Color(0xFF18363F);
-  static const Color slateLabel = Color(0xFF7B8994);
-  static const Color lightCanvas = Color(0xFFF7F8FA);
+  static const Color seedPrimary = cyanPrimary;
+  static const Color azureGradientStart = Color(0xFF192436);
+  static const Color azurePrimary = cyanPrimary;
+  static const Color azureDeep = cyanDeep;
+  static const Color azureSoftFill = cyanSoft;
+  static const Color azureIconCircle = cyanPrimary;
+  static const Color azureIconCircleEnd = cyanDeep;
+  static const Color azureBorder = darkBorder;
+
+  static const Color darkSheetStart = Color(0xFF161F2E);
+  static const Color darkSheetEnd = Color(0xFF0E131D);
+
+  static const Color secondaryTeal = Color(0xFF14B8A6);
+  static const Color indigoAccent = violetAccent;
+  static const Color restrictedAmber = warningAmber;
+
+  // Light surfaces & ink (when user explicitly switches to Light mode in Settings)
+  static const Color charcoalInk = Color(0xFF101828);
+  static const Color slateLabel = Color(0xFF7D8A9F);
+  static const Color lightCanvas = Color(0xFFF4F7FA);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceSubtle = Color(0xFFF1F4F7);
-  static const Color lightBorder = Color(0xFFE5EAF0);
-  static const Color lightMutedText = Color(0xFF818F9A);
+  static const Color lightSurfaceSubtle = Color(0xFFECF2F7);
+  static const Color lightBorder = Color(0xFFDCE5EF);
+  static const Color lightMutedText = Color(0xFF66748A);
 
-  // Dark surfaces & ink
-  static const Color darkCanvas = Color(0xFF0E181D);
-  static const Color darkSurface = Color(0xFF15252C);
-  static const Color darkSurfaceSubtle = Color(0xFF1D323B);
-  static const Color darkPeachCard = Color(0xFF282320);
-  static const Color darkBorder = Color(0xFF293F48);
-  static const Color darkMutedText = Color(0xFF9AB0BA);
-
-  static LinearGradient azureHeroGradient({bool isDark = false}) =>
+  static LinearGradient azureHeroGradient({bool isDark = true}) =>
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: isDark
-            ? const [darkSheetStart, darkSheetEnd]
-            : const [Color(0xFF1F4E5B), tealDeep, tealDarker],
+            ? const [Color(0xFF182233), Color(0xFF111724)]
+            : const [Color(0xFF132D42), Color(0xFF0B1C2B)],
       );
 
-  static LinearGradient azureSheetGradient({bool isDark = false}) =>
+  static LinearGradient azureSheetGradient({bool isDark = true}) =>
       azureHeroGradient(isDark: isDark);
 
-  static const LinearGradient amberButtonGradient = LinearGradient(
+  static const LinearGradient cyanButtonGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF9B35E), amberAccent],
+    colors: [Color(0xFF2CD7FF), Color(0xFF0BB6EA)],
   );
 
-  static const LinearGradient iconCircleGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFF9B35E), amberAccent],
-  );
+  static const LinearGradient amberButtonGradient = cyanButtonGradient;
+  static const LinearGradient iconCircleGradient = cyanButtonGradient;
 }

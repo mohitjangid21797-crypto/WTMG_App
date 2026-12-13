@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../constants/app_colors.dart';
 
 class AppSectionHeader extends StatelessWidget {
   const AppSectionHeader({
@@ -6,17 +7,58 @@ class AppSectionHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.seeAllLabel,
+    this.onSeeAllTap,
     this.bottomSpacing = 10,
   });
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
+  final String? seeAllLabel;
+  final VoidCallback? onSeeAllTap;
   final double bottomSpacing;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final effectiveTrailing = trailing ??
+        (onSeeAllTap != null
+            ? InkWell(
+                onTap: onSeeAllTap,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        seeAllLabel ?? 'see all',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: isDark
+                              ? AppColors.cyanPrimary
+                              : AppColors.cyanDeep,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
+                        color: isDark
+                            ? AppColors.cyanPrimary
+                            : AppColors.cyanDeep,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : null);
+
     return Padding(
       padding: EdgeInsets.only(bottom: bottomSpacing),
       child: Row(
@@ -29,7 +71,7 @@ class AppSectionHeader extends StatelessWidget {
                 Text(
                   title,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -45,9 +87,9 @@ class AppSectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) ...[
+          if (effectiveTrailing != null) ...[
             const SizedBox(width: 12),
-            trailing!,
+            effectiveTrailing,
           ],
         ],
       ),

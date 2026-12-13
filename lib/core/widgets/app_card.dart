@@ -10,7 +10,7 @@ class AppCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.backgroundColor,
     this.borderColor,
-    this.borderRadius = 22,
+    this.borderRadius = 20,
     this.showShadow = true,
   });
 
@@ -37,22 +37,25 @@ class AppCard extends StatelessWidget {
         borderRadius: radius,
         border: Border.all(
           color: borderColor ??
-              theme.colorScheme.outlineVariant.withAlpha(isDark ? 190 : 140),
+              theme.colorScheme.outlineVariant.withAlpha(isDark ? 210 : 150),
           width: 1,
         ),
-        boxShadow: showShadow && !isDark
-            ? [
-                BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(9),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-                BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(4),
-                  blurRadius: 4,
-                  offset: const Offset(0, 1),
-                ),
-              ]
+        boxShadow: showShadow
+            ? (isDark
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(70),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ]
+                : [
+                    BoxShadow(
+                      color: AppColors.charcoalInk.withAlpha(10),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ])
             : null,
       ),
       clipBehavior: Clip.antiAlias,
@@ -62,8 +65,8 @@ class AppCard extends StatelessWidget {
             ? InkWell(
                 onTap: onTap,
                 borderRadius: radius,
-                hoverColor: AppColors.amberAccent.withAlpha(14),
-                splashColor: AppColors.amberAccent.withAlpha(24),
+                hoverColor: AppColors.cyanPrimary.withAlpha(16),
+                splashColor: AppColors.cyanPrimary.withAlpha(26),
                 child: content,
               )
             : content,

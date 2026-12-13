@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/demo_constants.dart';
 import '../../../core/navigation/route_names.dart';
+import '../../../core/widgets/editorial_hero_widgets.dart';
 import '../../../core/widgets/research_flow_widgets.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../data/models/app_user.dart';
@@ -46,46 +47,8 @@ class TaskTile extends StatelessWidget {
           ].join(' · ');
 
     final cardBg = usePeachTone
-        ? (isDark ? AppColors.darkPeachCard : AppColors.peachCard)
+        ? (isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard)
         : theme.colorScheme.surface;
-
-    Widget buildAvatarStack() {
-      if (assignees.isEmpty) return const SizedBox.shrink();
-      final shown = assignees.take(3).toList();
-      final width = 28.0 + (shown.length - 1) * 18.0;
-      return SizedBox(
-        width: width,
-        height: 28,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            for (var i = 0; i < shown.length; i++)
-              Positioned(
-                left: i * 18.0,
-                child: Container(
-                  padding: const EdgeInsets.all(1.6),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: cardBg,
-                  ),
-                  child: CircleAvatar(
-                    radius: 12,
-                    backgroundColor: shown[i].avatarColor,
-                    foregroundColor: Colors.white,
-                    child: Text(
-                      shown[i].initials,
-                      style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
-    }
 
     final timeColor = isOverdue
         ? AppColors.dangerRed
@@ -94,18 +57,21 @@ class TaskTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isOverdue
-              ? AppColors.dangerRed.withAlpha(95)
-              : (usePeachTone && !isDark
-                  ? AppColors.peachRingTint
-                  : theme.colorScheme.outlineVariant
-                      .withAlpha(isDark ? 190 : 140)),
+              ? AppColors.dangerRed.withAlpha(115)
+              : theme.colorScheme.outlineVariant.withAlpha(isDark ? 200 : 145),
           width: 1,
         ),
         boxShadow: isDark
-            ? null
+            ? [
+                BoxShadow(
+                  color: Colors.black.withAlpha(60),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ]
             : [
                 BoxShadow(
                   color: AppColors.charcoalInk.withAlpha(8),
@@ -121,180 +87,171 @@ class TaskTile extends StatelessWidget {
           onTap: onTap ??
               () => Navigator.of(context)
                   .pushNamed(RouteNames.taskDetail, arguments: task.id),
-          child: Stack(
-            children: [
-              if (usePeachTone && !isDark)
-                Positioned(
-                  right: -18,
-                  bottom: -22,
-                  child: Container(
-                    width: 82,
-                    height: 82,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.peachRingTint.withAlpha(170),
-                        width: 10,
-                      ),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 4, color: cue.color),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(15),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: isOverdue
+                                    ? AppColors.dangerRed.withAlpha(28)
+                                    : (isDark
+                                        ? AppColors.cyanSoft
+                                        : AppColors.peachCard),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                category?.iconData ?? Icons.assignment_outlined,
+                                size: 19,
+                                color: isOverdue
+                                    ? AppColors.dangerRed
+                                    : (isDark
+                                        ? AppColors.cyanPrimary
+                                        : AppColors.cyanDeep),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          task.title,
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 15,
+                                            height: 1.28,
+                                            decoration: isDone
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                            color: isDone
+                                                ? theme.colorScheme
+                                                    .onSurfaceVariant
+                                                : (isDark
+                                                    ? Colors.white
+                                                    : AppColors.charcoalInk),
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (task.restricted) ...[
+                                        const SizedBox(width: 6),
+                                        const Tooltip(
+                                          message: 'Restricted task',
+                                          child: Icon(
+                                            Icons.lock_outline_rounded,
+                                            size: 16,
+                                            color: AppColors.warningAmber,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}'
+                                    '${list != null ? ' · ${list.name}' : ''}',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: timeColor,
+                                      fontWeight: isOverdue
+                                          ? FontWeight.w700
+                                          : FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (subtitleLine.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            subtitleLine,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        if (task.progress > 0 && task.progress < 100) ...[
+                          const SizedBox(height: 10),
+                          SegmentedProgressBar(
+                            progress: task.progress,
+                            segmentCount: 14,
+                            height: 6,
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            if (assignees.isNotEmpty) ...[
+                              UserAvatarStack(
+                                users: assignees,
+                                maxVisible: 3,
+                                radius: 11,
+                                backgroundColor: cardBg,
+                              ),
+                              const SizedBox(width: 10),
+                            ],
+                            Expanded(
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  StatusChip(
+                                    label: cue.label,
+                                    color: cue.color,
+                                    icon: cue.icon,
+                                  ),
+                                  StatusChip.fromPriority(task.priority),
+                                  if (task.dependencyIds.isNotEmpty)
+                                    StatusChip(
+                                      label: '${task.dependencyIds.length} dep',
+                                      color: AppColors.violetAccent,
+                                      icon: Icons.account_tree_outlined,
+                                    ),
+                                  if (task.subtasks.isNotEmpty)
+                                    StatusChip(
+                                      label:
+                                          '${task.subtasks.where((s) => s.completed).length}/${task.subtasks.length}',
+                                      color: AppColors.darkMutedText,
+                                      icon: Icons.checklist_rounded,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: usePeachTone
-                                ? (isDark
-                                    ? AppColors.amberAccent.withAlpha(32)
-                                    : Colors.white.withAlpha(200))
-                                : (isDark
-                                    ? AppColors.darkSurfaceSubtle
-                                    : AppColors.peachCard),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          child: Icon(
-                            category?.iconData ?? Icons.assignment_outlined,
-                            size: 20,
-                            color: isOverdue
-                                ? AppColors.dangerRed
-                                : (isDark
-                                    ? AppColors.amberAccent
-                                    : AppColors.tealDeep),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      task.title,
-                                      style:
-                                          theme.textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
-                                        height: 1.28,
-                                        decoration: isDone
-                                            ? TextDecoration.lineThrough
-                                            : null,
-                                        color: isDone
-                                            ? theme
-                                                .colorScheme.onSurfaceVariant
-                                            : (isDark
-                                                ? Colors.white
-                                                : AppColors.tealDeep),
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  if (task.restricted) ...[
-                                    const SizedBox(width: 6),
-                                    Tooltip(
-                                      message: 'Restricted task',
-                                      child: Icon(
-                                        Icons.lock_outline_rounded,
-                                        size: 16,
-                                        color: AppColors.amberDeep,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}'
-                                '${list != null ? ' · ${list.name}' : ''}',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: timeColor,
-                                  fontWeight: isOverdue
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (subtitleLine.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        subtitleLine,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                    if (task.progress > 0 && task.progress < 100) ...[
-                      const SizedBox(height: 10),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: task.progress / 100,
-                          minHeight: 4.5,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        if (assignees.isNotEmpty) ...[
-                          buildAvatarStack(),
-                          const SizedBox(width: 10),
-                        ],
-                        Expanded(
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              StatusChip(
-                                label: cue.label,
-                                color: cue.color,
-                                icon: cue.icon,
-                              ),
-                              StatusChip.fromPriority(task.priority),
-                              if (task.dependencyIds.isNotEmpty)
-                                StatusChip(
-                                  label: '${task.dependencyIds.length} dep',
-                                  color: AppColors.indigoAccent,
-                                  icon: Icons.account_tree_outlined,
-                                ),
-                              if (task.subtasks.isNotEmpty)
-                                StatusChip(
-                                  label:
-                                      '${task.subtasks.where((s) => s.completed).length}/${task.subtasks.length}',
-                                  color: AppColors.slateLabel,
-                                  icon: Icons.checklist_rounded,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

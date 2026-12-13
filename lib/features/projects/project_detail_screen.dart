@@ -6,6 +6,7 @@ import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
+import '../../core/widgets/editorial_hero_widgets.dart';
 import '../../core/widgets/research_flow_widgets.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/demo/demo_data.dart';
@@ -374,12 +375,10 @@ class ProjectDetailScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: project.progress / 100,
-                        minHeight: 7,
-                      ),
+                    SegmentedProgressBar(
+                      progress: project.progress,
+                      segmentCount: 20,
+                      height: 10,
                     ),
                     const SizedBox(height: 14),
                     Wrap(

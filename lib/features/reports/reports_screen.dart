@@ -504,17 +504,15 @@ class ReportsScreen extends StatelessWidget {
               const SizedBox(height: 14),
               AppCard(
                 backgroundColor:
-                    isDark ? AppColors.darkPeachCard : AppColors.peachCard,
-                borderColor: isDark
-                    ? AppColors.darkBorder
-                    : AppColors.peachRingTint,
+                    isDark ? AppColors.cyanSoft : AppColors.peachCard,
+                borderColor: AppColors.cyanPrimary.withAlpha(isDark ? 90 : 75),
                 showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.analytics_outlined,
-                      color: AppColors.amberDeep,
+                      color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -537,8 +535,8 @@ class ReportsScreen extends StatelessWidget {
                       value: '${metrics.totalTasks}',
                       icon: Icons.task_alt_rounded,
                       color: isDark
-                          ? AppColors.amberAccent
-                          : AppColors.tealDeep,
+                          ? AppColors.cyanPrimary
+                          : AppColors.cyanDeep,
                     ),
                     _ReportMetric(
                       label: 'Completion Rate',
@@ -558,7 +556,7 @@ class ReportsScreen extends StatelessWidget {
                       label: 'Avg Progress',
                       value: '${metrics.avgTaskProgress}%',
                       icon: Icons.trending_up_rounded,
-                      color: AppColors.amberDeep,
+                      color: AppColors.violetAccent,
                     ),
                   ];
 
@@ -636,9 +634,16 @@ class ReportsScreen extends StatelessWidget {
                   children: TaskStatus.values.map((status) {
                     final count =
                         visibleTasks.where((t) => t.status == status).length;
-                    final fraction = metrics.totalTasks == 0
-                        ? 0.0
-                        : count / metrics.totalTasks;
+                    final pct = metrics.totalTasks == 0
+                        ? 0
+                        : ((count / metrics.totalTasks) * 100).round();
+                    final barColor = switch (status) {
+                      TaskStatus.done => AppColors.successGreen,
+                      TaskStatus.blocked => AppColors.dangerRed,
+                      TaskStatus.inReview => AppColors.violetAccent,
+                      TaskStatus.inProgress => AppColors.cyanPrimary,
+                      TaskStatus.todo => AppColors.warningAmber,
+                    };
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Column(
@@ -650,7 +655,7 @@ class ReportsScreen extends StatelessWidget {
                               Text(
                                 status.label,
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Text(
@@ -662,12 +667,11 @@ class ReportsScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: fraction,
-                              minHeight: 7,
-                            ),
+                          SegmentedProgressBar(
+                            progress: pct,
+                            segmentCount: 20,
+                            height: 8,
+                            activeColor: barColor,
                           ),
                         ],
                       ),

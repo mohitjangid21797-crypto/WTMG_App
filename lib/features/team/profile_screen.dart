@@ -5,7 +5,6 @@ import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/status_chip.dart';
 import '../../state/app_state.dart';
 import '../lists/widgets/list_card.dart';
 import '../tasks/widgets/task_tile.dart';
@@ -180,8 +179,11 @@ class ProfileScreen extends StatelessWidget {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.amberAccent,
+                            color: AppColors.cyanSoft,
                             borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: AppColors.cyanPrimary.withAlpha(120),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -189,7 +191,7 @@ class ProfileScreen extends StatelessWidget {
                               const Icon(
                                 Icons.school_outlined,
                                 size: 14,
-                                color: Colors.white,
+                                color: AppColors.cyanGlow,
                               ),
                               const SizedBox(width: 5),
                               Text(

@@ -16,19 +16,19 @@ class StatusChip extends StatelessWidget {
       case TaskStatus.todo:
         return StatusChip(
           label: status.label,
-          color: AppColors.slateLabel,
+          color: AppColors.darkMutedText,
           icon: Icons.radio_button_unchecked,
         );
       case TaskStatus.inProgress:
         return StatusChip(
           label: status.label,
-          color: AppColors.tealDeep,
+          color: AppColors.cyanPrimary,
           icon: Icons.timelapse_rounded,
         );
       case TaskStatus.inReview:
         return StatusChip(
           label: status.label,
-          color: AppColors.amberDeep,
+          color: AppColors.warningAmber,
           icon: Icons.rate_review_outlined,
         );
       case TaskStatus.done:
@@ -51,17 +51,17 @@ class StatusChip extends StatelessWidget {
       case TaskPriority.low:
         return StatusChip(
           label: priority.label,
-          color: AppColors.slateLabel,
+          color: AppColors.darkMutedText,
         );
       case TaskPriority.medium:
         return StatusChip(
           label: priority.label,
-          color: AppColors.secondaryTeal,
+          color: AppColors.violetAccent,
         );
       case TaskPriority.high:
         return StatusChip(
           label: priority.label,
-          color: AppColors.amberDeep,
+          color: AppColors.warningAmber,
         );
       case TaskPriority.urgent:
         return StatusChip(
@@ -79,15 +79,20 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final effectiveColor =
-        isDark && color == AppColors.tealDeep ? AppColors.amberAccent : color;
+    final effectiveColor = isDark &&
+            (color == AppColors.tealDeep || color == AppColors.cyanDeep)
+        ? AppColors.cyanPrimary
+        : color;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
       decoration: BoxDecoration(
-        color: effectiveColor.withAlpha(22),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: effectiveColor.withAlpha(50), width: 0.9),
+        color: effectiveColor.withAlpha(isDark ? 34 : 22),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: effectiveColor.withAlpha(isDark ? 88 : 54),
+          width: 0.9,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

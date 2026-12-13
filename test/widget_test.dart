@@ -20,8 +20,31 @@ void main() {
     await tester.tap(find.text('Create Workspace'));
     await tester.pumpAndSettle();
 
-    expect(find.text("Let's become"), findsOneWidget);
+    expect(find.text('Good day'), findsOneWidget);
+    expect(find.text('Progress'), findsOneWidget);
     expect(find.text("Today's Tasks"), findsOneWidget);
     expect(find.text('Dr. Elena Alvarez'), findsAtLeastNWidgets(1));
+  });
+
+  testWidgets('Home opens Calendar chronological timeline and month toggle',
+      (tester) async {
+    await tester.pumpWidget(const WtmgApp());
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full Name'),
+      'Dr. Marcus Chen',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Institutional Email'),
+      'mchen@university.edu',
+    );
+    await tester.tap(find.text('Create Workspace'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Calendar').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Daily Timeline'), findsOneWidget);
+    expect(find.text('Month Grid'), findsOneWidget);
   });
 }

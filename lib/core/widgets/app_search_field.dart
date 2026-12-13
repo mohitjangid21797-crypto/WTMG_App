@@ -21,9 +21,15 @@ class AppSearchField extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: isDark
-            ? null
+            ? [
+                BoxShadow(
+                  color: Colors.black.withAlpha(55),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
             : [
                 BoxShadow(
                   color: AppColors.charcoalInk.withAlpha(8),
@@ -40,7 +46,7 @@ class AppSearchField extends StatelessWidget {
           hintText: hintText,
           prefixIcon: Icon(
             Icons.search_rounded,
-            color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+            color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
           ),
           suffixIcon: controller.text.isNotEmpty
               ? IconButton(
@@ -56,17 +62,19 @@ class AppSearchField extends StatelessWidget {
           filled: true,
           fillColor: isDark ? AppColors.darkSurface : Colors.white,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(18),
             borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(18),
             borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(24),
-            borderSide:
-                const BorderSide(color: AppColors.amberAccent, width: 1.6),
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide(
+              color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
+              width: 1.6,
+            ),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,

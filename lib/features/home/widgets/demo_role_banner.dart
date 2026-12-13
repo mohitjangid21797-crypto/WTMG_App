@@ -22,6 +22,7 @@ class DemoRoleBanner extends StatelessWidget {
           animation: appState,
           builder: (context, _) {
             final theme = Theme.of(context);
+            final isDark = theme.brightness == Brightness.dark;
             final currentUser = appState.userState.currentUser;
             return Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -67,13 +68,14 @@ class DemoRoleBanner extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: AppCard(
                           padding: EdgeInsets.zero,
-                          borderRadius: 12,
+                          borderRadius: 14,
                           borderColor: selected
-                              ? theme.colorScheme.primary
+                              ? AppColors.cyanPrimary
                               : theme.colorScheme.outlineVariant,
                           backgroundColor: selected
-                              ? theme.colorScheme.primaryContainer
-                                  .withAlpha(65)
+                              ? (isDark
+                                  ? AppColors.cyanSoft
+                                  : AppColors.peachCard)
                               : null,
                           child: ListTile(
                             dense: true,
@@ -91,13 +93,13 @@ class DemoRoleBanner extends StatelessWidget {
                             ),
                             title: Text(
                               u.displayName,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Text(u.academicRank.label),
                             trailing: selected
-                                ? Icon(
+                                ? const Icon(
                                     Icons.check_circle,
-                                    color: theme.colorScheme.primary,
+                                    color: AppColors.cyanPrimary,
                                   )
                                 : null,
                             onTap: () =>
@@ -180,10 +182,9 @@ class DemoRoleBanner extends StatelessWidget {
 
     final isDark = theme.brightness == Brightness.dark;
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      backgroundColor: isDark ? AppColors.darkSurfaceSubtle : Colors.white,
-      borderColor:
-          isDark ? AppColors.darkBorder : AppColors.lightBorder,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+      borderColor: isDark ? AppColors.darkBorder : AppColors.lightBorder,
       showShadow: true,
       onTap: () => _openRoleSwitcherSheet(context),
       child: Row(
@@ -193,24 +194,24 @@ class DemoRoleBanner extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.amberAccent,
-                width: 1.8,
+                color: AppColors.cyanPrimary,
+                width: 1.6,
               ),
             ),
             child: CircleAvatar(
-              radius: 19,
+              radius: 17,
               backgroundColor: currentUser.avatarColor,
               foregroundColor: Colors.white,
               child: Text(
                 currentUser.initials,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,6 +234,7 @@ class DemoRoleBanner extends StatelessWidget {
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,
+                    fontSize: 11.5,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -242,25 +244,29 @@ class DemoRoleBanner extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkPeachCard : AppColors.peachCard,
-              borderRadius: BorderRadius.circular(20),
+              color: isDark ? AppColors.cyanSoft : AppColors.peachCard,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.cyanPrimary.withAlpha(isDark ? 90 : 75),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.swap_horiz_rounded,
-                  size: 16,
-                  color: AppColors.amberDeep,
+                  size: 15,
+                  color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 4),
                 Text(
                   'Switch',
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+                    color: isDark ? AppColors.cyanGlow : AppColors.cyanDeep,
                     fontWeight: FontWeight.w800,
+                    fontSize: 11.5,
                   ),
                 ),
               ],

@@ -31,13 +31,16 @@ class AppEmptyState extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard,
+                  color: isDark ? AppColors.cyanSoft : AppColors.peachCard,
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.cyanPrimary.withAlpha(isDark ? 90 : 70),
+                  ),
                 ),
                 child: Icon(
                   icon,
                   size: 26,
-                  color: AppColors.amberAccent,
+                  color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
                 ),
               ),
               const SizedBox(height: 16),

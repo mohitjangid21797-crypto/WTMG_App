@@ -5,6 +5,7 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/editorial_hero_widgets.dart';
 import '../../core/widgets/research_flow_widgets.dart';
+import '../../data/models/app_user.dart';
 import '../../data/models/project.dart';
 import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
@@ -409,6 +410,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                                               listCount: pLists.length,
                                               taskCount: pTasks.length,
                                               urgentCount: urgent,
+                                              members: project.members
+                                                  .map((m) => appState.userState
+                                                      .usersById[m.userId])
+                                                  .whereType<AppUser>()
+                                                  .toList(),
                                             ),
                                     );
                                   },
