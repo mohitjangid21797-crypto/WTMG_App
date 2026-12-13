@@ -16,13 +16,13 @@ class StatusChip extends StatelessWidget {
       case TaskStatus.todo:
         return StatusChip(
           label: status.label,
-          color: const Color(0xFF475569),
+          color: AppColors.slateLabel,
           icon: Icons.radio_button_unchecked,
         );
       case TaskStatus.inProgress:
         return StatusChip(
           label: status.label,
-          color: AppColors.seedPrimary,
+          color: AppColors.azurePrimary,
           icon: Icons.timelapse_rounded,
         );
       case TaskStatus.inReview:
@@ -51,7 +51,7 @@ class StatusChip extends StatelessWidget {
       case TaskPriority.low:
         return StatusChip(
           label: priority.label,
-          color: const Color(0xFF64748B),
+          color: AppColors.slateLabel,
         );
       case TaskPriority.medium:
         return StatusChip(
@@ -81,15 +81,14 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withAlpha(20),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: color.withAlpha(65)),
+        color: color.withAlpha(22),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
+            Icon(icon, size: 12, color: color),
             const SizedBox(width: 4),
           ],
           Text(
@@ -97,7 +96,6 @@ class StatusChip extends StatelessWidget {
             style: theme.textTheme.labelSmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
-              letterSpacing: 0.1,
             ),
           ),
         ],

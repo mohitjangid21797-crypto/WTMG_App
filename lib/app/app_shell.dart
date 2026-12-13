@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import '../core/layout/content_width.dart';
+import '../core/constants/app_colors.dart';
 import '../core/layout/responsive_scaffold.dart';
 import '../core/navigation/route_names.dart';
 import '../core/widgets/app_card.dart';
+import '../core/widgets/azure_curved_layout.dart';
 import '../features/admin/admin_screen.dart';
 import '../features/calendar/calendar_screen.dart';
 import '../features/home/home_screen.dart';
@@ -72,26 +73,25 @@ class _AppShellState extends State<AppShell> {
                 child: Column(
                   children: [
                     Container(
-                      width: 40,
-                      height: 40,
+                      width: 42,
+                      height: 42,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primary,
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppColors.azurePrimary,
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Text(
-                        'W',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.onPrimary,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      child: const Icon(
+                        Icons.water_drop_outlined,
+                        color: Colors.white,
+                        size: 20,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'WTMG',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
                       ),
                     ),
                   ],
@@ -225,6 +225,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final currentUser = appState.userState.currentUser;
     final unread = appState.notificationState.unreadCount;
 
     final planningEntries = [
@@ -295,33 +296,50 @@ class _WorkspaceMoreScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            padding: const EdgeInsets.only(bottom: 10),
             child: Text(
               title,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
           AppCard(
             padding: EdgeInsets.zero,
+            showShadow: true,
             child: Column(
               children: [
                 for (var i = 0; i < items.length; i++) ...[
                   if (i > 0)
                     Divider(
                       height: 1,
-                      indent: 56,
+                      indent: 68,
                       color: theme.colorScheme.outlineVariant,
                     ),
                   ListTile(
-                    leading: Icon(
-                      items[i].$3,
-                      color: theme.colorScheme.primary,
+                    leading: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: AppColors.azureIconCircle,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        items[i].$3,
+                        size: 20,
+                        color: Colors.white,
+                      ),
                     ),
-                    title: Text(items[i].$1),
+                    title: Text(
+                      items[i].$1,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     subtitle: Text(items[i].$2),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                     onTap: () => Navigator.of(context).pushNamed(items[i].$4),
                   ),
                 ],
@@ -333,16 +351,52 @@ class _WorkspaceMoreScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Workspace')),
-      body: SingleChildScrollView(
-        child: ContentWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              buildSection('Planning & Insights', planningEntries),
-              const SizedBox(height: 20),
-              buildSection('Group & Preferences', groupEntries),
-            ],
+      backgroundColor: theme.colorScheme.surface,
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AzureCurvedTopHeader(
+                    title: 'Workspace',
+                    subtitle: currentUser.displayName,
+                    dateLabel: currentUser.academicRank.shortLabel,
+                    avatarInitials: currentUser.initials,
+                    avatarColor: currentUser.avatarColor,
+                    onAvatarTap: () => Navigator.of(context).pushNamed(
+                      RouteNames.profile,
+                      arguments: currentUser.id,
+                    ),
+                    leadingAction: IconButton(
+                      tooltip: 'Search workspace',
+                      icon: const Icon(Icons.search_rounded),
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(RouteNames.search),
+                    ),
+                    secondaryAction: IconButton(
+                      tooltip: 'Settings',
+                      icon: const Icon(Icons.settings_outlined),
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(RouteNames.settings),
+                    ),
+                  ),
+                  AzureCurvedSheet(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        buildSection('Planning & Insights', planningEntries),
+                        const SizedBox(height: 22),
+                        buildSection('Group & Preferences', groupEntries),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

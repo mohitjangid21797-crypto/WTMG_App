@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../constants/app_colors.dart';
 
 class AppCard extends StatelessWidget {
   const AppCard({
@@ -9,6 +10,8 @@ class AppCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.backgroundColor,
     this.borderColor,
+    this.borderRadius = 18,
+    this.showShadow = false,
   });
 
   final Widget child;
@@ -17,27 +20,48 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final Color? backgroundColor;
   final Color? borderColor;
+  final double borderRadius;
+  final bool showShadow;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(borderRadius);
     final content = Padding(padding: padding, child: child);
-    return Card(
+
+    return Container(
       margin: margin,
-      elevation: 0,
-      color: backgroundColor ?? theme.colorScheme.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
+      decoration: BoxDecoration(
+        color: backgroundColor ?? theme.colorScheme.surface,
+        borderRadius: radius,
+        border: Border.all(
           color: borderColor ?? theme.colorScheme.outlineVariant,
           width: 1,
         ),
+        boxShadow: showShadow && !isDark
+            ? [
+                BoxShadow(
+                  color: AppColors.charcoalInk.withAlpha(14),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : null,
       ),
       clipBehavior: Clip.antiAlias,
-      child: onTap != null
-          ? InkWell(onTap: onTap, child: content)
-          : content,
+      child: Material(
+        color: Colors.transparent,
+        child: onTap != null
+            ? InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                hoverColor: AppColors.azurePrimary.withAlpha(10),
+                splashColor: AppColors.azurePrimary.withAlpha(20),
+                child: content,
+              )
+            : content,
+      ),
     );
   }
 }

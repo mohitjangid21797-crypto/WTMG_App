@@ -66,6 +66,7 @@ class DemoRoleBanner extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: AppCard(
                           padding: EdgeInsets.zero,
+                          borderRadius: 12,
                           borderColor: selected
                               ? theme.colorScheme.primary
                               : theme.colorScheme.outlineVariant,
@@ -81,10 +82,16 @@ class DemoRoleBanner extends StatelessWidget {
                               foregroundColor: Colors.white,
                               child: Text(
                                 u.initials,
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            title: Text(u.displayName),
+                            title: Text(
+                              u.displayName,
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
                             subtitle: Text(u.academicRank.label),
                             trailing: selected
                                 ? Icon(
@@ -160,22 +167,36 @@ class DemoRoleBanner extends StatelessWidget {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final currentUser = appState.userState.currentUser;
+    final groupName = appState.userState.groupDetails.groupName.trim();
     final adminText = currentUser.adminRoles.isEmpty
-        ? 'No admin role'
+        ? 'Member view'
         : currentUser.adminRoles.map((r) => r.label).join(', ');
 
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       onTap: () => _openRoleSwitcherSheet(context),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 21,
-            backgroundColor: currentUser.avatarColor,
-            foregroundColor: Colors.white,
-            child: Text(
-              currentUser.initials,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: theme.colorScheme.primary.withAlpha(90),
+                width: 1.5,
+              ),
+            ),
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: currentUser.avatarColor,
+              foregroundColor: Colors.white,
+              child: Text(
+                currentUser.initials,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -193,7 +214,11 @@ class DemoRoleBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${currentUser.academicRank.shortLabel} · $adminText',
+                  [
+                    currentUser.academicRank.shortLabel,
+                    adminText,
+                    if (groupName.isNotEmpty) groupName,
+                  ].join(' · '),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -203,11 +228,11 @@ class DemoRoleBanner extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           OutlinedButton.icon(
             onPressed: () => _openRoleSwitcherSheet(context),
-            icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-            label: const Text('Role'),
+            icon: const Icon(Icons.swap_horiz_rounded, size: 17),
+            label: const Text('Switch'),
           ),
         ],
       ),

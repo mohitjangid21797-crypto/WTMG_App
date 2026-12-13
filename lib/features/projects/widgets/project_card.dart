@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/demo_constants.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/app_card.dart';
@@ -15,89 +16,119 @@ class ProjectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = project.visibleToWholeGroup
+        ? AppColors.azurePrimary
+        : theme.colorScheme.tertiary;
+
     return AppCard(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.zero,
+      showShadow: true,
       onTap: () => Navigator.of(context)
           .pushNamed(RouteNames.projectDetail, arguments: project.id),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: (project.visibleToWholeGroup
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.tertiary)
-                      .withAlpha(24),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(
-                  project.visibleToWholeGroup
-                      ? Icons.public_outlined
-                      : Icons.lock_outline,
-                  size: 18,
-                  color: project.visibleToWholeGroup
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.tertiary,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      project.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? accent.withAlpha(42)
+                            : AppColors.azureIconCircle,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        project.visibleToWholeGroup
+                            ? Icons.public_outlined
+                            : Icons.lock_outline,
+                        size: 20,
+                        color: isDark ? accent : Colors.white,
                       ),
                     ),
-                    Text(
-                      project.visibilityLabel,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: project.visibleToWholeGroup
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.tertiary,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            project.name,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            project.visibilityLabel,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: accent,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-              Text(
-                '${project.progress}%',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w800,
+                if (project.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    project.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: project.progress / 100,
+                    minHeight: 5,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 84),
+                  child: Text(
+                    '${DemoConstants.formatDate(project.startDate)} – ${DemoConstants.formatDate(project.dueDate)} · ${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: const BoxDecoration(
+                color: AppColors.charcoalInk,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(18),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            project.description,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: project.progress / 100,
-              minHeight: 6,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '${DemoConstants.formatDate(project.startDate)} to ${DemoConstants.formatDate(project.dueDate)} · ${project.members.length} members',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              child: Text(
+                '${project.progress}%',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],

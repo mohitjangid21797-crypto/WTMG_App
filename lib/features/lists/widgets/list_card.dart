@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../data/models/work_list.dart';
@@ -16,80 +17,109 @@ class ListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final category = appState.listState.categoriesById[workList.categoryId];
     final owner = appState.userState.usersById[workList.ownerId];
     final taskCount =
         appState.visibleTasks.where((t) => t.listId == workList.id).length;
+    final tint = category?.displayColor ?? AppColors.azurePrimary;
 
     return AppCard(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.zero,
+      showShadow: true,
       onTap: () => Navigator.of(context)
           .pushNamed(RouteNames.listDetail, arguments: workList.id),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: (category?.displayColor ?? theme.colorScheme.primary)
-                  .withAlpha(24),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              workList.type == WorkListType.personal
-                  ? Icons.lock_person_outlined
-                  : Icons.groups_outlined,
-              size: 20,
-              color: category?.displayColor ?? theme.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? tint.withAlpha(42)
+                        : AppColors.azureIconCircle,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    workList.type == WorkListType.personal
+                        ? Icons.lock_person_outlined
+                        : Icons.groups_outlined,
+                    size: 22,
+                    color: isDark ? tint : Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                         workList.name,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
+                          fontSize: 15,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '$taskCount',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
+                      if (workList.description.trim().isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          workList.description,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 84),
+                        child: Text(
+                          [
+                            workList.visibilityLabel,
+                            if (category != null) category.name,
+                            if (owner != null) owner.displayName,
+                          ].join(' · '),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  workList.description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    ],
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${workList.visibilityLabel}${category != null ? ' · ${category.name}' : ''}${owner != null ? ' · ${owner.displayName}' : ''}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
+            ),
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: const BoxDecoration(
+                color: AppColors.charcoalInk,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  bottomRight: Radius.circular(18),
+                ),
+              ),
+              child: Text(
+                '$taskCount ${taskCount == 1 ? 'task' : 'tasks'}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ],

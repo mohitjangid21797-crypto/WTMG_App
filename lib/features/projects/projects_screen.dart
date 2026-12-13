@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import '../../core/layout/content_width.dart';
+import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/app_section_header.dart';
+import '../../core/widgets/azure_curved_layout.dart';
 import '../../data/models/project.dart';
 import '../../state/app_state.dart';
 import 'widgets/project_card.dart';
@@ -186,108 +186,97 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       return true;
     }).toList();
 
+    final chips = [
+      ('all', 'All visible (${visibleProjects.length})'),
+      ('mine', 'My memberships'),
+      ('group', 'Whole group'),
+      ('restricted', 'Member-only'),
+    ];
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Projects'),
-        actions: [
-          IconButton(
-            tooltip: 'Create project',
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () => _showCreateProjectDialog(context),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCreateProjectDialog(context),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New Project'),
-      ),
-      body: SingleChildScrollView(
-        child: ContentWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AppCard(
-                backgroundColor:
-                    theme.colorScheme.primaryContainer.withAlpha(42),
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 18,
-                      color: theme.colorScheme.primary,
+      backgroundColor: theme.colorScheme.surface,
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AzureCurvedTopHeader(
+                    title: 'Projects',
+                    subtitle: '${visibleProjects.length} accessible',
+                    avatarInitials: currentUser.initials,
+                    avatarColor: currentUser.avatarColor,
+                    onAvatarTap: () => Navigator.of(context).pushNamed(
+                      RouteNames.profile,
+                      arguments: currentUser.id,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Showing ${visibleProjects.length} projects accessible to ${currentUser.displayName}. Projects assign member, manager, or viewer roles independently of academic rank.',
-                        style: theme.textTheme.bodySmall,
+                    onAddTap: () => _showCreateProjectDialog(context),
+                    addTooltip: 'New Project',
+                    leadingAction: IconButton(
+                      tooltip: 'Search projects',
+                      icon: const Icon(Icons.search_rounded),
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(RouteNames.search),
+                    ),
+                    secondaryAction: IconButton(
+                      tooltip: 'Timeline',
+                      icon: const Icon(Icons.view_timeline_outlined),
+                      onPressed: () =>
+                          Navigator.of(context).pushNamed(RouteNames.timeline),
+                    ),
+                    bottomChild: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: chips.map((c) {
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(c.$2),
+                              selected: _scopeFilter == c.$1,
+                              showCheckmark: false,
+                              onSelected: (_) =>
+                                  setState(() => _scopeFilter = c.$1),
+                            ),
+                          );
+                        }).toList(),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    ChoiceChip(
-                      label: Text('All visible (${visibleProjects.length})'),
-                      selected: _scopeFilter == 'all',
-                      onSelected: (_) => setState(() => _scopeFilter = 'all'),
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: const Text('My memberships'),
-                      selected: _scopeFilter == 'mine',
-                      onSelected: (_) => setState(() => _scopeFilter = 'mine'),
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: const Text('Whole group'),
-                      selected: _scopeFilter == 'group',
-                      onSelected: (_) => setState(() => _scopeFilter = 'group'),
-                    ),
-                    const SizedBox(width: 8),
-                    ChoiceChip(
-                      label: const Text('Member-only'),
-                      selected: _scopeFilter == 'restricted',
-                      onSelected: (_) =>
-                          setState(() => _scopeFilter = 'restricted'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              AppSectionHeader(
-                title: 'Research Projects',
-                subtitle: '${filtered.length} matching projects',
-              ),
-              if (filtered.isEmpty)
-                AppCard(
-                  child: AppEmptyState(
-                    icon: Icons.workspaces_outline,
-                    title: 'No matching projects',
-                    message:
-                        'Create a research project or try changing the scope filter.',
-                    action: FilledButton.icon(
-                      onPressed: () => _showCreateProjectDialog(context),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('New Project'),
-                    ),
                   ),
-                )
-              else
-                ...filtered.map(
-                  (project) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ProjectCard(project: project),
+                  AzureCurvedSheet(
+                    child: filtered.isEmpty
+                        ? AppCard(
+                            showShadow: true,
+                            child: AppEmptyState(
+                              icon: Icons.workspaces_outline,
+                              title: 'No matching projects',
+                              message:
+                                  'Create a research project or try changing the scope filter.',
+                              action: FilledButton.icon(
+                                onPressed: () =>
+                                    _showCreateProjectDialog(context),
+                                icon: const Icon(Icons.add_rounded, size: 18),
+                                label: const Text('New Project'),
+                              ),
+                            ),
+                          )
+                        : Column(
+                            children: [
+                              for (var i = 0; i < filtered.length; i++)
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom: i == filtered.length - 1 ? 0 : 12,
+                                  ),
+                                  child: ProjectCard(project: filtered[i]),
+                                ),
+                            ],
+                          ),
                   ),
-                ),
-              const SizedBox(height: 72),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

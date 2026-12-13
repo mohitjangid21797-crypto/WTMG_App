@@ -6,17 +6,19 @@ class AppSectionHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.bottomSpacing = 10,
   });
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
+  final double bottomSpacing;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.only(bottom: bottomSpacing),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -28,7 +30,7 @@ class AppSectionHeader extends StatelessWidget {
                   title,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    letterSpacing: -0.1,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -44,7 +46,7 @@ class AppSectionHeader extends StatelessWidget {
             ),
           ),
           if (trailing != null) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             trailing!,
           ],
         ],

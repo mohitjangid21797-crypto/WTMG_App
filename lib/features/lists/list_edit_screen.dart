@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/layout/content_width.dart';
-import '../../core/widgets/app_card.dart';
 import '../../data/models/category.dart';
 import '../../data/models/work_list.dart';
 import '../../state/app_state.dart';
@@ -67,7 +67,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
           id: id,
           name: catName.isEmpty ? 'General Research' : catName,
           iconLabel: 'modeling',
-          displayColor: const Color(0xFF1A56DB),
+          displayColor: AppColors.azurePrimary,
           description: 'Workspace task category',
         ),
       );
@@ -118,25 +118,60 @@ class _ListEditScreenState extends State<ListEditScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
+    final theme = Theme.of(context);
     final currentUserId = appState.userState.currentUser.id;
     final categories = appState.listState.categories;
+    final isNew = widget.existingList == null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.existingList == null ? 'New List' : 'Edit List'),
-      ),
-      body: SingleChildScrollView(
-        child: ContentWidth(
-          maxWidth: 680,
-          child: Form(
-            key: _formKey,
-            child: AppCard(
-              padding: const EdgeInsets.all(20),
+      backgroundColor: theme.colorScheme.surface,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: ContentWidth(
+            maxWidth: 640,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            child: Form(
+              key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        icon: const Icon(Icons.chevron_left_rounded, size: 28),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.azureSoftFill,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.list_alt_rounded,
+                          color: AppColors.azurePrimary,
+                          size: 22,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    isNew ? 'Create New List' : 'Edit List',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
                   TextFormField(
                     controller: _nameController,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                     decoration: const InputDecoration(
                       labelText: 'List Name',
                     ),
@@ -144,7 +179,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
                         ? 'Please enter a list name'
                         : null,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
                   TextFormField(
                     controller: _descController,
                     maxLines: 2,
@@ -152,22 +187,47 @@ class _ListEditScreenState extends State<ListEditScreen> {
                       labelText: 'Description',
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  SegmentedButton<WorkListType>(
-                    segments: const [
-                      ButtonSegment(
-                        value: WorkListType.personal,
-                        label: Text('Personal (Private)'),
+                  const SizedBox(height: 22),
+                  Text(
+                    'List Visibility Type',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.slateLabel,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Center(child: Text('Personal (Private)')),
+                          selected: _type == WorkListType.personal,
+                          showCheckmark: false,
+                          onSelected: (_) =>
+                              setState(() => _type = WorkListType.personal),
+                        ),
                       ),
-                      ButtonSegment(
-                        value: WorkListType.work,
-                        label: Text('Work List'),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Center(child: Text('Work List')),
+                          selected: _type == WorkListType.work,
+                          showCheckmark: false,
+                          onSelected: (_) =>
+                              setState(() => _type = WorkListType.work),
+                        ),
                       ),
                     ],
-                    selected: {_type},
-                    onSelectionChanged: (s) => setState(() => _type = s.first),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 22),
+                  Text(
+                    'Select Category',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.slateLabel,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   if (categories.isEmpty)
                     TextFormField(
                       controller: _newCategoryController,
@@ -177,26 +237,26 @@ class _ListEditScreenState extends State<ListEditScreen> {
                       ),
                     )
                   else
-                    DropdownButtonFormField<String>(
-                      initialValue:
-                          categories.any((c) => c.id == _categoryId)
-                              ? _categoryId
-                              : null,
-                      decoration: const InputDecoration(labelText: 'Category'),
-                      items: categories
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c.id,
-                              child: Text(c.name),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: categories.map((c) {
+                          final selected = _categoryId == c.id;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(c.name),
+                              selected: selected,
+                              showCheckmark: false,
+                              onSelected: (_) =>
+                                  setState(() => _categoryId = c.id),
                             ),
-                          )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setState(() => _categoryId = v);
-                      },
+                          );
+                        }).toList(),
+                      ),
                     ),
                   if (_type == WorkListType.work) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 14),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: _seniorVisibility,
@@ -207,10 +267,13 @@ class _ListEditScreenState extends State<ListEditScreen> {
                       onChanged: (v) => setState(() => _seniorVisibility = v),
                     ),
                   ],
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   Text(
                     'Explicitly Shared Members',
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.slateLabel,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (appState.userState.users
@@ -218,11 +281,9 @@ class _ListEditScreenState extends State<ListEditScreen> {
                       .isEmpty)
                     Text(
                       'Add additional team members to share lists directly.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     )
                   else
                     Wrap(
@@ -235,6 +296,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
                         return FilterChip(
                           label: Text(u.displayName),
                           selected: selected,
+                          showCheckmark: false,
                           onSelected: (isSelected) {
                             setState(() {
                               if (isSelected) {
@@ -247,14 +309,17 @@ class _ListEditScreenState extends State<ListEditScreen> {
                         );
                       }).toList(),
                     ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _save,
-                    icon: const Icon(Icons.save_outlined),
-                    label: Text(
-                      widget.existingList == null
-                          ? 'Create List'
-                          : 'Save List Changes',
+                  const SizedBox(height: 28),
+                  Center(
+                    child: SizedBox(
+                      width: 240,
+                      height: 50,
+                      child: FilledButton(
+                        onPressed: _save,
+                        child: Text(
+                          isNew ? 'Create List' : 'Save List Changes',
+                        ),
+                      ),
                     ),
                   ),
                 ],

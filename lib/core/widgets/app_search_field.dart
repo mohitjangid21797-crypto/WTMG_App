@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../constants/app_colors.dart';
 
 class AppSearchField extends StatelessWidget {
   const AppSearchField({
@@ -16,13 +17,18 @@ class AppSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return TextField(
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
         hintText: hintText,
-        prefixIcon: const Icon(Icons.search_rounded),
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          color: AppColors.azurePrimary,
+        ),
         suffixIcon: controller.text.isNotEmpty
             ? IconButton(
                 tooltip: 'Clear search',
@@ -34,6 +40,26 @@ class AppSearchField extends StatelessWidget {
                 },
               )
             : null,
+        filled: true,
+        fillColor:
+            isDark ? AppColors.darkSurfaceSubtle : AppColors.azureSoftFill,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide:
+              const BorderSide(color: AppColors.azurePrimary, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
         isDense: true,
       ),
     );

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
-import '../../core/widgets/app_card.dart';
 import '../../data/models/category.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_priority.dart';
@@ -120,7 +120,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
           id: id,
           name: catName.isEmpty ? 'General Research' : catName,
           iconLabel: 'modeling',
-          displayColor: const Color(0xFF1A56DB),
+          displayColor: AppColors.azurePrimary,
           description: 'Workspace task category',
         ),
       );
@@ -196,43 +196,193 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
+    final theme = Theme.of(context);
     final lists = appState.visibleLists;
     final categories = appState.listState.categories;
     final projects = appState.visibleProjects;
+    final isNew = widget.existingTask == null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.existingTask == null ? 'New Task' : 'Edit Task'),
-      ),
-      body: SingleChildScrollView(
-        child: ContentWidth(
-          maxWidth: 720,
-          child: Form(
-            key: _formKey,
-            child: AppCard(
-              padding: const EdgeInsets.all(20),
+      backgroundColor: theme.colorScheme.surface,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: ContentWidth(
+            maxWidth: 640,
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+            child: Form(
+              key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        tooltip: 'Back',
+                        icon: const Icon(Icons.chevron_left_rounded, size: 28),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.azureSoftFill,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.assignment_outlined,
+                          color: AppColors.azurePrimary,
+                          size: 22,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    isNew ? 'Create New Task' : 'Edit Task',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
                   TextFormField(
                     controller: _titleController,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                     decoration: const InputDecoration(
-                      labelText: 'Task Title',
+                      labelText: 'Task Name',
                       hintText: 'e.g., Verify downstream rating curve',
                     ),
                     validator: (val) => (val == null || val.trim().isEmpty)
                         ? 'Please enter a task title'
                         : null,
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _descriptionController,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Description',
+                  const SizedBox(height: 22),
+                  Text(
+                    'Select Category',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.slateLabel,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
+                  if (categories.isEmpty)
+                    TextFormField(
+                      controller: _newCategoryController,
+                      decoration: const InputDecoration(
+                        labelText: 'New Category',
+                        hintText: 'e.g., Fieldwork',
+                      ),
+                    )
+                  else
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: categories.map((c) {
+                          final selected = _categoryId == c.id;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(c.name),
+                              selected: selected,
+                              showCheckmark: false,
+                              onSelected: (_) =>
+                                  setState(() => _categoryId = c.id),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  const SizedBox(height: 22),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: _pickDueDate,
+                          child: InputDecorator(
+                            decoration: const InputDecoration(
+                              labelText: 'Date',
+                            ),
+                            child: Text(
+                              DemoConstants.formatDate(_dueDate),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Material(
+                        color: AppColors.azurePrimary,
+                        borderRadius: BorderRadius.circular(14),
+                        elevation: 2,
+                        shadowColor: AppColors.azurePrimary.withAlpha(90),
+                        child: InkWell(
+                          onTap: _pickDueDate,
+                          borderRadius: BorderRadius.circular(14),
+                          child: const SizedBox(
+                            width: 46,
+                            height: 46,
+                            child: Icon(
+                              Icons.calendar_today_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _dueTimeController,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Due time',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: DropdownButtonFormField<TaskPriority>(
+                          initialValue: _priority,
+                          isExpanded: true,
+                          decoration:
+                              const InputDecoration(labelText: 'Priority'),
+                          items: TaskPriority.values
+                              .map(
+                                (p) => DropdownMenuItem(
+                                  value: p,
+                                  child: Text(p.label),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _priority = v);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  TextFormField(
+                    controller: _descriptionController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      hintText: 'Add research notes or deliverables...',
+                    ),
+                  ),
+                  const SizedBox(height: 18),
                   if (lists.isEmpty)
                     TextFormField(
                       controller: _newListController,
@@ -262,127 +412,56 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                         if (v != null) setState(() => _listId = v);
                       },
                     ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String?>(
-                    initialValue: projects.any((p) => p.id == _projectId)
-                        ? _projectId
-                        : null,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Project (Optional)',
-                    ),
-                    items: [
-                      const DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text('None'),
-                      ),
-                      ...projects.map(
-                        (p) => DropdownMenuItem<String?>(
-                          value: p.id,
-                          child: Text(p.name),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) => setState(() => _projectId = v),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<TaskStatus>(
-                    initialValue: _status,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Status'),
-                    items: TaskStatus.values
-                        .map(
-                          (s) => DropdownMenuItem(
-                            value: s,
-                            child: Text(s.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _status = v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   Row(
                     children: [
                       Expanded(
-                        child: DropdownButtonFormField<TaskPriority>(
-                          initialValue: _priority,
+                        child: DropdownButtonFormField<String?>(
+                          initialValue: projects.any((p) => p.id == _projectId)
+                              ? _projectId
+                              : null,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Project (Optional)',
+                          ),
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('None'),
+                            ),
+                            ...projects.map(
+                              (p) => DropdownMenuItem<String?>(
+                                value: p.id,
+                                child: Text(p.name),
+                              ),
+                            ),
+                          ],
+                          onChanged: (v) => setState(() => _projectId = v),
+                        ),
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: DropdownButtonFormField<TaskStatus>(
+                          initialValue: _status,
                           isExpanded: true,
                           decoration:
-                              const InputDecoration(labelText: 'Priority'),
-                          items: TaskPriority.values
+                              const InputDecoration(labelText: 'Status'),
+                          items: TaskStatus.values
                               .map(
-                                (p) => DropdownMenuItem(
-                                  value: p,
-                                  child: Text(p.label),
+                                (s) => DropdownMenuItem(
+                                  value: s,
+                                  child: Text(s.label),
                                 ),
                               )
                               .toList(),
                           onChanged: (v) {
-                            if (v != null) setState(() => _priority = v);
+                            if (v != null) setState(() => _status = v);
                           },
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: categories.isEmpty
-                            ? TextFormField(
-                                controller: _newCategoryController,
-                                decoration: const InputDecoration(
-                                  labelText: 'New Category',
-                                  hintText: 'e.g., Fieldwork',
-                                ),
-                              )
-                            : DropdownButtonFormField<String>(
-                                initialValue: categories.any((c) => c.id == _categoryId)
-                                    ? _categoryId
-                                    : null,
-                                isExpanded: true,
-                                decoration: const InputDecoration(
-                                  labelText: 'Category',
-                                ),
-                                items: categories
-                                    .map(
-                                      (c) => DropdownMenuItem(
-                                        value: c.id,
-                                        child: Text(c.name),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setState(() => _categoryId = v);
-                                  }
-                                },
-                              ),
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _pickDueDate,
-                          icon: const Icon(Icons.calendar_today_outlined),
-                          label: Text(
-                            'Due: ${DemoConstants.formatDate(_dueDate)}',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _dueTimeController,
-                          decoration: const InputDecoration(
-                            labelText: 'Due Time',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _restricted,
@@ -392,12 +471,15 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                     ),
                     onChanged: (val) => setState(() => _restricted = val),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   Text(
                     'Assignees',
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.slateLabel,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
@@ -406,6 +488,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       return FilterChip(
                         label: Text(u.displayName),
                         selected: selected,
+                        showCheckmark: false,
                         onSelected: (isSelected) {
                           setState(() {
                             if (isSelected) {
@@ -418,12 +501,15 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Text(
                     'Reviewers',
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: AppColors.slateLabel,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
@@ -432,6 +518,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       return FilterChip(
                         label: Text(u.displayName),
                         selected: selected,
+                        showCheckmark: false,
                         onSelected: (isSelected) {
                           setState(() {
                             if (isSelected) {
@@ -444,14 +531,15 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _save,
-                    icon: const Icon(Icons.save_outlined),
-                    label: Text(
-                      widget.existingTask == null
-                          ? 'Save Task'
-                          : 'Update Task',
+                  const SizedBox(height: 28),
+                  Center(
+                    child: SizedBox(
+                      width: 240,
+                      height: 50,
+                      child: FilledButton(
+                        onPressed: _save,
+                        child: Text(isNew ? 'Create Task' : 'Update Task'),
+                      ),
                     ),
                   ),
                 ],
