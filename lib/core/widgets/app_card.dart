@@ -11,7 +11,7 @@ class AppCard extends StatelessWidget {
     this.backgroundColor,
     this.borderColor,
     this.borderRadius = 18,
-    this.showShadow = false,
+    this.showShadow = true,
   });
 
   final Widget child;
@@ -36,15 +36,15 @@ class AppCard extends StatelessWidget {
         color: backgroundColor ?? theme.colorScheme.surface,
         borderRadius: radius,
         border: Border.all(
-          color: borderColor ?? theme.colorScheme.outlineVariant,
+          color: borderColor ?? theme.colorScheme.outlineVariant.withAlpha(190),
           width: 1,
         ),
         boxShadow: showShadow && !isDark
             ? [
                 BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(14),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  color: AppColors.charcoalInk.withAlpha(12),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
               ]
             : null,

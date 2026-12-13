@@ -98,6 +98,9 @@ class AppTheme {
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
+        shape: Border(
+          bottom: BorderSide(color: scheme.outlineVariant, width: 1),
+        ),
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: scheme.onSurface,
           fontWeight: FontWeight.w800,

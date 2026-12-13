@@ -87,7 +87,7 @@ class AzureCurvedTopHeader extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    if (leadingAction != null) leadingAction!,
+                    ?leadingAction,
                     if (secondaryAction != null) ...[
                       const SizedBox(width: 4),
                       secondaryAction!,
