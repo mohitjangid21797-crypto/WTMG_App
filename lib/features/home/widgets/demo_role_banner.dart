@@ -181,10 +181,10 @@ class DemoRoleBanner extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      backgroundColor:
-          isDark ? AppColors.darkSurfaceSubtle : AppColors.azureSoftFill.withAlpha(115),
-      borderColor: isDark ? AppColors.darkBorder : AppColors.azureBorder,
-      showShadow: false,
+      backgroundColor: isDark ? AppColors.darkSurfaceSubtle : Colors.white,
+      borderColor:
+          isDark ? AppColors.darkBorder : AppColors.lightBorder,
+      showShadow: true,
       onTap: () => _openRoleSwitcherSheet(context),
       child: Row(
         children: [
@@ -193,8 +193,8 @@ class DemoRoleBanner extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppColors.azurePrimary.withAlpha(130),
-                width: 1.6,
+                color: AppColors.amberAccent,
+                width: 1.8,
               ),
             ),
             child: CircleAvatar(
@@ -244,11 +244,8 @@ class DemoRoleBanner extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkSurface : Colors.white,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: isDark ? AppColors.darkBorder : AppColors.azureBorder,
-              ),
+              color: isDark ? AppColors.darkPeachCard : AppColors.peachCard,
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -256,14 +253,14 @@ class DemoRoleBanner extends StatelessWidget {
                 const Icon(
                   Icons.swap_horiz_rounded,
                   size: 16,
-                  color: AppColors.azurePrimary,
+                  color: AppColors.amberDeep,
                 ),
                 const SizedBox(width: 5),
                 Text(
                   'Switch',
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: AppColors.azurePrimary,
-                    fontWeight: FontWeight.w700,
+                    color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],

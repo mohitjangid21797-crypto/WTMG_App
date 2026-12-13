@@ -3,7 +3,7 @@ import '../core/constants/app_colors.dart';
 import '../core/layout/responsive_scaffold.dart';
 import '../core/navigation/route_names.dart';
 import '../core/widgets/app_card.dart';
-import '../core/widgets/azure_curved_layout.dart';
+import '../core/widgets/editorial_hero_widgets.dart';
 import '../features/admin/admin_screen.dart';
 import '../features/calendar/calendar_screen.dart';
 import '../features/home/home_screen.dart';
@@ -40,13 +40,144 @@ class _AppShellState extends State<AppShell> {
     AdminScreen(),
   ];
 
-  static const List<Widget> _phonePages = [
-    HomeScreen(),
-    MyTasksScreen(),
-    ListsScreen(),
-    ProjectsScreen(),
-    _WorkspaceMoreScreen(),
-  ];
+  void _openQuickCreateSheet(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Quick Create',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Add a new research task, list, or project to your workspace.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              AppCard(
+                backgroundColor:
+                    isDark ? AppColors.darkPeachCard : AppColors.peachCard,
+                borderColor: isDark
+                    ? AppColors.darkBorder
+                    : AppColors.peachRingTint,
+                padding: EdgeInsets.zero,
+                showShadow: false,
+                child: ListTile(
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkSurface : Colors.white,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.add_task_rounded,
+                      color: AppColors.amberDeep,
+                    ),
+                  ),
+                  title: const Text(
+                    'Create New Task',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: const Text('Assign deadlines, priority & reviewers'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.of(sheetCtx).pop();
+                    Navigator.of(context).pushNamed(RouteNames.taskEdit);
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+              AppCard(
+                padding: EdgeInsets.zero,
+                showShadow: false,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.darkSurfaceSubtle
+                              : AppColors.peachCard,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(
+                          Icons.list_alt_rounded,
+                          color: isDark
+                              ? AppColors.amberAccent
+                              : AppColors.tealDeep,
+                        ),
+                      ),
+                      title: const Text(
+                        'Create New List',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text('Personal private or shared work list'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        Navigator.of(context).pushNamed(RouteNames.listEdit);
+                      },
+                    ),
+                    Divider(
+                      height: 1,
+                      indent: 68,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
+                    ListTile(
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.darkSurfaceSubtle
+                              : AppColors.peachCard,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(
+                          Icons.workspaces_outline,
+                          color: isDark
+                              ? AppColors.amberAccent
+                              : AppColors.tealDeep,
+                        ),
+                      ),
+                      title: const Text(
+                        'Open Projects',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text('Create or manage research projects'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(sheetCtx).pop();
+                        Navigator.of(context).pushNamed(RouteNames.projects);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +188,7 @@ class _AppShellState extends State<AppShell> {
 
     final isTablet = ResponsiveScaffold.isTablet(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final unread = appState.notificationState.unreadCount;
 
     if (isTablet) {
@@ -77,21 +209,12 @@ class _AppShellState extends State<AppShell> {
                       height: 44,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        gradient: AppColors.azureHeroGradient(
-                          isDark: theme.brightness == Brightness.dark,
-                        ),
+                        gradient: AppColors.azureHeroGradient(isDark: isDark),
                         borderRadius: BorderRadius.circular(14),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.azurePrimary.withAlpha(70),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: const Icon(
                         Icons.water_drop_outlined,
-                        color: Colors.white,
+                        color: AppColors.amberAccent,
                         size: 20,
                       ),
                     ),
@@ -108,13 +231,13 @@ class _AppShellState extends State<AppShell> {
               ),
               destinations: [
                 const NavigationRailDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
+                  icon: Icon(Icons.grid_view_outlined),
+                  selectedIcon: Icon(Icons.grid_view_rounded),
                   label: Text('Home'),
                 ),
                 const NavigationRailDestination(
-                  icon: Icon(Icons.check_circle_outline),
-                  selectedIcon: Icon(Icons.check_circle),
+                  icon: Icon(Icons.calendar_today_outlined),
+                  selectedIcon: Icon(Icons.calendar_today_rounded),
                   label: Text('My Tasks'),
                 ),
                 const NavigationRailDestination(
@@ -175,64 +298,277 @@ class _AppShellState extends State<AppShell> {
       );
     }
 
-    final phoneIndex = _selectedIndex.clamp(0, _phonePages.length - 1);
+    final phonePages = <Widget>[
+      HomeScreen(
+        onViewTasksTap: () => setState(() => _selectedIndex = 1),
+        onViewListsProjectsTap: () => setState(() => _selectedIndex = 2),
+      ),
+      const MyTasksScreen(),
+      const _ListsAndProjectsHub(),
+      const _WorkspaceMoreScreen(),
+    ];
+
+    final phoneIndex = _selectedIndex.clamp(0, phonePages.length - 1);
+    final activeNavColor = isDark ? AppColors.amberAccent : AppColors.tealDeep;
+    final inactiveNavColor = theme.colorScheme.onSurfaceVariant;
+
+    Widget buildNavItem({
+      required int index,
+      required IconData icon,
+      required IconData selectedIcon,
+      required String tooltip,
+      bool showBadge = false,
+    }) {
+      final selected = phoneIndex == index;
+      return Expanded(
+        child: Tooltip(
+          message: tooltip,
+          child: InkWell(
+            onTap: () => setState(() => _selectedIndex = index),
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              height: 60,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(
+                        selected ? selectedIcon : icon,
+                        size: 24,
+                        color: selected ? activeNavColor : inactiveNavColor,
+                      ),
+                      if (showBadge)
+                        Positioned(
+                          top: -2,
+                          right: -3,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.amberAccent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: selected ? 5 : 0,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: selected ? activeNavColor : Colors.transparent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: IndexedStack(
         index: phoneIndex,
-        children: _phonePages,
+        children: phonePages,
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           border: Border(
             top: BorderSide(
-              color: theme.colorScheme.outlineVariant.withAlpha(150),
+              color: theme.colorScheme.outlineVariant.withAlpha(130),
             ),
           ),
-          boxShadow: theme.brightness == Brightness.dark
+          boxShadow: isDark
               ? null
               : [
                   BoxShadow(
-                    color: AppColors.charcoalInk.withAlpha(10),
-                    blurRadius: 14,
-                    offset: const Offset(0, -3),
+                    color: AppColors.charcoalInk.withAlpha(12),
+                    blurRadius: 18,
+                    offset: const Offset(0, -4),
                   ),
                 ],
         ),
-        child: NavigationBar(
-          selectedIndex: phoneIndex,
-          onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 70,
+            child: Row(
+              children: [
+                buildNavItem(
+                  index: 0,
+                  icon: Icons.grid_view_outlined,
+                  selectedIcon: Icons.grid_view_rounded,
+                  tooltip: 'Home',
+                ),
+                buildNavItem(
+                  index: 1,
+                  icon: Icons.calendar_today_outlined,
+                  selectedIcon: Icons.calendar_today_rounded,
+                  tooltip: 'My Tasks',
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Tooltip(
+                    message: 'Create new',
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _openQuickCreateSheet(context),
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 56,
+                          height: 56,
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.amberAccent.withAlpha(42)
+                                : AppColors.amberHalo,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              gradient: AppColors.amberButtonGradient,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.add_rounded,
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                buildNavItem(
+                  index: 2,
+                  icon: Icons.bar_chart_outlined,
+                  selectedIcon: Icons.bar_chart_rounded,
+                  tooltip: 'Lists & Projects',
+                ),
+                buildNavItem(
+                  index: 3,
+                  icon: Icons.person_outline_rounded,
+                  selectedIcon: Icons.person_rounded,
+                  tooltip: 'Workspace & More',
+                  showBadge: unread > 0,
+                ),
+              ],
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.check_circle_outline),
-              selectedIcon: Icon(Icons.check_circle),
-              label: 'Tasks',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.list_alt_outlined),
-              selectedIcon: Icon(Icons.list_alt_rounded),
-              label: 'Lists',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.workspaces_outline),
-              selectedIcon: Icon(Icons.workspaces),
-              label: 'Projects',
-            ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: unread > 0,
-                label: Text('$unread'),
-                child: const Icon(Icons.grid_view_outlined),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ListsAndProjectsHub extends StatefulWidget {
+  const _ListsAndProjectsHub();
+
+  @override
+  State<_ListsAndProjectsHub> createState() => _ListsAndProjectsHubState();
+}
+
+class _ListsAndProjectsHubState extends State<_ListsAndProjectsHub> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Column(
+      children: [
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkSurface : Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
-              selectedIcon: const Icon(Icons.grid_view_rounded),
-              label: 'More',
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _HubPillTab(
+                      label: 'Work Lists',
+                      selected: _tab == 0,
+                      onTap: () => setState(() => _tab = 0),
+                    ),
+                  ),
+                  Expanded(
+                    child: _HubPillTab(
+                      label: 'Projects',
+                      selected: _tab == 1,
+                      onTap: () => setState(() => _tab = 1),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
+        ),
+        Expanded(
+          child: IndexedStack(
+            index: _tab,
+            children: const [
+              ListsScreen(embeddedInHub: true),
+              ProjectsScreen(embeddedInHub: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HubPillTab extends StatelessWidget {
+  const _HubPillTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Material(
+      color: selected
+          ? (isDark ? AppColors.amberAccent : AppColors.tealDeep)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: selected
+                  ? (isDark ? AppColors.tealDarker : Colors.white)
+                  : theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ),
     );
@@ -246,6 +582,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final currentUser = appState.userState.currentUser;
     final unread = appState.notificationState.unreadCount;
 
@@ -321,7 +658,6 @@ class _WorkspaceMoreScreen extends StatelessWidget {
             child: Text(
               title,
               style: theme.textTheme.titleMedium?.copyWith(
-                color: Colors.white,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -343,29 +679,17 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        gradient: theme.brightness == Brightness.dark
-                            ? null
-                            : AppColors.iconCircleGradient,
-                        color: theme.brightness == Brightness.dark
+                        color: isDark
                             ? AppColors.darkSurfaceSubtle
-                            : null,
-                        shape: BoxShape.circle,
-                        boxShadow: theme.brightness == Brightness.dark
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: AppColors.azurePrimary.withAlpha(38),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
+                            : AppColors.peachCard,
+                        borderRadius: BorderRadius.circular(13),
                       ),
                       child: Icon(
                         items[i].$3,
                         size: 20,
-                        color: theme.brightness == Brightness.dark
-                            ? AppColors.azurePrimary
-                            : Colors.white,
+                        color: isDark
+                            ? AppColors.amberAccent
+                            : AppColors.tealDeep,
                       ),
                     ),
                     title: Text(
@@ -387,8 +711,13 @@ class _WorkspaceMoreScreen extends StatelessWidget {
       );
     }
 
+    final totalVisible = appState.visibleTasks.length;
+    final doneVisible =
+        appState.visibleTasks.where((t) => t.progress >= 100).length;
+    final pct =
+        totalVisible == 0 ? 0 : ((doneVisible / totalVisible) * 100).round();
+
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
@@ -398,35 +727,43 @@ class _WorkspaceMoreScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AzureCurvedTopHeader(
-                    title: 'Workspace',
-                    subtitle: currentUser.displayName,
-                    dateLabel: currentUser.academicRank.shortLabel,
+                  EditorialTopBar(
+                    leadingLine: 'Workspace',
+                    accentLine: currentUser.displayName,
+                    subtitle: currentUser.academicRank.label,
                     avatarInitials: currentUser.initials,
                     avatarColor: currentUser.avatarColor,
+                    unreadCount: unread,
                     onAvatarTap: () => Navigator.of(context).pushNamed(
                       RouteNames.profile,
                       arguments: currentUser.id,
                     ),
-                    leadingAction: IconButton(
-                      tooltip: 'Search workspace',
-                      icon: const Icon(Icons.search_rounded),
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(RouteNames.search),
-                    ),
-                    secondaryAction: IconButton(
-                      tooltip: 'Settings',
-                      icon: const Icon(Icons.settings_outlined),
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(RouteNames.settings),
-                    ),
+                    onSearchTap: () =>
+                        Navigator.of(context).pushNamed(RouteNames.search),
+                    onNotificationsTap: () => Navigator.of(context)
+                        .pushNamed(RouteNames.notifications),
                   ),
-                  AzureCurvedSheet(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        TealProgressHeroCard(
+                          headline: currentUser.researchFocus.isNotEmpty
+                              ? currentUser.researchFocus
+                              : 'Manage your team, schedule & workspace backups',
+                          subtitle:
+                              '${appState.userState.groupDetails.groupName} · ${appState.userState.users.length} members',
+                          buttonLabel: 'View Profile',
+                          onButtonTap: () => Navigator.of(context).pushNamed(
+                            RouteNames.profile,
+                            arguments: currentUser.id,
+                          ),
+                          progressPercent: pct,
+                        ),
+                        const SizedBox(height: 20),
                         buildSection('Planning & Insights', planningEntries),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 20),
                         buildSection('Group & Preferences', groupEntries),
                       ],
                     ),

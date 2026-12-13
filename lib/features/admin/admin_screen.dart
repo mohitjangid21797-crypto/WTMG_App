@@ -81,6 +81,9 @@ class AdminScreen extends StatelessWidget {
       ),
     ];
 
+    final isDark = theme.brightness == Brightness.dark;
+    final unlockedColor = isDark ? AppColors.amberAccent : AppColors.tealDeep;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Group Admin'),
@@ -92,16 +95,20 @@ class AdminScreen extends StatelessWidget {
             children: [
               AppCard(
                 backgroundColor:
-                    theme.colorScheme.tertiaryContainer.withAlpha(65),
+                    isDark ? AppColors.darkPeachCard : AppColors.peachCard,
+                borderColor: isDark
+                    ? AppColors.darkBorder
+                    : AppColors.peachRingTint,
+                showShadow: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.security_outlined,
                           size: 18,
-                          color: theme.colorScheme.tertiary,
+                          color: AppColors.amberDeep,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -155,20 +162,21 @@ class AdminScreen extends StatelessWidget {
                       ListTile(
                         isThreeLine: true,
                         leading: Container(
-                          width: 40,
-                          height: 40,
+                          width: 42,
+                          height: 42,
                           decoration: BoxDecoration(
-                            color: (entries[i].$5
-                                    ? AppColors.azurePrimary
-                                    : theme.colorScheme.onSurfaceVariant)
-                                .withAlpha(22),
-                            borderRadius: BorderRadius.circular(12),
+                            color: entries[i].$5
+                                ? (isDark
+                                    ? AppColors.darkSurfaceSubtle
+                                    : AppColors.peachCard)
+                                : theme.colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(13),
                           ),
                           child: Icon(
                             entries[i].$3,
                             size: 20,
                             color: entries[i].$5
-                                ? AppColors.azurePrimary
+                                ? unlockedColor
                                 : theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
@@ -187,7 +195,7 @@ class AdminScreen extends StatelessWidget {
                                 label:
                                     entries[i].$5 ? 'Unlocked' : entries[i].$6,
                                 color: entries[i].$5
-                                    ? AppColors.azurePrimary
+                                    ? unlockedColor
                                     : theme.colorScheme.onSurfaceVariant,
                               ),
                             ],

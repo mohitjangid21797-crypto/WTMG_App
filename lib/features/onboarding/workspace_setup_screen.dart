@@ -106,13 +106,15 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
       decoration: BoxDecoration(
         gradient: AppColors.azureHeroGradient(isDark: isDark),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.azurePrimary.withAlpha(65),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.tealDeep.withAlpha(46),
+                  blurRadius: 22,
+                  offset: const Offset(0, 10),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,12 +126,12 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(42),
+                  color: Colors.white.withAlpha(28),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: const Icon(
                   Icons.water_drop_outlined,
-                  color: Colors.white,
+                  color: AppColors.amberAccent,
                   size: 22,
                 ),
               ),
@@ -360,7 +362,7 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

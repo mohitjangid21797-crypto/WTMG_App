@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
@@ -247,13 +248,18 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: AppCard(
                     padding: const EdgeInsets.all(14),
-                    backgroundColor:
-                        theme.colorScheme.tertiaryContainer.withAlpha(70),
+                    backgroundColor: theme.brightness == Brightness.dark
+                        ? AppColors.darkPeachCard
+                        : AppColors.peachCard,
+                    borderColor: theme.brightness == Brightness.dark
+                        ? AppColors.darkBorder
+                        : AppColors.peachRingTint,
+                    showShadow: false,
                     child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.lock_outline,
-                          color: theme.colorScheme.tertiary,
+                          color: AppColors.amberDeep,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -277,12 +283,14 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(13),
+                            color: theme.brightness == Brightness.dark
+                                ? AppColors.darkPeachCard
+                                : AppColors.peachCard,
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           child: Icon(
                             category?.iconData ?? Icons.assignment_outlined,
-                            color: theme.colorScheme.primary,
+                            color: AppColors.amberDeep,
                             size: 22,
                           ),
                         ),

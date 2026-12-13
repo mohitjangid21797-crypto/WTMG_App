@@ -28,26 +28,16 @@ class AppEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 54,
-                height: 54,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  gradient: isDark ? null : AppColors.iconCircleGradient,
-                  color: isDark ? AppColors.darkSurfaceSubtle : null,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: isDark
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: AppColors.azurePrimary.withAlpha(40),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                  color: isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard,
+                  shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icon,
                   size: 26,
-                  color: isDark ? AppColors.azurePrimary : Colors.white,
+                  color: AppColors.amberAccent,
                 ),
               ),
               const SizedBox(height: 16),

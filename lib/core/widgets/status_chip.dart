@@ -22,13 +22,13 @@ class StatusChip extends StatelessWidget {
       case TaskStatus.inProgress:
         return StatusChip(
           label: status.label,
-          color: AppColors.azurePrimary,
+          color: AppColors.tealDeep,
           icon: Icons.timelapse_rounded,
         );
       case TaskStatus.inReview:
         return StatusChip(
           label: status.label,
-          color: AppColors.warningAmber,
+          color: AppColors.amberDeep,
           icon: Icons.rate_review_outlined,
         );
       case TaskStatus.done:
@@ -61,7 +61,7 @@ class StatusChip extends StatelessWidget {
       case TaskPriority.high:
         return StatusChip(
           label: priority.label,
-          color: AppColors.warningAmber,
+          color: AppColors.amberDeep,
         );
       case TaskPriority.urgent:
         return StatusChip(
@@ -78,24 +78,28 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final effectiveColor =
+        isDark && color == AppColors.tealDeep ? AppColors.amberAccent : color;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
       decoration: BoxDecoration(
-        color: color.withAlpha(20),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withAlpha(45), width: 0.9),
+        color: effectiveColor.withAlpha(22),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: effectiveColor.withAlpha(50), width: 0.9),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
+            Icon(icon, size: 12, color: effectiveColor),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: color,
+              color: effectiveColor,
               fontWeight: FontWeight.w700,
               fontSize: 11,
             ),

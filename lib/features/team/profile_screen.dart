@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
@@ -91,6 +92,8 @@ class ProfileScreen extends StatelessWidget {
       );
     }
 
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Member Profile'),
@@ -100,21 +103,45 @@ class ProfileScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppCard(
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: AppColors.azureHeroGradient(isDark: isDark),
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: AppColors.tealDeep.withAlpha(46),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        CircleAvatar(
-                          radius: 28,
-                          backgroundColor: profileUser.avatarColor,
-                          foregroundColor: Colors.white,
-                          child: Text(
-                            profileUser.initials,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                        Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.amberAccent,
+                              width: 2,
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            radius: 26,
+                            backgroundColor: profileUser.avatarColor,
+                            foregroundColor: Colors.white,
+                            child: Text(
+                              profileUser.initials,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
@@ -126,14 +153,15 @@ class ProfileScreen extends StatelessWidget {
                               Text(
                                 profileUser.displayName,
                                 style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 profileUser.emailPlaceholder,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  color: Colors.white.withAlpha(200),
                                 ),
                               ),
                             ],
@@ -146,16 +174,53 @@ class ProfileScreen extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        StatusChip(
-                          label: profileUser.academicRank.label,
-                          color: theme.colorScheme.primary,
-                          icon: Icons.school_outlined,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.amberAccent,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.school_outlined,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                profileUser.academicRank.label,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         ...profileUser.adminRoles.map(
-                          (role) => StatusChip(
-                            label: 'Admin: ${role.label}',
-                            color: theme.colorScheme.tertiary,
-                            icon: Icons.admin_panel_settings_outlined,
+                          (role) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withAlpha(28),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Text(
+                              'Admin: ${role.label}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -165,23 +230,37 @@ class ProfileScreen extends StatelessWidget {
                       Text(
                         'Research Focus',
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: Colors.white.withAlpha(185),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         profileUser.researchFocus,
-                        style: theme.textTheme.bodyMedium,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                     ],
-                    linkRow('Supervisor', profileUser.supervisorIds),
-                    linkRow('Co-supervisor', profileUser.coSupervisorIds),
-                    linkRow('Mentor', profileUser.mentorIds),
                   ],
                 ),
               ),
+              if (profileUser.supervisorIds.isNotEmpty ||
+                  profileUser.coSupervisorIds.isNotEmpty ||
+                  profileUser.mentorIds.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      linkRow('Supervisor', profileUser.supervisorIds),
+                      linkRow('Co-supervisor', profileUser.coSupervisorIds),
+                      linkRow('Mentor', profileUser.mentorIds),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
-              AppSectionHeader(
+              const AppSectionHeader(
                 title: 'Visible Lists',
                 subtitle:
                     'Only shared or policy-visible lists appear for the active user.',
@@ -196,12 +275,14 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 )
               else
-                ...visibleListsForUser.map(
-                  (l) => Padding(
+                for (var i = 0; i < visibleListsForUser.length; i++)
+                  Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: ListCard(workList: l),
+                    child: ListCard(
+                      workList: visibleListsForUser[i],
+                      usePeachTone: i.isOdd,
+                    ),
                   ),
-                ),
               const SizedBox(height: 20),
               AppSectionHeader(
                 title: 'Visible Tasks',
@@ -217,12 +298,14 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 )
               else
-                ...visibleTasksForUser.map(
-                  (t) => Padding(
+                for (var i = 0; i < visibleTasksForUser.length; i++)
+                  Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: TaskTile(task: t),
+                    child: TaskTile(
+                      task: visibleTasksForUser[i],
+                      usePeachTone: i.isOdd,
+                    ),
                   ),
-                ),
             ],
           ),
         ),

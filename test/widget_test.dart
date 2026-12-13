@@ -20,7 +20,7 @@ void main() {
     await tester.tap(find.text('Create Workspace'));
     await tester.pumpAndSettle();
 
-    expect(find.text('WTMG'), findsAtLeastNWidgets(1));
+    expect(find.text("Let's become"), findsOneWidget);
     expect(find.text("Today's Tasks"), findsOneWidget);
     expect(find.text('Dr. Elena Alvarez'), findsAtLeastNWidgets(1));
   });

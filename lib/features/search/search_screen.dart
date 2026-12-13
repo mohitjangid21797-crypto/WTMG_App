@@ -140,12 +140,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     title: 'Tasks',
                     subtitle: '${matchingTasks.length} matches',
                   ),
-                  ...matchingTasks.map(
-                    (t) => Padding(
+                  for (var i = 0; i < matchingTasks.length; i++)
+                    Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: TaskTile(task: t),
+                      child: TaskTile(
+                        task: matchingTasks[i],
+                        usePeachTone: i.isOdd,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 12),
                 ],
                 if (showLists && matchingLists.isNotEmpty) ...[
@@ -153,12 +155,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     title: 'Lists',
                     subtitle: '${matchingLists.length} matches',
                   ),
-                  ...matchingLists.map(
-                    (l) => Padding(
+                  for (var i = 0; i < matchingLists.length; i++)
+                    Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: ListCard(workList: l),
+                      child: ListCard(
+                        workList: matchingLists[i],
+                        usePeachTone: i.isOdd,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 12),
                 ],
                 if (showProjects && matchingProjects.isNotEmpty) ...[
@@ -166,12 +170,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     title: 'Projects',
                     subtitle: '${matchingProjects.length} matches',
                   ),
-                  ...matchingProjects.map(
-                    (p) => Padding(
+                  for (var i = 0; i < matchingProjects.length; i++)
+                    Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: ProjectCard(project: p),
+                      child: ProjectCard(
+                        project: matchingProjects[i],
+                        usePeachTone: i.isOdd,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 12),
                 ],
                 if (showComments && matchingComments.isNotEmpty) ...[

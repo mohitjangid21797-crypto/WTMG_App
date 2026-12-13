@@ -119,7 +119,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       leading: _SettingsIconBadge(
                         icon: Icons.notifications_outlined,
-                        color: AppColors.azurePrimary,
+                        color: theme.brightness == Brightness.dark
+                            ? AppColors.amberAccent
+                            : AppColors.tealDeep,
                       ),
                       title: const Text(
                         'Notification Preferences',
@@ -278,7 +280,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       leading: _SettingsIconBadge(
                         icon: Icons.login_outlined,
-                        color: AppColors.azurePrimary,
+                        color: theme.brightness == Brightness.dark
+                            ? AppColors.amberAccent
+                            : AppColors.tealDeep,
                       ),
                       title: const Text(
                         'Account & Access',
@@ -336,12 +340,16 @@ class _SettingsIconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isDanger = color == Theme.of(context).colorScheme.error;
     return Container(
-      width: 40,
-      height: 40,
+      width: 42,
+      height: 42,
       decoration: BoxDecoration(
-        color: color.withAlpha(22),
-        borderRadius: BorderRadius.circular(12),
+        color: isDanger
+            ? color.withAlpha(24)
+            : (isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard),
+        borderRadius: BorderRadius.circular(13),
       ),
       child: Icon(icon, size: 20, color: color),
     );

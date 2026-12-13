@@ -4,16 +4,19 @@ import '../core/constants/app_colors.dart';
 class AppTheme {
   static ThemeData light() {
     final baseScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.azurePrimary,
+      seedColor: AppColors.tealDeep,
       brightness: Brightness.light,
     );
     final scheme = baseScheme.copyWith(
-      primary: AppColors.azurePrimary,
+      primary: AppColors.tealDeep,
       onPrimary: Colors.white,
-      primaryContainer: AppColors.azureSoftFill,
-      onPrimaryContainer: AppColors.azureDeep,
-      secondary: AppColors.secondaryTeal,
-      tertiary: AppColors.indigoAccent,
+      primaryContainer: AppColors.peachCard,
+      onPrimaryContainer: AppColors.tealDeep,
+      secondary: AppColors.amberAccent,
+      onSecondary: Colors.white,
+      secondaryContainer: AppColors.amberSoft,
+      onSecondaryContainer: AppColors.tealDeep,
+      tertiary: AppColors.amberDeep,
       surface: AppColors.lightSurface,
       onSurface: AppColors.charcoalInk,
       surfaceContainerLowest: AppColors.lightCanvas,
@@ -26,16 +29,17 @@ class AppTheme {
 
   static ThemeData dark() {
     final baseScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.azurePrimary,
+      seedColor: AppColors.tealDeep,
       brightness: Brightness.dark,
     );
     final scheme = baseScheme.copyWith(
-      primary: AppColors.azurePrimary,
-      onPrimary: Colors.white,
+      primary: AppColors.amberAccent,
+      onPrimary: AppColors.tealDarker,
       primaryContainer: AppColors.darkSheetStart,
       onPrimaryContainer: Colors.white,
-      secondary: AppColors.secondaryTeal,
-      tertiary: const Color(0xFF8C9EFF),
+      secondary: AppColors.amberAccent,
+      onSecondary: AppColors.tealDarker,
+      tertiary: AppColors.amberAccent,
       surface: AppColors.darkSurface,
       surfaceContainerLowest: AppColors.darkCanvas,
       surfaceContainerLow: AppColors.darkSurfaceSubtle,
@@ -80,7 +84,7 @@ class AppTheme {
       bodyMedium: baseText.bodyMedium?.copyWith(height: 1.48),
       bodySmall: baseText.bodySmall?.copyWith(height: 1.42),
       labelLarge: baseText.labelLarge?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0.05,
       ),
       labelSmall: baseText.labelSmall?.copyWith(
@@ -100,12 +104,12 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0.5,
         toolbarHeight: 60,
-        backgroundColor: scheme.surface,
+        backgroundColor: isDark ? AppColors.darkSurface : AppColors.lightCanvas,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
         shape: Border(
           bottom: BorderSide(
-            color: scheme.outlineVariant.withAlpha(150),
+            color: scheme.outlineVariant.withAlpha(140),
             width: 1,
           ),
         ),
@@ -121,50 +125,47 @@ class AppTheme {
         color: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           side: BorderSide(
-            color: scheme.outlineVariant.withAlpha(isDark ? 200 : 165),
+            color: scheme.outlineVariant.withAlpha(isDark ? 190 : 140),
             width: 1,
           ),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant.withAlpha(170),
+        color: scheme.outlineVariant.withAlpha(160),
         thickness: 1,
         space: 24,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.azurePrimary,
+          backgroundColor: AppColors.amberAccent,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           textStyle: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 15,
             letterSpacing: 0.1,
           ),
-          elevation: 1.5,
-          shadowColor: AppColors.azurePrimary.withAlpha(90),
+          elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(26),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          foregroundColor: AppColors.azurePrimary,
-          backgroundColor: isDark
-              ? AppColors.darkSurfaceSubtle.withAlpha(120)
-              : AppColors.azureSoftFill.withAlpha(110),
-          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          foregroundColor: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+          backgroundColor: isDark ? AppColors.darkSurfaceSubtle : Colors.white,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
           side: BorderSide(
-            color: isDark ? scheme.outlineVariant : AppColors.azureBorder,
+            color: isDark ? scheme.outlineVariant : AppColors.lightBorder,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(24),
           ),
         ),
       ),
@@ -172,31 +173,31 @@ class AppTheme {
         style: TextButton.styleFrom(
           minimumSize: const Size(0, 40),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          foregroundColor: AppColors.azurePrimary,
+          foregroundColor: isDark ? AppColors.amberAccent : AppColors.tealDeep,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(18),
           ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        elevation: 3,
-        highlightElevation: 6,
-        backgroundColor: AppColors.azurePrimary,
+        elevation: 2,
+        highlightElevation: 4,
+        backgroundColor: AppColors.amberAccent,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(28),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 66,
+        height: 68,
         elevation: 0,
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         indicatorColor:
-            isDark ? AppColors.azurePrimary.withAlpha(46) : AppColors.azureSoftFill,
+            isDark ? AppColors.amberAccent.withAlpha(36) : AppColors.peachCard,
         indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
         ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -204,30 +205,36 @@ class AppTheme {
           return TextStyle(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.azurePrimary : scheme.onSurfaceVariant,
+            color: selected
+                ? (isDark ? AppColors.amberAccent : AppColors.tealDeep)
+                : scheme.onSurfaceVariant,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? AppColors.azurePrimary : scheme.onSurfaceVariant,
+            color: selected
+                ? (isDark ? AppColors.amberAccent : AppColors.tealDeep)
+                : scheme.onSurfaceVariant,
           );
         }),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: scheme.surface,
         indicatorColor:
-            isDark ? AppColors.azurePrimary.withAlpha(46) : AppColors.azureSoftFill,
+            isDark ? AppColors.amberAccent.withAlpha(36) : AppColors.peachCard,
         minWidth: 80,
-        selectedIconTheme:
-            const IconThemeData(color: AppColors.azurePrimary, size: 22),
+        selectedIconTheme: IconThemeData(
+          color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+          size: 22,
+        ),
         unselectedIconTheme:
             IconThemeData(color: scheme.onSurfaceVariant, size: 22),
-        selectedLabelTextStyle: const TextStyle(
+        selectedLabelTextStyle: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: AppColors.azurePrimary,
+          color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
         ),
         unselectedLabelTextStyle: TextStyle(
           fontSize: 11,
@@ -242,32 +249,29 @@ class AppTheme {
             BorderSide(color: scheme.outlineVariant),
           ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           ),
         ),
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(20),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        side: BorderSide(
-          color: isDark ? scheme.outlineVariant : AppColors.azureBorder,
-        ),
-        backgroundColor:
-            isDark ? AppColors.darkSurfaceSubtle : AppColors.lightCanvas,
-        selectedColor: AppColors.azurePrimary,
+        side: BorderSide(color: scheme.outlineVariant),
+        backgroundColor: isDark ? AppColors.darkSurfaceSubtle : Colors.white,
+        selectedColor: isDark ? AppColors.amberAccent : AppColors.tealDeep,
         labelStyle: TextStyle(
           color: scheme.onSurface,
           fontWeight: FontWeight.w600,
           fontSize: 12.5,
         ),
-        secondaryLabelStyle: const TextStyle(
-          color: Colors.white,
+        secondaryLabelStyle: TextStyle(
+          color: isDark ? AppColors.tealDarker : Colors.white,
           fontWeight: FontWeight.w700,
           fontSize: 12.5,
         ),
-        checkmarkColor: Colors.white,
+        checkmarkColor: isDark ? AppColors.tealDarker : Colors.white,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -276,18 +280,18 @@ class AppTheme {
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return AppColors.azurePrimary;
+            return AppColors.amberAccent;
           }
           return scheme.surfaceContainerLow;
         }),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: AppColors.azurePrimary,
+        activeTrackColor: AppColors.amberAccent,
         inactiveTrackColor:
-            isDark ? AppColors.darkSurfaceSubtle : AppColors.azureSoftFill,
-        thumbColor: AppColors.azurePrimary,
-        overlayColor: AppColors.azurePrimary.withAlpha(32),
-        valueIndicatorColor: AppColors.charcoalInk,
+            isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard,
+        thumbColor: AppColors.amberAccent,
+        overlayColor: AppColors.amberAccent.withAlpha(36),
+        valueIndicatorColor: AppColors.tealDeep,
         valueIndicatorTextStyle: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w700,
@@ -295,15 +299,15 @@ class AppTheme {
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: AppColors.azurePrimary,
+        color: AppColors.amberAccent,
         linearTrackColor:
-            isDark ? AppColors.darkSurfaceSubtle : AppColors.azureSoftFill,
+            isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(26),
           side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
@@ -316,12 +320,12 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.charcoalInk,
+        backgroundColor: AppColors.tealDeep,
         contentTextStyle: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         border: UnderlineInputBorder(
@@ -331,16 +335,16 @@ class AppTheme {
           borderSide: BorderSide(color: scheme.outlineVariant, width: 1.2),
         ),
         focusedBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: AppColors.azurePrimary, width: 1.8),
+          borderSide: BorderSide(color: AppColors.amberAccent, width: 1.8),
         ),
         labelStyle: TextStyle(
           color: isDark ? AppColors.darkMutedText : AppColors.slateLabel,
           fontWeight: FontWeight.w500,
           fontSize: 13,
         ),
-        floatingLabelStyle: const TextStyle(
-          color: AppColors.azurePrimary,
-          fontWeight: FontWeight.w600,
+        floatingLabelStyle: TextStyle(
+          color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
+          fontWeight: FontWeight.w700,
           fontSize: 13,
         ),
         filled: false,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
@@ -299,25 +300,20 @@ class ProjectDetailScreen extends StatelessWidget {
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            color: (project.visibleToWholeGroup
-                                    ? theme.colorScheme.primary
-                                    : theme.colorScheme.tertiary)
-                                .withAlpha(24),
+                            color: theme.brightness == Brightness.dark
+                                ? AppColors.darkPeachCard
+                                : AppColors.peachCard,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: (project.visibleToWholeGroup
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.tertiary)
-                                  .withAlpha(45),
-                            ),
                           ),
                           child: Icon(
                             project.visibleToWholeGroup
                                 ? Icons.public_outlined
                                 : Icons.lock_outline,
                             color: project.visibleToWholeGroup
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.tertiary,
+                                ? (theme.brightness == Brightness.dark
+                                    ? AppColors.amberAccent
+                                    : AppColors.tealDeep)
+                                : AppColors.amberDeep,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -488,12 +484,14 @@ class ProjectDetailScreen extends StatelessWidget {
                   ),
                 )
               else
-                ...relatedLists.map(
-                  (list) => Padding(
+                for (var i = 0; i < relatedLists.length; i++)
+                  Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: ListCard(workList: list),
+                    child: ListCard(
+                      workList: relatedLists[i],
+                      usePeachTone: i.isOdd,
+                    ),
                   ),
-                ),
               const SizedBox(height: 20),
               AppSectionHeader(
                 title: 'Project Tasks',
@@ -515,12 +513,14 @@ class ProjectDetailScreen extends StatelessWidget {
                   ),
                 )
               else
-                ...relatedTasks.map(
-                  (task) => Padding(
+                for (var i = 0; i < relatedTasks.length; i++)
+                  Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: TaskTile(task: task),
+                    child: TaskTile(
+                      task: relatedTasks[i],
+                      usePeachTone: i.isOdd,
+                    ),
                   ),
-                ),
               const SizedBox(height: 24),
             ],
           ),

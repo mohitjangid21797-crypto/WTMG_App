@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
@@ -30,6 +31,7 @@ class NotificationsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final items = appState.notificationState.notifications;
     final unread = appState.notificationState.unreadCount;
 
@@ -57,14 +59,18 @@ class NotificationsScreen extends StatelessWidget {
             children: [
               AppCard(
                 backgroundColor:
-                    theme.colorScheme.primaryContainer.withAlpha(42),
+                    isDark ? AppColors.darkPeachCard : AppColors.peachCard,
+                borderColor: isDark
+                    ? AppColors.darkBorder
+                    : AppColors.peachRingTint,
+                showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.notifications_none_rounded,
                       size: 18,
-                      color: theme.colorScheme.primary,
+                      color: AppColors.amberDeep,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -93,10 +99,14 @@ class NotificationsScreen extends StatelessWidget {
                     child: AppCard(
                       backgroundColor: item.read
                           ? null
-                          : theme.colorScheme.primaryContainer.withAlpha(32),
+                          : (isDark
+                              ? AppColors.darkPeachCard
+                              : AppColors.peachCard),
                       borderColor: item.read
                           ? null
-                          : theme.colorScheme.primary.withAlpha(90),
+                          : (isDark
+                              ? AppColors.amberAccent.withAlpha(90)
+                              : AppColors.peachRingTint),
                       onTap: () {
                         appState.notificationState.markRead(item.id);
                         if (item.targetTaskId != null) {
@@ -110,16 +120,26 @@ class NotificationsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            width: 38,
-                            height: 38,
+                            width: 40,
+                            height: 40,
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withAlpha(22),
-                              borderRadius: BorderRadius.circular(10),
+                              color: item.read
+                                  ? (isDark
+                                      ? AppColors.darkSurfaceSubtle
+                                      : AppColors.peachCard)
+                                  : (isDark
+                                      ? AppColors.darkSurface
+                                      : Colors.white),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
                               _iconForType(item.type),
                               size: 20,
-                              color: theme.colorScheme.primary,
+                              color: item.read
+                                  ? (isDark
+                                      ? AppColors.amberAccent
+                                      : AppColors.tealDeep)
+                                  : AppColors.amberDeep,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -136,16 +156,16 @@ class NotificationsScreen extends StatelessWidget {
                                             ?.copyWith(
                                           fontWeight: item.read
                                               ? FontWeight.w600
-                                              : FontWeight.w700,
+                                              : FontWeight.w800,
                                         ),
                                       ),
                                     ),
                                     if (!item.read)
                                       Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          color: theme.colorScheme.primary,
+                                        width: 9,
+                                        height: 9,
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.amberAccent,
                                           shape: BoxShape.circle,
                                         ),
                                       ),
@@ -166,7 +186,9 @@ class NotificationsScreen extends StatelessWidget {
                                   children: [
                                     StatusChip(
                                       label: item.type.label,
-                                      color: theme.colorScheme.secondary,
+                                      color: isDark
+                                          ? AppColors.amberAccent
+                                          : AppColors.tealDeep,
                                     ),
                                     Text(
                                       DemoConstants.formatDateTime(

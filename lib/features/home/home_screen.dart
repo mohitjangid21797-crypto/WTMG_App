@@ -4,7 +4,8 @@ import '../../core/constants/demo_constants.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/azure_curved_layout.dart';
+import '../../core/widgets/app_section_header.dart';
+import '../../core/widgets/editorial_hero_widgets.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
@@ -12,7 +13,14 @@ import '../tasks/widgets/task_tile.dart';
 import 'widgets/demo_role_banner.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.onViewTasksTap,
+    this.onViewListsProjectsTap,
+  });
+
+  final VoidCallback? onViewTasksTap;
+  final VoidCallback? onViewListsProjectsTap;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -21,16 +29,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   DateTime? _selectedDate;
 
-  static const List<String> _shortWeekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const List<String> _shortWeekdays = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  List<AzureDayTile> _buildWeekDays(DateTime today, List<Task> tasks) {
+  List<EditorialDayOption> _buildWeekDays(DateTime today, List<Task> tasks) {
     return List.generate(7, (i) {
       final d = today.add(Duration(days: i - 1));
       final hasTasks = tasks.any((t) => _sameDay(t.dueDate, d));
-      return AzureDayTile(
+      return EditorialDayOption(
         date: d,
         dayNumber: d.day.toString().padLeft(2, '0'),
         weekdayShort: _shortWeekdays[d.weekday - 1],
@@ -43,15 +59,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final today = DemoConstants.demoReferenceToday;
     final currentUser = appState.userState.currentUser;
     final visibleTasks = appState.visibleTasks;
     final visibleProjects = appState.visibleProjects;
 
     final todaysTasks = visibleTasks
-        .where((t) => _selectedDate != null
-            ? _sameDay(t.dueDate, _selectedDate!)
-            : (t.isDueToday(today) && t.status != TaskStatus.done))
+        .where(
+          (t) => _selectedDate != null
+              ? _sameDay(t.dueDate, _selectedDate!)
+              : (t.isDueToday(today) && t.status != TaskStatus.done),
+        )
         .toList();
     final overdueTasks =
         visibleTasks.where((t) => t.isOverdue(today)).toList();
@@ -73,91 +92,21 @@ class _HomeScreenState extends State<HomeScreen> {
         )
         .toList();
 
+    final doneCount =
+        visibleTasks.where((t) => t.status == TaskStatus.done).length;
+    final completionPct = visibleTasks.isEmpty
+        ? 0
+        : ((doneCount / visibleTasks.length) * 100).round();
+
     final primarySectionTitle = _selectedDate == null
-        ? "Today's Tasks"
-        : 'Tasks · ${DemoConstants.formatDate(_selectedDate!)}';
+        ? "Today's Schedule"
+        : 'Schedule · ${DemoConstants.formatDate(_selectedDate!)}';
 
-    Widget buildSheetHeader(String title, {Widget? trailing}) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            ?trailing,
-          ],
-        ),
-      );
-    }
-
-    Widget buildTimelineTasks(List<Task> tasks) {
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 12, top: 6, bottom: 6),
-              child: Column(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.white.withAlpha(110),
-                          blurRadius: 6,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 4,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      color: Colors.white.withAlpha(85),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  for (var i = 0; i < tasks.length; i++)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        bottom: i == tasks.length - 1 ? 0 : 12,
-                      ),
-                      child: TaskTile(task: tasks[i]),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    final scheduleItems = todaysTasks.isNotEmpty
+        ? todaysTasks
+        : visibleTasks.take(3).toList();
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
@@ -167,137 +116,149 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AzureCurvedTopHeader(
-                    title: 'WTMG',
-                    subtitle: _selectedDate == null
-                        ? 'Today'
-                        : DemoConstants.formatDate(_selectedDate!),
-                    dateLabel: DemoConstants.formatDate(today),
+                  EditorialTopBar(
+                    leadingLine: "Let's become",
+                    accentLine: 'more Productive',
+                    subtitle:
+                        'WTMG · ${DemoConstants.formatDate(_selectedDate ?? today)}',
                     avatarInitials: currentUser.initials,
                     avatarColor: currentUser.avatarColor,
+                    unreadCount: appState.notificationState.unreadCount,
                     onAvatarTap: () => Navigator.of(context).pushNamed(
                       RouteNames.profile,
                       arguments: currentUser.id,
                     ),
-                    onAddTap: () =>
-                        Navigator.of(context).pushNamed(RouteNames.taskEdit),
-                    addTooltip: 'New Task',
-                    leadingAction: IconButton(
-                      tooltip: 'Search workspace',
-                      icon: const Icon(Icons.search_rounded),
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(RouteNames.search),
-                    ),
-                    secondaryAction: IconButton(
-                      tooltip: 'Notifications',
-                      icon: Badge(
-                        isLabelVisible:
-                            appState.notificationState.unreadCount > 0,
-                        label:
-                            Text('${appState.notificationState.unreadCount}'),
-                        child: const Icon(Icons.notifications_outlined),
-                      ),
-                      onPressed: () => Navigator.of(context)
-                          .pushNamed(RouteNames.notifications),
-                    ),
-                    bottomChild: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        AzureDateStrip(
-                          days: _buildWeekDays(today, visibleTasks),
-                          selectedDate: _selectedDate,
-                          onSelect: (d) => setState(() => _selectedDate = d),
-                        ),
-                        const SizedBox(height: 14),
-                        const DemoRoleBanner(),
-                      ],
-                    ),
+                    onSearchTap: () =>
+                        Navigator.of(context).pushNamed(RouteNames.search),
+                    onNotificationsTap: () => Navigator.of(context)
+                        .pushNamed(RouteNames.notifications),
                   ),
-                  AzureCurvedSheet(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final isWide = constraints.maxWidth >= 820;
-                        final isFourCols = constraints.maxWidth >= 600;
-                        final metricTiles = [
-                          _MetricTile(
-                            label: 'Due Today',
-                            value: '${todaysTasks.length}',
-                            icon: Icons.today_outlined,
-                            color: AppColors.azurePrimary,
-                            onTap: () => Navigator.of(context)
-                                .pushNamed(RouteNames.myTasks),
-                          ),
-                          _MetricTile(
-                            label: 'Overdue',
-                            value: '${overdueTasks.length}',
-                            icon: Icons.schedule_rounded,
-                            color: overdueTasks.isEmpty
-                                ? AppColors.successGreen
-                                : AppColors.dangerRed,
-                            onTap: () => Navigator.of(context)
-                                .pushNamed(RouteNames.myTasks),
-                          ),
-                          _MetricTile(
-                            label: 'Reviews',
-                            value: '${reviewsAwaiting.length}',
-                            icon: Icons.rate_review_outlined,
-                            color: AppColors.warningAmber,
-                            onTap: () => Navigator.of(context)
-                                .pushNamed(RouteNames.myTasks),
-                          ),
-                          _MetricTile(
-                            label: 'Projects',
-                            value: '${visibleProjects.length}',
-                            icon: Icons.workspaces_outline,
-                            color: AppColors.secondaryTeal,
-                            onTap: () => Navigator.of(context)
-                                .pushNamed(RouteNames.projects),
-                          ),
-                        ];
 
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (isFourCols)
-                              IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    for (var i = 0; i < 4; i++) ...[
-                                      if (i > 0) const SizedBox(width: 10),
-                                      Expanded(child: metricTiles[i]),
-                                    ],
-                                  ],
-                                ),
-                              )
-                            else ...[
-                              IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(child: metricTiles[0]),
-                                    const SizedBox(width: 10),
-                                    Expanded(child: metricTiles[1]),
-                                  ],
-                                ),
+                            TealProgressHeroCard(
+                              headline: completionPct >= 75
+                                  ? "Great, your plan is almost done!"
+                                  : '$doneCount of ${visibleTasks.length} research tasks complete',
+                              subtitle:
+                                  '${todaysTasks.length} due today · ${overdueTasks.length} overdue · ${reviewsAwaiting.length} reviews',
+                              buttonLabel: 'View Task',
+                              onButtonTap: widget.onViewTasksTap ??
+                                  () => Navigator.of(context)
+                                      .pushNamed(RouteNames.myTasks),
+                              progressPercent: completionPct,
+                            ),
+                            const SizedBox(height: 14),
+                            const DemoRoleBanner(),
+                            const SizedBox(height: 18),
+                            AppSectionHeader(
+                              title: primarySectionTitle,
+                              trailing: TextButton(
+                                onPressed: widget.onViewTasksTap ??
+                                    () => Navigator.of(context)
+                                        .pushNamed(RouteNames.myTasks),
+                                child: const Text('See all'),
                               ),
-                              const SizedBox(height: 10),
-                              IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(child: metricTiles[2]),
-                                    const SizedBox(width: 10),
-                                    Expanded(child: metricTiles[3]),
-                                  ],
-                                ),
+                            ),
+                            // 2-column Bento grid inspired by Screen 1
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: BentoScheduleCard(
+                                      tone: BentoTone.white,
+                                      icon: Icons.today_outlined,
+                                      badgeText: '${todaysTasks.length}',
+                                      title: scheduleItems.isNotEmpty
+                                          ? scheduleItems[0].title
+                                          : 'Due Today',
+                                      subtitle: scheduleItems.isNotEmpty
+                                          ? '${DemoConstants.formatDate(scheduleItems[0].dueDate)} · ${scheduleItems[0].dueTimeLabel}'
+                                          : 'All caught up today',
+                                      onTap: scheduleItems.isNotEmpty
+                                          ? () => Navigator.of(context)
+                                              .pushNamed(
+                                                RouteNames.taskDetail,
+                                                arguments: scheduleItems[0].id,
+                                              )
+                                          : () => Navigator.of(context)
+                                              .pushNamed(RouteNames.taskEdit),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: BentoScheduleCard(
+                                      tone: BentoTone.peach,
+                                      icon: Icons.rate_review_outlined,
+                                      badgeText: '${reviewsAwaiting.length}',
+                                      title: scheduleItems.length > 1
+                                          ? scheduleItems[1].title
+                                          : 'Reviews Awaiting',
+                                      subtitle: scheduleItems.length > 1
+                                          ? '${DemoConstants.formatDate(scheduleItems[1].dueDate)} · ${scheduleItems[1].dueTimeLabel}'
+                                          : '${reviewsAwaiting.length} pending reviews',
+                                      onTap: scheduleItems.length > 1
+                                          ? () => Navigator.of(context)
+                                              .pushNamed(
+                                                RouteNames.taskDetail,
+                                                arguments: scheduleItems[1].id,
+                                              )
+                                          : widget.onViewTasksTap ??
+                                              () => Navigator.of(context)
+                                                  .pushNamed(RouteNames.myTasks),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
+                            const SizedBox(height: 12),
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: BentoScheduleCard(
+                                      tone: BentoTone.peach,
+                                      icon: overdueTasks.isEmpty
+                                          ? Icons.verified_outlined
+                                          : Icons.schedule_rounded,
+                                      badgeText: '${overdueTasks.length}',
+                                      title: overdueTasks.isEmpty
+                                          ? 'On Track'
+                                          : 'Overdue Tasks',
+                                      subtitle: overdueTasks.isEmpty
+                                          ? 'No overdue deadlines'
+                                          : '${overdueTasks.length} need immediate attention',
+                                      onTap: widget.onViewTasksTap ??
+                                          () => Navigator.of(context)
+                                              .pushNamed(RouteNames.myTasks),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: BentoScheduleCard(
+                                      tone: BentoTone.teal,
+                                      icon: Icons.workspaces_outline,
+                                      title: 'Click to view more',
+                                      subtitle:
+                                          '+${visibleTasks.length} tasks · ${visibleProjects.length} projects',
+                                      onTap: widget.onViewListsProjectsTap ??
+                                          () => Navigator.of(context)
+                                              .pushNamed(RouteNames.projects),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                             if (currentUser.academicRank.isSeniorRole) ...[
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 18),
                               AppCard(
                                 showShadow: true,
                                 child: Column(
@@ -312,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${appState.userState.users.length} active members · ${visibleTasks.where((t) => t.status == TaskStatus.done).length} of ${visibleTasks.length} visible tasks completed · ${appState.visibleLists.length} accessible lists',
+                                      '${appState.userState.users.length} active members · $doneCount of ${visibleTasks.length} visible tasks completed · ${appState.visibleLists.length} accessible lists',
                                       style: theme.textTheme.bodySmall?.copyWith(
                                         color:
                                             theme.colorScheme.onSurfaceVariant,
@@ -349,15 +310,30 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 22),
-                            buildSheetHeader(
-                              primarySectionTitle,
+                            const SizedBox(height: 20),
+                            TealCalendarHeaderCard(
+                              headerTitle: _selectedDate == null
+                                  ? 'This Week'
+                                  : DemoConstants.formatDate(_selectedDate!),
+                              subtitle: '${todaysTasks.length} tasks scheduled',
+                              days: _buildWeekDays(today, visibleTasks),
+                              selectedDate: _selectedDate,
+                              showAllDayOption: true,
+                              onSelectDate: (d) =>
+                                  setState(() => _selectedDate = d),
+                              ctaLabel: 'Create New Task',
+                              onCtaTap: () => Navigator.of(context)
+                                  .pushNamed(RouteNames.taskEdit),
+                            ),
+                            const SizedBox(height: 18),
+                            AppSectionHeader(
+                              title: _selectedDate == null
+                                  ? "Today's Tasks"
+                                  : 'Tasks on ${DemoConstants.formatDate(_selectedDate!)}',
                               trailing: TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                ),
-                                onPressed: () => Navigator.of(context)
-                                    .pushNamed(RouteNames.myTasks),
+                                onPressed: widget.onViewTasksTap ??
+                                    () => Navigator.of(context)
+                                        .pushNamed(RouteNames.myTasks),
                                 child: const Text('View all'),
                               ),
                             ),
@@ -368,7 +344,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   icon: Icons.check_circle_outline_rounded,
                                   title: 'Nothing due on this day',
                                   message:
-                                      'Tap New Task or choose another date above.',
+                                      'Tap Create New Task or select another day above.',
                                   action: FilledButton.icon(
                                     onPressed: () => Navigator.of(context)
                                         .pushNamed(RouteNames.taskEdit),
@@ -378,124 +354,81 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               )
                             else
-                              buildTimelineTasks(todaysTasks),
+                              Column(
+                                children: [
+                                  for (var i = 0; i < todaysTasks.length; i++) ...[
+                                    if (i == 1) const WarmTimeRule(),
+                                    Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom:
+                                            i == todaysTasks.length - 1 ? 0 : 12,
+                                      ),
+                                      child: TaskTile(
+                                        task: todaysTasks[i],
+                                        usePeachTone: i.isEven,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             const SizedBox(height: 22),
                             if (isWide)
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        buildSheetHeader(
+                                    child: _buildTaskSection(
+                                      context,
+                                      title:
                                           'Overdue Tasks (${overdueTasks.length})',
-                                        ),
-                                        if (overdueTasks.isEmpty)
-                                          const AppCard(
-                                            child: Text(
-                                              'All caught up — no overdue tasks.',
-                                            ),
-                                          )
-                                        else
-                                          ...overdueTasks.map(
-                                            (t) => Padding(
-                                              padding: const EdgeInsets.only(
-                                                bottom: 10,
-                                              ),
-                                              child: TaskTile(task: t),
-                                            ),
-                                          ),
-                                      ],
+                                      emptyText:
+                                          'All caught up — no overdue tasks.',
+                                      tasks: overdueTasks,
                                     ),
                                   ),
                                   const SizedBox(width: 16),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        buildSheetHeader(
-                                          'Reviews Awaiting Action (${reviewsAwaiting.length})',
-                                        ),
-                                        if (reviewsAwaiting.isEmpty)
-                                          const AppCard(
-                                            child: Text(
-                                              'No reviews awaiting your action.',
-                                            ),
-                                          )
-                                        else
-                                          ...reviewsAwaiting.map(
-                                            (t) => Padding(
-                                              padding: const EdgeInsets.only(
-                                                bottom: 10,
-                                              ),
-                                              child: TaskTile(task: t),
-                                            ),
-                                          ),
-                                      ],
+                                    child: _buildTaskSection(
+                                      context,
+                                      title:
+                                          'Reviews Awaiting (${reviewsAwaiting.length})',
+                                      emptyText:
+                                          'No reviews awaiting your action.',
+                                      tasks: reviewsAwaiting,
                                     ),
                                   ),
                                 ],
                               )
                             else ...[
-                              buildSheetHeader(
-                                'Overdue Tasks (${overdueTasks.length})',
+                              _buildTaskSection(
+                                context,
+                                title: 'Overdue Tasks (${overdueTasks.length})',
+                                emptyText: 'All caught up — no overdue tasks.',
+                                tasks: overdueTasks,
                               ),
-                              if (overdueTasks.isEmpty)
-                                const AppCard(
-                                  child: Text(
-                                    'All caught up — no overdue tasks.',
-                                  ),
-                                )
-                              else
-                                ...overdueTasks.map(
-                                  (t) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    child: TaskTile(task: t),
-                                  ),
-                                ),
                               const SizedBox(height: 20),
-                              buildSheetHeader(
-                                'Reviews Awaiting Action (${reviewsAwaiting.length})',
+                              _buildTaskSection(
+                                context,
+                                title:
+                                    'Reviews Awaiting Action (${reviewsAwaiting.length})',
+                                emptyText: 'No reviews awaiting your action.',
+                                tasks: reviewsAwaiting,
                               ),
-                              if (reviewsAwaiting.isEmpty)
-                                const AppCard(
-                                  child: Text(
-                                    'No reviews awaiting your action.',
-                                  ),
-                                )
-                              else
-                                ...reviewsAwaiting.map(
-                                  (t) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    child: TaskTile(task: t),
-                                  ),
-                                ),
                             ],
                             const SizedBox(height: 22),
-                            buildSheetHeader('Upcoming Deadlines'),
-                            if (upcomingTasks.isEmpty)
-                              const AppCard(
-                                child: Text('No upcoming tasks scheduled.'),
-                              )
-                            else
-                              ...upcomingTasks.map(
-                                (t) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
-                                  child: TaskTile(task: t),
-                                ),
-                              ),
+                            _buildTaskSection(
+                              context,
+                              title: 'Upcoming Deadlines',
+                              emptyText: 'No upcoming tasks scheduled.',
+                              tasks: upcomingTasks,
+                            ),
                             const SizedBox(height: 22),
-                            buildSheetHeader(
-                              'Project Summaries',
+                            AppSectionHeader(
+                              title: 'Project Summaries',
                               trailing: TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                ),
-                                onPressed: () => Navigator.of(context)
-                                    .pushNamed(RouteNames.projects),
+                                onPressed: widget.onViewListsProjectsTap ??
+                                    () => Navigator.of(context)
+                                        .pushNamed(RouteNames.projects),
                                 child: const Text('All projects'),
                               ),
                             ),
@@ -515,10 +448,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               )
                             else
-                              ...visibleProjects.map(
-                                (p) => Padding(
+                              ...List.generate(visibleProjects.length, (i) {
+                                final p = visibleProjects[i];
+                                final usePeach = i.isOdd;
+                                return Padding(
                                   padding: const EdgeInsets.only(bottom: 10),
                                   child: AppCard(
+                                    backgroundColor: usePeach
+                                        ? (isDark
+                                            ? AppColors.darkPeachCard
+                                            : AppColors.peachCard)
+                                        : null,
                                     showShadow: true,
                                     onTap: () => Navigator.of(context)
                                         .pushNamed(
@@ -537,7 +477,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 style: theme
                                                     .textTheme.titleSmall
                                                     ?.copyWith(
-                                                  fontWeight: FontWeight.w700,
+                                                  fontWeight: FontWeight.w800,
                                                 ),
                                               ),
                                             ),
@@ -546,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               style: theme
                                                   .textTheme.labelLarge
                                                   ?.copyWith(
-                                                color: AppColors.azurePrimary,
+                                                color: AppColors.amberDeep,
                                                 fontWeight: FontWeight.w800,
                                               ),
                                             ),
@@ -558,7 +498,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               BorderRadius.circular(4),
                                           child: LinearProgressIndicator(
                                             value: p.progress / 100,
-                                            minHeight: 5,
+                                            minHeight: 5.5,
                                           ),
                                         ),
                                         const SizedBox(height: 8),
@@ -573,10 +513,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ],
                                     ),
                                   ),
-                                ),
-                              ),
+                                );
+                              }),
                             const SizedBox(height: 20),
-                            buildSheetHeader('Recent Activity'),
+                            const AppSectionHeader(title: 'Recent Activity'),
                             AppCard(
                               showShadow: true,
                               padding: const EdgeInsets.symmetric(
@@ -618,11 +558,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 contentPadding: EdgeInsets.zero,
                                                 dense: true,
                                                 leading: CircleAvatar(
-                                                  radius: 16,
+                                                  radius: 17,
                                                   backgroundColor:
                                                       author?.avatarColor ??
-                                                          AppColors
-                                                              .azurePrimary,
+                                                          AppColors.tealDeep,
                                                   foregroundColor: Colors.white,
                                                   child: Text(
                                                     author?.initials ?? 'U',
@@ -639,7 +578,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                 ),
-                                                 subtitle: Text(
+                                                subtitle: Text(
                                                   '${author?.displayName ?? c.authorId} · ${DemoConstants.formatDateTime(c.createdAt)}',
                                                   maxLines: 2,
                                                   overflow:
@@ -671,73 +610,31 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-}
 
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return AppCard(
-      padding: const EdgeInsets.all(14),
-      showShadow: true,
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  value,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+  Widget _buildTaskSection(
+    BuildContext context, {
+    required String title,
+    required String emptyText,
+    required List<Task> tasks,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(title: title),
+        if (tasks.isEmpty)
+          AppCard(child: Text(emptyText))
+        else
+          ...List.generate(
+            tasks.length,
+            (i) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: TaskTile(
+                task: tasks[i],
+                usePeachTone: i.isOdd,
               ),
-              const SizedBox(width: 8),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: color.withAlpha(24),
-                  borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: color.withAlpha(42), width: 0.9),
-                ),
-                child: Icon(icon, size: 17, color: color),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
-        ],
-      ),
+      ],
     );
   }
 }

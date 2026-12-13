@@ -2,13 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/azure_curved_layout.dart';
+import '../../core/widgets/editorial_hero_widgets.dart';
 import '../../data/models/project.dart';
 import '../../state/app_state.dart';
 import 'widgets/project_card.dart';
 
 class ProjectsScreen extends StatefulWidget {
-  const ProjectsScreen({super.key});
+  const ProjectsScreen({
+    super.key,
+    this.embeddedInHub = false,
+  });
+
+  final bool embeddedInHub;
 
   @override
   State<ProjectsScreen> createState() => _ProjectsScreenState();
@@ -196,7 +201,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final theme = Theme.of(context);
     final visibleProjects = appState.visibleProjects;
     final currentUser = appState.userState.currentUser;
 
@@ -210,6 +214,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       return true;
     }).toList();
 
+    final avgProgress = visibleProjects.isEmpty
+        ? 0
+        : (visibleProjects.fold<int>(0, (sum, p) => sum + p.progress) /
+                visibleProjects.length)
+            .round();
+
     final chips = [
       ('all', 'All visible (${visibleProjects.length})'),
       ('mine', 'My memberships'),
@@ -218,8 +228,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
+        top: !widget.embeddedInHub,
         bottom: false,
         child: SingleChildScrollView(
           child: Center(
@@ -228,50 +238,57 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AzureCurvedTopHeader(
-                    title: 'Projects',
-                    subtitle: '${visibleProjects.length} accessible',
+                  EditorialTopBar(
+                    leadingLine: 'Research',
+                    accentLine: 'Projects',
+                    subtitle: '${visibleProjects.length} active milestones',
                     avatarInitials: currentUser.initials,
                     avatarColor: currentUser.avatarColor,
+                    unreadCount: appState.notificationState.unreadCount,
                     onAvatarTap: () => Navigator.of(context).pushNamed(
                       RouteNames.profile,
                       arguments: currentUser.id,
                     ),
-                    onAddTap: () => _showCreateProjectDialog(context),
-                    addTooltip: 'New Project',
-                    leadingAction: IconButton(
-                      tooltip: 'Search projects',
-                      icon: const Icon(Icons.search_rounded),
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(RouteNames.search),
-                    ),
-                    secondaryAction: IconButton(
-                      tooltip: 'Timeline',
-                      icon: const Icon(Icons.view_timeline_outlined),
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(RouteNames.timeline),
-                    ),
-                    bottomChild: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: chips.map((c) {
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(c.$2),
-                              selected: _scopeFilter == c.$1,
-                              showCheckmark: false,
-                              onSelected: (_) =>
-                                  setState(() => _scopeFilter = c.$1),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
+                    onSearchTap: () =>
+                        Navigator.of(context).pushNamed(RouteNames.search),
+                    onNotificationsTap: () => Navigator.of(context)
+                        .pushNamed(RouteNames.notifications),
                   ),
-                  AzureCurvedSheet(
-                    child: filtered.isEmpty
-                        ? AppCard(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TealProgressHeroCard(
+                          headline:
+                              '${visibleProjects.length} research projects underway',
+                          subtitle:
+                              'Average completion across accessible projects',
+                          buttonLabel: 'New Project',
+                          onButtonTap: () => _showCreateProjectDialog(context),
+                          progressPercent: avgProgress,
+                        ),
+                        const SizedBox(height: 16),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: chips.map((c) {
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text(c.$2),
+                                  selected: _scopeFilter == c.$1,
+                                  showCheckmark: false,
+                                  onSelected: (_) =>
+                                      setState(() => _scopeFilter = c.$1),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        if (filtered.isEmpty)
+                          AppCard(
                             showShadow: true,
                             child: AppEmptyState(
                               icon: Icons.workspaces_outline,
@@ -286,17 +303,23 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                               ),
                             ),
                           )
-                        : Column(
+                        else
+                          Column(
                             children: [
                               for (var i = 0; i < filtered.length; i++)
                                 Padding(
                                   padding: EdgeInsets.only(
                                     bottom: i == filtered.length - 1 ? 0 : 12,
                                   ),
-                                  child: ProjectCard(project: filtered[i]),
+                                  child: ProjectCard(
+                                    project: filtered[i],
+                                    usePeachTone: i.isEven,
+                                  ),
                                 ),
                             ],
                           ),
+                      ],
+                    ),
                   ),
                 ],
               ),

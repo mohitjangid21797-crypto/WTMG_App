@@ -5,6 +5,7 @@ import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
+import '../../core/widgets/editorial_hero_widgets.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
@@ -254,7 +255,7 @@ class ReportsScreen extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF1E3A8A),
+                                        color: Color(0xFF1A434E),
                                         letterSpacing: 0.4,
                                       ),
                                     ),
@@ -276,10 +277,10 @@ class ReportsScreen extends StatelessWidget {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: const Color(0xFFFCEBDD),
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: const Color(0xFFBFDBFE),
+                                    color: const Color(0xFFF5A64B),
                                   ),
                                 ),
                                 child: const Text(
@@ -287,7 +288,7 @@ class ReportsScreen extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF1D4ED8),
+                                    color: Color(0xFF1A434E),
                                   ),
                                 ),
                               ),
@@ -478,6 +479,7 @@ class ReportsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final visibleTasks = appState.visibleTasks;
     final metrics = _computeMetrics(appState);
 
@@ -490,15 +492,29 @@ class ReportsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              TealProgressHeroCard(
+                headline:
+                    '${metrics.doneTasks} of ${metrics.totalTasks} visible tasks completed',
+                subtitle:
+                    'Avg project progress ${metrics.avgProjectProgress}% across ${metrics.visibleProjectCount} projects',
+                buttonLabel: 'Report Preview',
+                onButtonTap: () => _showPdfExportDialog(context, appState),
+                progressPercent: metrics.completionRate,
+              ),
+              const SizedBox(height: 14),
               AppCard(
                 backgroundColor:
-                    theme.colorScheme.primaryContainer.withAlpha(42),
+                    isDark ? AppColors.darkPeachCard : AppColors.peachCard,
+                borderColor: isDark
+                    ? AppColors.darkBorder
+                    : AppColors.peachRingTint,
+                showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.analytics_outlined,
-                      color: theme.colorScheme.primary,
+                      color: AppColors.amberDeep,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -520,7 +536,9 @@ class ReportsScreen extends StatelessWidget {
                       label: 'Visible Tasks',
                       value: '${metrics.totalTasks}',
                       icon: Icons.task_alt_rounded,
-                      color: AppColors.azurePrimary,
+                      color: isDark
+                          ? AppColors.amberAccent
+                          : AppColors.tealDeep,
                     ),
                     _ReportMetric(
                       label: 'Completion Rate',
@@ -540,7 +558,7 @@ class ReportsScreen extends StatelessWidget {
                       label: 'Avg Progress',
                       value: '${metrics.avgTaskProgress}%',
                       icon: Icons.trending_up_rounded,
-                      color: AppColors.warningAmber,
+                      color: AppColors.amberDeep,
                     ),
                   ];
 

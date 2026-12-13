@@ -82,13 +82,15 @@ class _SignInScreenState extends State<SignInScreen> {
                     isDark: theme.brightness == Brightness.dark,
                   ),
                   borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.azurePrimary.withAlpha(60),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  boxShadow: theme.brightness == Brightness.dark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: AppColors.tealDeep.withAlpha(46),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
                 ),
                 child: Row(
                   children: [
@@ -96,12 +98,12 @@ class _SignInScreenState extends State<SignInScreen> {
                       width: 46,
                       height: 46,
                       decoration: BoxDecoration(
-                        color: Colors.white.withAlpha(38),
+                        color: Colors.white.withAlpha(28),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
                         Icons.water_drop_outlined,
-                        color: Colors.white,
+                        color: AppColors.amberAccent,
                         size: 24,
                       ),
                     ),

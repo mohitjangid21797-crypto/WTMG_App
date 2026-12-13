@@ -4,7 +4,7 @@ import '../../core/constants/demo_constants.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
-import '../../core/widgets/azure_curved_layout.dart';
+import '../../core/widgets/editorial_hero_widgets.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
@@ -46,16 +46,24 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
   DeadlineFilter _deadlineFilter = DeadlineFilter.all;
   DateTime? _selectedDate;
 
-  static const List<String> _shortWeekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  static const List<String> _shortWeekdays = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  List<AzureDayTile> _buildWeekDays(DateTime today, List<Task> tasks) {
+  List<EditorialDayOption> _buildWeekDays(DateTime today, List<Task> tasks) {
     return List.generate(7, (i) {
       final d = today.add(Duration(days: i - 1));
       final hasTasks = tasks.any((t) => _sameDay(t.dueDate, d));
-      return AzureDayTile(
+      return EditorialDayOption(
         date: d,
         dayNumber: d.day.toString().padLeft(2, '0'),
         weekdayShort: _shortWeekdays[d.weekday - 1],
@@ -116,7 +124,6 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
     final filtered = _filterTasks(appState);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
@@ -126,54 +133,47 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AzureCurvedTopHeader(
-                    title: 'My Task',
-                    subtitle: _scope.label,
-                    dateLabel: _selectedDate == null
-                        ? DemoConstants.formatDate(today)
+                  EditorialTopBar(
+                    leadingLine: 'My Tasks',
+                    accentLine: _scope.label,
+                    subtitle: _selectedDate == null
+                        ? 'All scheduled dates'
                         : DemoConstants.formatDate(_selectedDate!),
                     avatarInitials: currentUser.initials,
                     avatarColor: currentUser.avatarColor,
+                    unreadCount: appState.notificationState.unreadCount,
+                    onBackTap: Navigator.of(context).canPop()
+                        ? () => Navigator.of(context).pop()
+                        : null,
                     onAvatarTap: () => Navigator.of(context).pushNamed(
                       RouteNames.profile,
                       arguments: currentUser.id,
                     ),
-                    onAddTap: () =>
-                        Navigator.of(context).pushNamed(RouteNames.taskEdit),
-                    addTooltip: 'Create new task',
-                    leadingAction: Navigator.of(context).canPop()
-                        ? IconButton(
-                            tooltip: 'Back',
-                            icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                            onPressed: () => Navigator.of(context).pop(),
-                          )
-                        : IconButton(
-                            tooltip: 'Search tasks',
-                            icon: const Icon(Icons.search_rounded),
-                            onPressed: () => Navigator.of(context)
-                                .pushNamed(RouteNames.search),
-                          ),
-                    secondaryAction: IconButton(
-                      tooltip: 'Notifications',
-                      icon: Badge(
-                        isLabelVisible:
-                            appState.notificationState.unreadCount > 0,
-                        label:
-                            Text('${appState.notificationState.unreadCount}'),
-                        child: const Icon(Icons.notifications_outlined),
-                      ),
-                      onPressed: () => Navigator.of(context)
-                          .pushNamed(RouteNames.notifications),
-                    ),
-                    bottomChild: Column(
+                    onSearchTap: () =>
+                        Navigator.of(context).pushNamed(RouteNames.search),
+                    onNotificationsTap: () => Navigator.of(context)
+                        .pushNamed(RouteNames.notifications),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        AzureDateStrip(
+                        TealCalendarHeaderCard(
+                          headerTitle: _selectedDate == null
+                              ? DemoConstants.formatDate(today)
+                              : DemoConstants.formatDate(_selectedDate!),
+                          subtitle: '${filtered.length} matching tasks',
                           days: _buildWeekDays(today, appState.visibleTasks),
                           selectedDate: _selectedDate,
-                          onSelect: (d) => setState(() => _selectedDate = d),
+                          showAllDayOption: true,
+                          onSelectDate: (d) =>
+                              setState(() => _selectedDate = d),
+                          ctaLabel: 'Create New Task',
+                          onCtaTap: () => Navigator.of(context)
+                              .pushNamed(RouteNames.taskEdit),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
@@ -252,12 +252,18 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  AzureCurvedSheet(
-                    child: filtered.isEmpty
-                        ? AppCard(
+                        const SizedBox(height: 18),
+                        Text(
+                          _selectedDate == null
+                              ? 'Schedule Timeline'
+                              : DemoConstants.formatDate(_selectedDate!),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (filtered.isEmpty)
+                          AppCard(
                             showShadow: true,
                             child: AppEmptyState(
                               title: 'No matching tasks',
@@ -289,53 +295,49 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                               ),
                             ),
                           )
-                        : IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
+                        else
+                          Column(
+                            children: [
+                              for (var i = 0; i < filtered.length; i++) ...[
+                                if (i == 1) const WarmTimeRule(),
                                 Padding(
-                                  padding: const EdgeInsets.only(
-                                    right: 12,
-                                    top: 6,
-                                    bottom: 6,
+                                  padding: EdgeInsets.only(
+                                    bottom: i == filtered.length - 1 ? 0 : 12,
                                   ),
-                                  child: Column(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        width: 4,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(2),
+                                      SizedBox(
+                                        width: 48,
+                                        child: Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 16),
+                                          child: Text(
+                                            filtered[i].dueTimeLabel,
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                              color: theme.colorScheme
+                                                  .onSurfaceVariant,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                       Expanded(
-                                        child: Container(
-                                          width: 2,
-                                          color: Colors.white.withAlpha(90),
+                                        child: TaskTile(
+                                          task: filtered[i],
+                                          usePeachTone: i.isEven,
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Column(
-                                    children: [
-                                      for (var i = 0; i < filtered.length; i++)
-                                        Padding(
-                                          padding: EdgeInsets.only(
-                                            bottom:
-                                                i == filtered.length - 1 ? 0 : 12,
-                                          ),
-                                          child: TaskTile(task: filtered[i]),
-                                        ),
                                     ],
                                   ),
                                 ),
                               ],
-                            ),
+                            ],
                           ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -362,11 +364,11 @@ class _FilterDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.azureBorder),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
@@ -374,7 +376,7 @@ class _FilterDropdown<T> extends StatelessWidget {
           isDense: true,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
           items: items,
           onChanged: onChanged,

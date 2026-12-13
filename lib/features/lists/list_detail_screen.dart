@@ -164,7 +164,10 @@ class ListDetailScreen extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: tasks.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) => TaskTile(task: tasks[index]),
+                  itemBuilder: (context, index) => TaskTile(
+                    task: tasks[index],
+                    usePeachTone: index.isOdd,
+                  ),
                 ),
               const SizedBox(height: 72),
             ],

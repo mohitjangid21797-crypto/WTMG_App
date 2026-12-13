@@ -21,13 +21,13 @@ class AppSearchField extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: isDark
             ? null
             : [
                 BoxShadow(
                   color: AppColors.charcoalInk.withAlpha(8),
-                  blurRadius: 12,
+                  blurRadius: 14,
                   offset: const Offset(0, 4),
                 ),
               ],
@@ -38,9 +38,9 @@ class AppSearchField extends StatelessWidget {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: hintText,
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search_rounded,
-            color: AppColors.azurePrimary,
+            color: isDark ? AppColors.amberAccent : AppColors.tealDeep,
           ),
           suffixIcon: controller.text.isNotEmpty
               ? IconButton(
@@ -54,23 +54,22 @@ class AppSearchField extends StatelessWidget {
                 )
               : null,
           filled: true,
-          fillColor:
-              isDark ? AppColors.darkSurface : Colors.white,
+          fillColor: isDark ? AppColors.darkSurface : Colors.white,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(24),
             borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(24),
             borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(24),
             borderSide:
-                const BorderSide(color: AppColors.azurePrimary, width: 1.6),
+                const BorderSide(color: AppColors.amberAccent, width: 1.6),
           ),
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
+            horizontal: 16,
             vertical: 14,
           ),
           isDense: true,

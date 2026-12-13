@@ -236,15 +236,20 @@ class TeamScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppCard(
-                backgroundColor:
-                    theme.colorScheme.primaryContainer.withAlpha(42),
+                backgroundColor: theme.brightness == Brightness.dark
+                    ? AppColors.darkPeachCard
+                    : AppColors.peachCard,
+                borderColor: theme.brightness == Brightness.dark
+                    ? AppColors.darkBorder
+                    : AppColors.peachRingTint,
+                showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.info_outline,
                       size: 18,
-                      color: theme.colorScheme.primary,
+                      color: AppColors.amberDeep,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -279,8 +284,8 @@ class TeamScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.azureBorder,
-                              width: 1.5,
+                              color: AppColors.amberAccent,
+                              width: 1.8,
                             ),
                           ),
                           child: CircleAvatar(

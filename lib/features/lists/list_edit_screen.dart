@@ -67,7 +67,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
           id: id,
           name: catName.isEmpty ? 'General Research' : catName,
           iconLabel: 'modeling',
-          displayColor: AppColors.azurePrimary,
+          displayColor: AppColors.tealDeep,
           description: 'Workspace task category',
         ),
       );
@@ -123,8 +123,10 @@ class _ListEditScreenState extends State<ListEditScreen> {
     final categories = appState.listState.categories;
     final isNew = widget.existingList == null;
 
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           child: ContentWidth(
@@ -147,12 +149,14 @@ class _ListEditScreenState extends State<ListEditScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppColors.azureSoftFill,
-                          borderRadius: BorderRadius.circular(12),
+                          color: isDark
+                              ? AppColors.darkPeachCard
+                              : AppColors.peachCard,
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: const Icon(
                           Icons.list_alt_rounded,
-                          color: AppColors.azurePrimary,
+                          color: AppColors.amberDeep,
                           size: 22,
                         ),
                       ),
