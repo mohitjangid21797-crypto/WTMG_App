@@ -42,10 +42,18 @@ class ListCard extends StatelessWidget {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? tint.withAlpha(42)
-                        : AppColors.azureIconCircle,
+                    gradient: isDark ? null : AppColors.iconCircleGradient,
+                    color: isDark ? tint.withAlpha(42) : null,
                     shape: BoxShape.circle,
+                    boxShadow: isDark
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: AppColors.azurePrimary.withAlpha(40),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                   ),
                   child: Icon(
                     workList.type == WorkListType.personal
@@ -108,7 +116,7 @@ class ListCard extends StatelessWidget {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 11,
                   vertical: 5,
                 ),
                 decoration: const BoxDecoration(
@@ -118,13 +126,24 @@ class ListCard extends StatelessWidget {
                     bottomRight: Radius.circular(18),
                   ),
                 ),
-                child: Text(
-                  '$taskCount ${taskCount == 1 ? 'task' : 'tasks'}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 11,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$taskCount ${taskCount == 1 ? 'task' : 'tasks'}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -5,6 +5,7 @@ import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../data/models/app_user.dart';
 import '../../../data/models/task.dart';
+import '../../../data/models/task_status.dart';
 import '../../../state/app_state.dart';
 
 class TaskTile extends StatelessWidget {
@@ -25,6 +26,7 @@ class TaskTile extends StatelessWidget {
     final category = appState.listState.categoriesById[task.categoryId];
     final list = appState.listState.listsById[task.listId];
     final isOverdue = task.isOverdue(DemoConstants.demoReferenceToday);
+    final isDone = task.status == TaskStatus.done;
 
     final assignees = task.assigneeIds
         .map((id) => appState.userState.usersById[id])
@@ -57,15 +59,25 @@ class TaskTile extends StatelessWidget {
             runSpacing: 4,
             children: [
               for (final u in shown)
-                CircleAvatar(
-                  radius: 12,
-                  backgroundColor: u.avatarColor,
-                  foregroundColor: Colors.white,
-                  child: Text(
-                    u.initials,
-                    style: const TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
+                Container(
+                  padding: const EdgeInsets.all(1),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDark ? AppColors.darkBorder : Colors.white,
+                      width: 1,
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: 11,
+                    backgroundColor: u.avatarColor,
+                    foregroundColor: Colors.white,
+                    child: Text(
+                      u.initials,
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -91,15 +103,25 @@ class TaskTile extends StatelessWidget {
 
       final iconData = category?.iconData ?? Icons.assignment_outlined;
       return Container(
-        width: 52,
-        height: 52,
+        width: 50,
+        height: 50,
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurfaceSubtle : AppColors.azureIconCircle,
+          gradient: isDark ? null : AppColors.iconCircleGradient,
+          color: isDark ? AppColors.darkSurfaceSubtle : null,
           shape: BoxShape.circle,
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.azurePrimary.withAlpha(42),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Icon(
           iconData,
-          size: 24,
+          size: 23,
           color: isDark ? AppColors.azurePrimary : Colors.white,
         ),
       );
@@ -109,14 +131,24 @@ class TaskTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
+        border: Border.all(
+          color: isOverdue
+              ? AppColors.dangerRed.withAlpha(90)
+              : theme.colorScheme.outlineVariant.withAlpha(isDark ? 210 : 155),
+          width: 1,
+        ),
         boxShadow: isDark
             ? null
             : [
                 BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(14),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
+                  color: AppColors.charcoalInk.withAlpha(13),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+                BoxShadow(
+                  color: AppColors.charcoalInk.withAlpha(5),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
                 ),
               ],
       ),
@@ -152,6 +184,12 @@ class TaskTile extends StatelessWidget {
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
                                     height: 1.3,
+                                    decoration: isDone
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                    color: isDone
+                                        ? theme.colorScheme.onSurfaceVariant
+                                        : theme.colorScheme.onSurface,
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -206,6 +244,16 @@ class TaskTile extends StatelessWidget {
                               StatusChip.fromPriority(task.priority),
                             ],
                           ),
+                          if (task.progress > 0 && task.progress < 100) ...[
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                value: task.progress / 100,
+                                minHeight: 4,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -230,7 +278,7 @@ class TaskTile extends StatelessWidget {
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
+                      horizontal: 11,
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
@@ -242,14 +290,25 @@ class TaskTile extends StatelessWidget {
                         bottomRight: Radius.circular(18),
                       ),
                     ),
-                    child: Text(
-                      '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.1,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 11,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.1,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

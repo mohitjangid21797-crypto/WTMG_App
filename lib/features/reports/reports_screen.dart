@@ -519,16 +519,19 @@ class ReportsScreen extends StatelessWidget {
                     _ReportMetric(
                       label: 'Visible Tasks',
                       value: '${metrics.totalTasks}',
-                      color: theme.colorScheme.primary,
+                      icon: Icons.task_alt_rounded,
+                      color: AppColors.azurePrimary,
                     ),
                     _ReportMetric(
                       label: 'Completion Rate',
                       value: '${metrics.completionRate}%',
+                      icon: Icons.verified_outlined,
                       color: AppColors.successGreen,
                     ),
                     _ReportMetric(
                       label: 'Overdue',
                       value: '${metrics.overdueTasks}',
+                      icon: Icons.schedule_rounded,
                       color: metrics.overdueTasks > 0
                           ? theme.colorScheme.error
                           : AppColors.successGreen,
@@ -536,6 +539,7 @@ class ReportsScreen extends StatelessWidget {
                     _ReportMetric(
                       label: 'Avg Progress',
                       value: '${metrics.avgTaskProgress}%',
+                      icon: Icons.trending_up_rounded,
                       color: AppColors.warningAmber,
                     ),
                   ];
@@ -796,11 +800,13 @@ class _ReportMetric extends StatelessWidget {
   const _ReportMetric({
     required this.label,
     required this.value,
+    required this.icon,
     required this.color,
   });
 
   final String label;
   final String value;
+  final IconData icon;
   final Color color;
 
   @override
@@ -812,19 +818,40 @@ class _ReportMetric extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            value,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: color,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  value,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: color.withAlpha(22),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 17, color: color),
+              ),
+            ],
           ),
+          const SizedBox(height: 8),
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

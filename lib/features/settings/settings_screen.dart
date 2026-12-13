@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
@@ -91,9 +92,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     ListTile(
                       leading: CircleAvatar(
+                        radius: 20,
                         backgroundColor: user.avatarColor,
                         foregroundColor: Colors.white,
-                        child: Text(user.initials),
+                        child: Text(
+                          user.initials,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
                       title: Text(
                         user.displayName,
@@ -102,25 +107,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: Text(
                         '${user.academicRank.label}${user.hasAnyAdminRole ? ' · ${user.adminRoles.map((r) => r.label).join(', ')}' : ''}',
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context)
                           .pushNamed(RouteNames.profileSettings),
                     ),
-                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                    Divider(
+                      height: 1,
+                      indent: 68,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
                     ListTile(
-                      leading: const Icon(Icons.notifications_outlined),
-                      title: const Text('Notification Preferences'),
+                      leading: _SettingsIconBadge(
+                        icon: Icons.notifications_outlined,
+                        color: AppColors.azurePrimary,
+                      ),
+                      title: const Text(
+                        'Notification Preferences',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: const Text('Quiet hours & alert triggers'),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context)
                           .pushNamed(RouteNames.notificationSettings),
                     ),
-                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                    Divider(
+                      height: 1,
+                      indent: 68,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
                     ListTile(
-                      leading: const Icon(Icons.backup_outlined),
-                      title: const Text('Backup & Data Portability'),
+                      leading: _SettingsIconBadge(
+                        icon: Icons.backup_outlined,
+                        color: AppColors.secondaryTeal,
+                      ),
+                      title: const Text(
+                        'Backup & Data Portability',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: const Text('Export or restore JSON backups'),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () =>
                           Navigator.of(context).pushNamed(RouteNames.backup),
                     ),
@@ -230,37 +255,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.admin_panel_settings_outlined),
-                      title: const Text('Group Admin'),
+                      leading: _SettingsIconBadge(
+                        icon: Icons.admin_panel_settings_outlined,
+                        color: AppColors.indigoAccent,
+                      ),
+                      title: const Text(
+                        'Group Admin',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: const Text(
                         'Approvals, roles, categories, and group backups',
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () =>
                           Navigator.of(context).pushNamed(RouteNames.admin),
                     ),
-                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                    Divider(
+                      height: 1,
+                      indent: 68,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
                     ListTile(
-                      leading: const Icon(Icons.login_outlined),
-                      title: const Text('Account & Access'),
+                      leading: _SettingsIconBadge(
+                        icon: Icons.login_outlined,
+                        color: AppColors.azurePrimary,
+                      ),
+                      title: const Text(
+                        'Account & Access',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: const Text(
                         'Sign in, request group access, or update password',
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context)
                           .pushNamed(RouteNames.authSignIn),
                     ),
-                    Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                    Divider(
+                      height: 1,
+                      indent: 68,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
                     ListTile(
-                      leading: Icon(
-                        Icons.delete_forever_outlined,
+                      leading: _SettingsIconBadge(
+                        icon: Icons.delete_forever_outlined,
                         color: theme.colorScheme.error,
                       ),
                       title: Text(
                         'Clear All Workspace Data',
                         style: TextStyle(
                           color: theme.colorScheme.error,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       subtitle: const Text(
@@ -276,6 +321,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SettingsIconBadge extends StatelessWidget {
+  const _SettingsIconBadge({
+    required this.icon,
+    required this.color,
+  });
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: color.withAlpha(22),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 20, color: color),
     );
   }
 }

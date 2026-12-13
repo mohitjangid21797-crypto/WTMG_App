@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/app_card.dart';
@@ -177,8 +178,13 @@ class DemoRoleBanner extends StatelessWidget {
         ? 'Member view'
         : currentUser.adminRoles.map((r) => r.label).join(', ');
 
+    final isDark = theme.brightness == Brightness.dark;
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      backgroundColor:
+          isDark ? AppColors.darkSurfaceSubtle : AppColors.azureSoftFill.withAlpha(115),
+      borderColor: isDark ? AppColors.darkBorder : AppColors.azureBorder,
+      showShadow: false,
       onTap: () => _openRoleSwitcherSheet(context),
       child: Row(
         children: [
@@ -187,12 +193,12 @@ class DemoRoleBanner extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: theme.colorScheme.primary.withAlpha(90),
-                width: 1.5,
+                color: AppColors.azurePrimary.withAlpha(130),
+                width: 1.6,
               ),
             ),
             child: CircleAvatar(
-              radius: 20,
+              radius: 19,
               backgroundColor: currentUser.avatarColor,
               foregroundColor: Colors.white,
               child: Text(
@@ -212,7 +218,7 @@ class DemoRoleBanner extends StatelessWidget {
                 Text(
                   currentUser.displayName,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -226,6 +232,7 @@ class DemoRoleBanner extends StatelessWidget {
                   ].join(' · '),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -234,10 +241,33 @@ class DemoRoleBanner extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          OutlinedButton.icon(
-            onPressed: () => _openRoleSwitcherSheet(context),
-            icon: const Icon(Icons.swap_horiz_rounded, size: 17),
-            label: const Text('Switch'),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkSurface : Colors.white,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: isDark ? AppColors.darkBorder : AppColors.azureBorder,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.swap_horiz_rounded,
+                  size: 16,
+                  color: AppColors.azurePrimary,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  'Switch',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.azurePrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

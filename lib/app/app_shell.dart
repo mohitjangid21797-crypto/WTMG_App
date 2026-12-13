@@ -73,12 +73,21 @@ class _AppShellState extends State<AppShell> {
                 child: Column(
                   children: [
                     Container(
-                      width: 42,
-                      height: 42,
+                      width: 44,
+                      height: 44,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: AppColors.azurePrimary,
+                        gradient: AppColors.azureHeroGradient(
+                          isDark: theme.brightness == Brightness.dark,
+                        ),
                         borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.azurePrimary.withAlpha(70),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
                       child: const Icon(
                         Icons.water_drop_outlined,
@@ -174,9 +183,21 @@ class _AppShellState extends State<AppShell> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
           border: Border(
-            top: BorderSide(color: theme.colorScheme.outlineVariant),
+            top: BorderSide(
+              color: theme.colorScheme.outlineVariant.withAlpha(150),
+            ),
           ),
+          boxShadow: theme.brightness == Brightness.dark
+              ? null
+              : [
+                  BoxShadow(
+                    color: AppColors.charcoalInk.withAlpha(10),
+                    blurRadius: 14,
+                    offset: const Offset(0, -3),
+                  ),
+                ],
         ),
         child: NavigationBar(
           selectedIndex: phoneIndex,
@@ -319,16 +340,32 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                     ),
                   ListTile(
                     leading: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: AppColors.azureIconCircle,
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        gradient: theme.brightness == Brightness.dark
+                            ? null
+                            : AppColors.iconCircleGradient,
+                        color: theme.brightness == Brightness.dark
+                            ? AppColors.darkSurfaceSubtle
+                            : null,
                         shape: BoxShape.circle,
+                        boxShadow: theme.brightness == Brightness.dark
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: AppColors.azurePrimary.withAlpha(38),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                       ),
                       child: Icon(
                         items[i].$3,
                         size: 20,
-                        color: Colors.white,
+                        color: theme.brightness == Brightness.dark
+                            ? AppColors.azurePrimary
+                            : Colors.white,
                       ),
                     ),
                     title: Text(

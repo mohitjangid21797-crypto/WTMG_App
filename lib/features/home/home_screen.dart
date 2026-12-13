@@ -107,8 +107,23 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 children: [
                   Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.white.withAlpha(110),
+                          blurRadius: 6,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
                     width: 4,
-                    height: 36,
+                    height: 30,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(2),
@@ -117,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: Colors.white.withAlpha(90),
+                      color: Colors.white.withAlpha(85),
                     ),
                   ),
                 ],
@@ -700,11 +715,12 @@ class _MetricTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                width: 32,
-                height: 32,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: color.withAlpha(22),
-                  borderRadius: BorderRadius.circular(10),
+                  color: color.withAlpha(24),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: color.withAlpha(42), width: 0.9),
                 ),
                 child: Icon(icon, size: 17, color: color),
               ),

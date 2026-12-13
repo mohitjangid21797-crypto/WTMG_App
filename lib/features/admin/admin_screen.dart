@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
@@ -148,20 +149,32 @@ class AdminScreen extends StatelessWidget {
                       if (i > 0)
                         Divider(
                           height: 1,
-                          indent: 56,
+                          indent: 68,
                           color: theme.colorScheme.outlineVariant,
                         ),
                       ListTile(
                         isThreeLine: true,
-                        leading: Icon(
-                          entries[i].$3,
-                          color: entries[i].$5
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: (entries[i].$5
+                                    ? AppColors.azurePrimary
+                                    : theme.colorScheme.onSurfaceVariant)
+                                .withAlpha(22),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            entries[i].$3,
+                            size: 20,
+                            color: entries[i].$5
+                                ? AppColors.azurePrimary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         title: Text(
                           entries[i].$1,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 2),
@@ -174,13 +187,13 @@ class AdminScreen extends StatelessWidget {
                                 label:
                                     entries[i].$5 ? 'Unlocked' : entries[i].$6,
                                 color: entries[i].$5
-                                    ? theme.colorScheme.primary
+                                    ? AppColors.azurePrimary
                                     : theme.colorScheme.onSurfaceVariant,
                               ),
                             ],
                           ),
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () =>
                             Navigator.of(context).pushNamed(entries[i].$4),
                       ),

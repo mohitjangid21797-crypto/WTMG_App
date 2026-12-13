@@ -129,13 +129,23 @@ class _ListsScreenState extends State<ListsScreen> {
                                         Container(
                                           width: 44,
                                           height: 44,
-                                          decoration: const BoxDecoration(
-                                            color: AppColors.azureIconCircle,
+                                          decoration: BoxDecoration(
+                                            gradient: theme.brightness ==
+                                                    Brightness.dark
+                                                ? null
+                                                : AppColors.iconCircleGradient,
+                                            color: theme.brightness ==
+                                                    Brightness.dark
+                                                ? AppColors.darkSurfaceSubtle
+                                                : null,
                                             shape: BoxShape.circle,
                                           ),
-                                          child: const Icon(
+                                          child: Icon(
                                             Icons.auto_awesome_mosaic_outlined,
-                                            color: Colors.white,
+                                            color: theme.brightness ==
+                                                    Brightness.dark
+                                                ? AppColors.azurePrimary
+                                                : Colors.white,
                                             size: 20,
                                           ),
                                         ),

@@ -45,34 +45,52 @@ class AzureCurvedTopHeader extends StatelessWidget {
             Positioned(
               top: 0,
               right: 0,
-              child: GestureDetector(
-                onTap: onAvatarTap,
-                child: Container(
-                  width: 96,
-                  height: 76,
-                  padding: const EdgeInsets.only(top: 14, right: 18),
-                  alignment: Alignment.topRight,
-                  decoration: const BoxDecoration(
-                    color: AppColors.azurePrimary,
-                    borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(42),
-                    ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onAvatarTap,
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(42),
                   ),
                   child: Container(
-                    padding: const EdgeInsets.all(2),
+                    width: 96,
+                    height: 76,
+                    padding: const EdgeInsets.only(top: 14, right: 18),
+                    alignment: Alignment.topRight,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      gradient: AppColors.azureHeroGradient(isDark: isDark),
+                      borderRadius: const BorderRadius.only(
+                        bottomLeft: Radius.circular(42),
+                      ),
+                      boxShadow: isDark
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: AppColors.azurePrimary.withAlpha(65),
+                                blurRadius: 14,
+                                offset: const Offset(-2, 4),
+                              ),
+                            ],
                     ),
-                    child: CircleAvatar(
-                      radius: 17,
-                      backgroundColor: avatarColor ?? AppColors.azureDeep,
-                      foregroundColor: Colors.white,
-                      child: Text(
-                        avatarInitials!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withAlpha(235),
+                          width: 1.8,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 17,
+                        backgroundColor: avatarColor ?? AppColors.azureDeep,
+                        foregroundColor: Colors.white,
+                        child: Text(
+                          avatarInitials!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
@@ -117,8 +135,8 @@ class AzureCurvedTopHeader extends StatelessWidget {
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w800,
                               color: theme.colorScheme.onSurface,
-                              fontSize: 26,
-                              letterSpacing: -0.5,
+                              fontSize: 27,
+                              letterSpacing: -0.6,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -140,15 +158,30 @@ class AzureCurvedTopHeader extends StatelessWidget {
                               if (dateLabel != null) ...[
                                 const SizedBox(width: 8),
                                 Flexible(
-                                  child: Text(
-                                    dateLabel!,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.w500,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 3,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.end,
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? AppColors.darkSurfaceSubtle
+                                          : AppColors.azureSoftFill,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      dateLabel!,
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color: isDark
+                                            ? AppColors.darkMutedText
+                                            : AppColors.azureDeep,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.end,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -161,21 +194,33 @@ class AzureCurvedTopHeader extends StatelessWidget {
                       const SizedBox(width: 14),
                       Tooltip(
                         message: addTooltip,
-                        child: Material(
-                          color: AppColors.azurePrimary,
-                          borderRadius: BorderRadius.circular(14),
-                          elevation: 3,
-                          shadowColor: AppColors.azurePrimary.withAlpha(110),
-                          child: InkWell(
-                            onTap: onAddTap,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient:
+                                AppColors.azureHeroGradient(isDark: isDark),
                             borderRadius: BorderRadius.circular(14),
-                            child: const SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Icon(
-                                Icons.add_rounded,
-                                color: Colors.white,
-                                size: 24,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.azurePrimary.withAlpha(95),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
+                            child: InkWell(
+                              onTap: onAddTap,
+                              borderRadius: BorderRadius.circular(14),
+                              child: const SizedBox(
+                                width: 46,
+                                height: 46,
+                                child: Icon(
+                                  Icons.add_rounded,
+                                  color: Colors.white,
+                                  size: 25,
+                                ),
                               ),
                             ),
                           ),
@@ -213,11 +258,20 @@ class AzureCurvedSheet extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1A3A63) : AppColors.azurePrimary,
+        gradient: AppColors.azureSheetGradient(isDark: isDark),
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(34),
-          topRight: Radius.circular(12),
+          topLeft: Radius.circular(36),
+          topRight: Radius.circular(14),
         ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.azureDeep.withAlpha(32),
+                  blurRadius: 18,
+                  offset: const Offset(0, -4),
+                ),
+              ],
       ),
       padding: padding,
       child: child,
@@ -317,25 +371,41 @@ class _DayButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Material(
-      color: selected ? AppColors.azurePrimary : theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      elevation: selected ? 2 : 0,
-      shadowColor: AppColors.azurePrimary.withAlpha(90),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(15),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
+        borderRadius: BorderRadius.circular(15),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
           constraints: const BoxConstraints(minWidth: 54),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            gradient: selected
+                ? AppColors.azureHeroGradient(isDark: isDark)
+                : null,
+            color: selected
+                ? null
+                : (isDark ? AppColors.darkSurfaceSubtle : Colors.white),
+            borderRadius: BorderRadius.circular(15),
             border: selected
                 ? null
                 : Border.all(
                     color: mutedBorder ?? AppColors.azureBorder,
                     width: 1.2,
                   ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.azurePrimary.withAlpha(80),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -357,18 +427,18 @@ class _DayButton extends StatelessWidget {
                   Text(
                     bottomLabel,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: selected
-                          ? Colors.white.withAlpha(225)
+                          ? Colors.white.withAlpha(230)
                           : theme.colorScheme.onSurfaceVariant,
                     ),
                     maxLines: 1,
                   ),
                   if (hasDot) ...[
-                    const SizedBox(width: 3),
+                    const SizedBox(width: 4),
                     Container(
-                      width: 4,
-                      height: 4,
+                      width: 5,
+                      height: 5,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color:

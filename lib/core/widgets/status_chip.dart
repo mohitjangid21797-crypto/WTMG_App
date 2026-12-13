@@ -79,10 +79,11 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(
-        color: color.withAlpha(22),
+        color: color.withAlpha(20),
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withAlpha(45), width: 0.9),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -95,7 +96,8 @@ class StatusChip extends StatelessWidget {
             label,
             style: theme.textTheme.labelSmall?.copyWith(
               color: color,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
             ),
           ),
         ],

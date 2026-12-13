@@ -296,14 +296,20 @@ class ProjectDetailScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          width: 44,
-                          height: 44,
+                          width: 46,
+                          height: 46,
                           decoration: BoxDecoration(
                             color: (project.visibleToWholeGroup
                                     ? theme.colorScheme.primary
                                     : theme.colorScheme.tertiary)
                                 .withAlpha(24),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: (project.visibleToWholeGroup
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.tertiary)
+                                  .withAlpha(45),
+                            ),
                           ),
                           child: Icon(
                             project.visibleToWholeGroup

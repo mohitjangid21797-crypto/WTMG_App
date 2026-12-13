@@ -100,10 +100,11 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
   }
 
   Widget _buildOverviewPanel(ThemeData theme, {required bool isWide}) {
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
       padding: EdgeInsets.all(isWide ? 28 : 22),
       decoration: BoxDecoration(
-        color: AppColors.azurePrimary,
+        gradient: AppColors.azureHeroGradient(isDark: isDark),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(

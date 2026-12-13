@@ -38,19 +38,27 @@ class ProjectCard extends StatelessWidget {
                 Row(
                   children: [
                     Container(
-                      width: 44,
-                      height: 44,
+                      width: 46,
+                      height: 46,
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? accent.withAlpha(42)
-                            : AppColors.azureIconCircle,
+                        gradient: isDark ? null : AppColors.iconCircleGradient,
+                        color: isDark ? accent.withAlpha(42) : null,
                         shape: BoxShape.circle,
+                        boxShadow: isDark
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: AppColors.azurePrimary.withAlpha(40),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                       ),
                       child: Icon(
                         project.visibleToWholeGroup
                             ? Icons.public_outlined
                             : Icons.lock_outline,
-                        size: 20,
+                        size: 21,
                         color: isDark ? accent : Colors.white,
                       ),
                     ),
@@ -67,11 +75,12 @@ class ProjectCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             project.visibilityLabel,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: accent,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -94,10 +103,13 @@ class ProjectCard extends StatelessWidget {
                 ],
                 const SizedBox(height: 12),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
                     value: project.progress / 100,
-                    minHeight: 5,
+                    minHeight: 6,
+                    color: project.progress >= 100
+                        ? AppColors.successGreen
+                        : AppColors.azurePrimary,
                   ),
                 ),
               ],
@@ -124,9 +136,11 @@ class ProjectCard extends StatelessWidget {
                   horizontal: 12,
                   vertical: 5,
                 ),
-                decoration: const BoxDecoration(
-                  color: AppColors.charcoalInk,
-                  borderRadius: BorderRadius.only(
+                decoration: BoxDecoration(
+                  color: project.progress >= 100
+                      ? AppColors.successGreen
+                      : AppColors.charcoalInk,
+                  borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(12),
                     bottomRight: Radius.circular(18),
                   ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../constants/app_colors.dart';
 
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
@@ -17,6 +18,7 @@ class AppEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
@@ -26,23 +28,33 @@ class AppEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withAlpha(16),
-                  borderRadius: BorderRadius.circular(14),
+                  gradient: isDark ? null : AppColors.iconCircleGradient,
+                  color: isDark ? AppColors.darkSurfaceSubtle : null,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: AppColors.azurePrimary.withAlpha(40),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                 ),
                 child: Icon(
                   icon,
-                  size: 24,
-                  color: theme.colorScheme.primary,
+                  size: 26,
+                  color: isDark ? AppColors.azurePrimary : Colors.white,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 title,
                 style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
                 textAlign: TextAlign.center,
               ),
