@@ -109,6 +109,11 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList()
       ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
 
+    final activeTasksCount =
+        visibleTasks.where((t) => t.status != TaskStatus.done).length;
+    final headerCount =
+        todaysTasks.isNotEmpty ? todaysTasks.length : activeTasksCount;
+
     final overdueTasks =
         visibleTasks.where((t) => t.isOverdue(today)).toList();
     final blockedTasks = visibleTasks
@@ -152,6 +157,9 @@ class _HomeScreenState extends State<HomeScreen> {
       dayCollaborators.addAll(appState.userState.users.take(5));
     }
 
+    final blueAccent =
+        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
+
     final quickDestinations = [
       (
         'Tasks',
@@ -160,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
             () => Navigator.of(context).pushNamed(RouteNames.myTasks),
       ),
       (
-        'Calendar',
+        'Schedule',
         Icons.calendar_month_outlined,
         () => Navigator.of(context).pushNamed(RouteNames.calendar),
       ),
@@ -193,10 +201,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   EditorialTopBar(
-                    leadingLine: 'Good day',
-                    accentLine: currentUser.displayName,
+                    leadingLine: '',
+                    accentLine: 'Hello ${currentUser.displayName}',
                     subtitle:
-                        '${appState.userState.groupDetails.groupName} · ${currentUser.academicRank.shortLabel}',
+                        "You've $headerCount ${headerCount == 1 ? 'task' : 'tasks'} today!",
                     avatarInitials: currentUser.initials,
                     avatarColor: currentUser.avatarColor,
                     unreadCount: appState.notificationState.unreadCount,
@@ -204,8 +212,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       RouteNames.profile,
                       arguments: currentUser.id,
                     ),
-                    onSearchTap: () =>
-                        Navigator.of(context).pushNamed(RouteNames.search),
                     onNotificationsTap: () => Navigator.of(context)
                         .pushNamed(RouteNames.notifications),
                   ),
@@ -218,32 +224,31 @@ class _HomeScreenState extends State<HomeScreen> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Dark search launcher bar matching Screen 2 of visual reference
+                            // Clean white search launcher matching the attached UI kit
                             AppCard(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 12,
                               ),
-                              borderRadius: 16,
+                              borderRadius: 14,
                               backgroundColor: isDark
                                   ? AppColors.darkSurface
                                   : Colors.white,
-                              borderColor: isDark
-                                  ? AppColors.darkBorder
-                                  : AppColors.lightBorder,
+                              borderColor: theme.colorScheme.outlineVariant,
+                              showShadow: !isDark,
                               onTap: () => Navigator.of(context)
                                   .pushNamed(RouteNames.search),
                               child: Row(
                                 children: [
                                   Icon(
                                     Icons.search_rounded,
-                                    size: 19,
+                                    size: 20,
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
-                                      'Search tasks, projects, comments...',
+                                      'Search',
                                       style:
                                           theme.textTheme.bodyMedium?.copyWith(
                                         color:
@@ -253,10 +258,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                   Icon(
                                     Icons.tune_rounded,
-                                    size: 18,
-                                    color: isDark
-                                        ? AppColors.cyanPrimary
-                                        : AppColors.cyanDeep,
+                                    size: 19,
+                                    color: blueAccent,
                                   ),
                                 ],
                               ),
@@ -274,9 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       avatar: Icon(
                                         dest.$2,
                                         size: 16,
-                                        color: isDark
-                                            ? AppColors.cyanPrimary
-                                            : AppColors.cyanDeep,
+                                        color: blueAccent,
                                       ),
                                       label: Text(dest.$1),
                                       onPressed: dest.$3,
@@ -289,9 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 20),
                               AppSectionHeader(
                                 title: 'My Projects',
-                                subtitle:
-                                    'Active research milestones & team momentum',
-                                seeAllLabel: 'see all',
+                                seeAllLabel: 'See All',
                                 onSeeAllTap: widget.onViewListsProjectsTap ??
                                     () => Navigator.of(context)
                                         .pushNamed(RouteNames.projects),
@@ -307,27 +306,46 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 22),
                             AppSectionHeader(
-                              title: 'Progress',
-                              subtitle:
-                                  'Daily research focus & scheduled team activity',
-                              seeAllLabel: 'see all',
-                              onSeeAllTap: () => Navigator.of(context)
-                                  .pushNamed(RouteNames.reports),
+                              title: _selectedDate == null
+                                  ? 'Ongoing Task'
+                                  : 'Tasks on ${DemoConstants.formatDate(_selectedDate!)}',
+                              seeAllLabel: 'See All',
+                              onSeeAllTap: widget.onViewTasksTap ??
+                                  () => Navigator.of(context)
+                                      .pushNamed(RouteNames.myTasks),
                             ),
-                            TealProgressHeroCard(
-                              headline: completionPct >= 75
-                                  ? 'Create and Check Daily Research Tasks'
-                                  : '$doneCount of ${visibleTasks.length} research tasks complete',
-                              subtitle:
-                                  '${todaysTasks.length} scheduled · ${overdueTasks.length} overdue · ${reviewsAwaiting.length} reviews · ${blockedTasks.length} blocked',
-                              buttonLabel: 'Create New Task',
-                              onButtonTap: () => Navigator.of(context)
-                                  .pushNamed(RouteNames.taskEdit),
-                              progressPercent: completionPct,
-                            ),
-                            const SizedBox(height: 14),
+                            if (streamTasks.isEmpty)
+                              AppCard(
+                                showShadow: true,
+                                child: AppEmptyState(
+                                  icon: Icons.check_circle_outline_rounded,
+                                  title: 'Nothing due on this day',
+                                  message:
+                                      'Create a new research task or select another day below.',
+                                  action: FilledButton.icon(
+                                    onPressed: () => Navigator.of(context)
+                                        .pushNamed(RouteNames.taskEdit),
+                                    icon: const Icon(Icons.add_rounded, size: 18),
+                                    label: const Text('Create Task'),
+                                  ),
+                                ),
+                              )
+                            else
+                              ResearchStreamTimeline(
+                                tasks: streamTasks,
+                                projectsById: appState.listState.projectsById,
+                                listsById: appState.listState.listsById,
+                                usersById: appState.userState.usersById,
+                                showDateOnRail: todaysTasks.isEmpty,
+                                onTaskTap: (t) =>
+                                    Navigator.of(context).pushNamed(
+                                  RouteNames.taskDetail,
+                                  arguments: t.id,
+                                ),
+                              ),
+                            const SizedBox(height: 20),
                             TealCalendarHeaderCard(
                               headerTitle: _selectedDate == null
                                   ? 'This Week'
@@ -355,8 +373,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Expanded(
                                           child: UserAvatarStack(
                                             users: dayCollaborators,
-                                            maxVisible: 5,
-                                            radius: 13.5,
+                                            maxVisible: 4,
+                                            radius: 12.5,
                                             backgroundColor: isDark
                                                 ? AppColors.darkSurface
                                                 : Colors.white,
@@ -369,10 +387,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                             Icons.calendar_month_outlined,
                                             size: 16,
                                           ),
-                                          label: const Text('Calendar'),
+                                          label: const Text('Schedule'),
                                         ),
                                       ],
                                     ),
+                            ),
+                            const SizedBox(height: 18),
+                            TealProgressHeroCard(
+                              headline: completionPct >= 75
+                                  ? 'Track Daily Research Milestones'
+                                  : '$doneCount of ${visibleTasks.length} research tasks complete',
+                              subtitle:
+                                  '${todaysTasks.length} scheduled · ${overdueTasks.length} overdue · ${reviewsAwaiting.length} reviews · ${blockedTasks.length} blocked',
+                              buttonLabel: 'Create New Task',
+                              onButtonTap: () => Navigator.of(context)
+                                  .pushNamed(RouteNames.taskEdit),
+                              progressPercent: completionPct,
                             ),
                             if (focusTask != null) ...[
                               const SizedBox(height: 18),
@@ -397,47 +427,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 20),
-                            AppSectionHeader(
-                              title: _selectedDate == null
-                                  ? "Today's Tasks"
-                                  : 'Tasks on ${DemoConstants.formatDate(_selectedDate!)}',
-                              subtitle:
-                                  'Connected chronological research stream',
-                              seeAllLabel: 'see all',
-                              onSeeAllTap: widget.onViewTasksTap ??
-                                  () => Navigator.of(context)
-                                      .pushNamed(RouteNames.myTasks),
-                            ),
-                            if (streamTasks.isEmpty)
-                              AppCard(
-                                showShadow: true,
-                                child: AppEmptyState(
-                                  icon: Icons.check_circle_outline_rounded,
-                                  title: 'Nothing due on this day',
-                                  message:
-                                      'Create a new research task or select another day above.',
-                                  action: FilledButton.icon(
-                                    onPressed: () => Navigator.of(context)
-                                        .pushNamed(RouteNames.taskEdit),
-                                    icon: const Icon(Icons.add_rounded, size: 18),
-                                    label: const Text('Create Task'),
-                                  ),
-                                ),
-                              )
-                            else
-                              ResearchStreamTimeline(
-                                tasks: streamTasks,
-                                projectsById: appState.listState.projectsById,
-                                listsById: appState.listState.listsById,
-                                usersById: appState.userState.usersById,
-                                showDateOnRail: todaysTasks.isEmpty,
-                                onTaskTap: (t) =>
-                                    Navigator.of(context).pushNamed(
-                                  RouteNames.taskDetail,
-                                  arguments: t.id,
-                                ),
-                              ),
                             if (currentUser.academicRank.isSeniorRole) ...[
                               const SizedBox(height: 20),
                               AppCard(
@@ -581,7 +570,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   radius: 17,
                                                   backgroundColor:
                                                       author?.avatarColor ??
-                                                          AppColors.cyanDeep,
+                                                          AppColors.royalBlue,
                                                   foregroundColor: Colors.white,
                                                   child: Text(
                                                     author?.initials ?? 'U',

@@ -98,12 +98,12 @@ class _SignInScreenState extends State<SignInScreen> {
                       width: 46,
                       height: 46,
                       decoration: BoxDecoration(
-                        color: Colors.white.withAlpha(28),
+                        color: Colors.white.withAlpha(32),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(
-                        Icons.water_drop_outlined,
-                        color: AppColors.amberAccent,
+                        Icons.workspaces_rounded,
+                        color: Colors.white,
                         size: 24,
                       ),
                     ),

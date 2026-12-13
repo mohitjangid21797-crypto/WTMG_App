@@ -31,40 +31,43 @@ class ProjectCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final today = DemoConstants.demoReferenceToday;
     final cardBg = usePeachTone
-        ? (isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard)
-        : theme.colorScheme.surface;
-    final accentColor = urgentCount > 0
-        ? AppColors.warningAmber
-        : (project.visibleToWholeGroup
-            ? AppColors.cyanPrimary
-            : AppColors.violetAccent);
+        ? (isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft)
+        : (isDark ? AppColors.darkSurface : Colors.white);
+    final borderColor = usePeachTone
+        ? (isDark ? AppColors.royalBlueBright : AppColors.royalBlue)
+        : theme.colorScheme.outlineVariant;
+    final titleColor = isDark ? Colors.white : AppColors.charcoalInk;
+    final blueAccent =
+        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
+
     final daysLeft = project.dueDate
         .difference(DateTime(today.year, today.month, today.day))
         .inDays;
     final dueCountdown = daysLeft < 0
         ? '${daysLeft.abs()}d overdue'
-        : (daysLeft == 0 ? 'Due today' : '$daysLeft days left');
+        : (daysLeft == 0 ? 'Due today' : '$daysLeft Day${daysLeft == 1 ? '' : 's'}');
 
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withAlpha(isDark ? 200 : 145),
+          color: borderColor,
+          width: usePeachTone ? 1.25 : 1,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(65),
+                  color: Colors.black.withAlpha(60),
                   blurRadius: 14,
-                  offset: const Offset(0, 6),
+                  offset: const Offset(0, 5),
                 ),
               ]
             : [
                 BoxShadow(
                   color: AppColors.charcoalInk.withAlpha(8),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
       ),
@@ -74,181 +77,172 @@ class ProjectCard extends StatelessWidget {
         child: InkWell(
           onTap: () => Navigator.of(context)
               .pushNamed(RouteNames.projectDetail, arguments: project.id),
-          child: IntrinsicHeight(
-            child: Row(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(width: 4, color: accentColor),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.cyanSoft
-                                    : AppColors.peachCard,
-                                borderRadius: BorderRadius.circular(13),
-                              ),
-                              child: Icon(
-                                project.visibleToWholeGroup
-                                    ? Icons.public_outlined
-                                    : Icons.lock_outline,
-                                size: 20,
-                                color: isDark
-                                    ? AppColors.cyanPrimary
-                                    : AppColors.cyanDeep,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    project.name,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15.5,
-                                      color: isDark
-                                          ? Colors.white
-                                          : AppColors.charcoalInk,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    project.visibilityLabel,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: isDark
-                                          ? AppColors.cyanPrimary
-                                          : AppColors.cyanDeep,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            StatusChip(
-                              label: '${project.progress}%',
-                              color: project.progress >= 100
-                                  ? AppColors.successGreen
-                                  : AppColors.cyanPrimary,
-                            ),
-                          ],
-                        ),
-                        if (project.description.trim().isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            project.description,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        SegmentedProgressBar(
-                          progress: project.progress,
-                          segmentCount: 18,
-                          height: 9,
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: members.isNotEmpty
-                                  ? UserAvatarStack(
-                                      users: members,
-                                      maxVisible: 4,
-                                      radius: 10.5,
-                                      backgroundColor: cardBg,
-                                      suffixLabel:
-                                          '${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
-                                    )
-                                  : Text(
-                                      '${DemoConstants.formatDate(project.startDate)} – ${DemoConstants.formatDate(project.dueDate)} · ${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
-                                      style:
-                                          theme.textTheme.labelSmall?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                            ),
-                            const SizedBox(width: 8),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.hourglass_bottom_rounded,
-                                  size: 13,
-                                  color: daysLeft < 0
-                                      ? AppColors.dangerRed
-                                      : theme.colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  dueCountdown,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: daysLeft < 0
-                                        ? AppColors.dangerRed
-                                        : theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        if (listCount != null ||
-                            taskCount != null ||
-                            urgentCount > 0) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            children: [
-                              if (listCount != null)
-                                StatusChip(
-                                  label:
-                                      '$listCount ${listCount == 1 ? 'list' : 'lists'}',
-                                  color: AppColors.violetAccent,
-                                  icon: Icons.list_alt_rounded,
-                                ),
-                              if (taskCount != null)
-                                StatusChip(
-                                  label:
-                                      '$taskCount ${taskCount == 1 ? 'task' : 'tasks'}',
-                                  color: AppColors.cyanPrimary,
-                                  icon: Icons.task_alt_rounded,
-                                ),
-                              if (urgentCount > 0)
-                                StatusChip(
-                                  label: '$urgentCount attention',
-                                  color: AppColors.dangerRed,
-                                  icon: Icons.warning_amber_rounded,
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
+                Row(
+                  children: [
+                    StatusChip(
+                      label: project.visibleToWholeGroup
+                          ? 'Group Visible'
+                          : 'Restricted',
+                      color: project.visibleToWholeGroup
+                          ? blueAccent
+                          : AppColors.violetAccent,
+                      icon: project.visibleToWholeGroup
+                          ? Icons.public_outlined
+                          : Icons.lock_outline,
                     ),
+                    const Spacer(),
+                    if (usePeachTone)
+                      Icon(
+                        Icons.bookmark_border_rounded,
+                        size: 18,
+                        color: titleColor,
+                      ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.more_vert_rounded,
+                      size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  project.name,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: titleColor,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  DemoConstants.formatDate(project.dueDate),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
+                if (project.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    project.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Progress',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '${project.progress}%',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: titleColor,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                SegmentedProgressBar(
+                  progress: project.progress,
+                  height: 6.5,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: members.isNotEmpty
+                          ? UserAvatarStack(
+                              users: members,
+                              maxVisible: 3,
+                              radius: 11,
+                              backgroundColor: cardBg,
+                            )
+                          : Text(
+                              '${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                    ),
+                    if (taskCount != null) ...[
+                      Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 13.5,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$taskCount',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Icon(
+                      Icons.access_time_rounded,
+                      size: 14,
+                      color: daysLeft < 0
+                          ? AppColors.dangerRed
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      dueCountdown,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: daysLeft < 0
+                            ? AppColors.dangerRed
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                if (listCount != null || urgentCount > 0) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (listCount != null)
+                        StatusChip(
+                          label:
+                              '$listCount ${listCount == 1 ? 'list' : 'lists'}',
+                          color: AppColors.violetAccent,
+                          icon: Icons.list_alt_rounded,
+                        ),
+                      if (urgentCount > 0)
+                        StatusChip(
+                          label: '$urgentCount attention',
+                          color: AppColors.dangerRed,
+                          icon: Icons.warning_amber_rounded,
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

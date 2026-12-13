@@ -16,13 +16,13 @@ class StatusChip extends StatelessWidget {
       case TaskStatus.todo:
         return StatusChip(
           label: status.label,
-          color: AppColors.darkMutedText,
+          color: AppColors.lightMutedText,
           icon: Icons.radio_button_unchecked,
         );
       case TaskStatus.inProgress:
         return StatusChip(
           label: status.label,
-          color: AppColors.cyanPrimary,
+          color: AppColors.royalBlue,
           icon: Icons.timelapse_rounded,
         );
       case TaskStatus.inReview:
@@ -51,12 +51,12 @@ class StatusChip extends StatelessWidget {
       case TaskPriority.low:
         return StatusChip(
           label: priority.label,
-          color: AppColors.darkMutedText,
+          color: AppColors.lightMutedText,
         );
       case TaskPriority.medium:
         return StatusChip(
           label: priority.label,
-          color: AppColors.violetAccent,
+          color: AppColors.royalBlue,
         );
       case TaskPriority.high:
         return StatusChip(
@@ -80,18 +80,18 @@ class StatusChip extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final effectiveColor = isDark &&
-            (color == AppColors.tealDeep || color == AppColors.cyanDeep)
-        ? AppColors.cyanPrimary
+            (color == AppColors.royalBlueDark || color == AppColors.royalBlue)
+        ? AppColors.royalBlueBright
         : color;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: effectiveColor.withAlpha(isDark ? 34 : 22),
-        borderRadius: BorderRadius.circular(14),
+        color: effectiveColor.withAlpha(isDark ? 34 : 20),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: effectiveColor.withAlpha(isDark ? 88 : 54),
-          width: 0.9,
+          color: effectiveColor.withAlpha(isDark ? 80 : 48),
+          width: 0.8,
         ),
       ),
       child: Row(

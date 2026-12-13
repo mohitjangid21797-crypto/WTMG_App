@@ -5,7 +5,7 @@ class AppSearchField extends StatelessWidget {
   const AppSearchField({
     super.key,
     required this.controller,
-    this.hintText = 'Search tasks, lists, projects, comments...',
+    this.hintText = 'Search',
     this.onChanged,
     this.onClear,
   });
@@ -21,20 +21,14 @@ class AppSearchField extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.black.withAlpha(55),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
+            ? null
             : [
                 BoxShadow(
                   color: AppColors.charcoalInk.withAlpha(8),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
                 ),
               ],
       ),
@@ -46,7 +40,7 @@ class AppSearchField extends StatelessWidget {
           hintText: hintText,
           prefixIcon: Icon(
             Icons.search_rounded,
-            color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           suffixIcon: controller.text.isNotEmpty
               ? IconButton(
@@ -58,27 +52,34 @@ class AppSearchField extends StatelessWidget {
                     onChanged?.call('');
                   },
                 )
-              : null,
+              : Icon(
+                  Icons.tune_rounded,
+                  size: 19,
+                  color: isDark
+                      ? AppColors.royalBlueBright
+                      : AppColors.royalBlue,
+                ),
           filled: true,
           fillColor: isDark ? AppColors.darkSurface : Colors.white,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide(
-              color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
-              width: 1.6,
+              color:
+                  isDark ? AppColors.royalBlueBright : AppColors.royalBlue,
+              width: 1.5,
             ),
           ),
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 14,
+            horizontal: 14,
+            vertical: 13,
           ),
           isDense: true,
         ),

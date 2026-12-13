@@ -255,7 +255,7 @@ class ReportsScreen extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xFF1A434E),
+                                        color: Color(0xFF1D4ED8),
                                         letterSpacing: 0.4,
                                       ),
                                     ),
@@ -277,10 +277,10 @@ class ReportsScreen extends StatelessWidget {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFCEBDD),
+                                  color: const Color(0xFFEFF6FF),
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: const Color(0xFFF5A64B),
+                                    color: const Color(0xFF2563EB),
                                   ),
                                 ),
                                 child: const Text(
@@ -288,7 +288,7 @@ class ReportsScreen extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF1A434E),
+                                    color: Color(0xFF1D4ED8),
                                   ),
                                 ),
                               ),
@@ -504,15 +504,17 @@ class ReportsScreen extends StatelessWidget {
               const SizedBox(height: 14),
               AppCard(
                 backgroundColor:
-                    isDark ? AppColors.cyanSoft : AppColors.peachCard,
-                borderColor: AppColors.cyanPrimary.withAlpha(isDark ? 90 : 75),
+                    isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
+                borderColor: AppColors.royalBlue.withAlpha(isDark ? 110 : 85),
                 showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
                     Icon(
                       Icons.analytics_outlined,
-                      color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
+                      color: isDark
+                          ? AppColors.royalBlueBright
+                          : AppColors.royalBlue,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -535,8 +537,8 @@ class ReportsScreen extends StatelessWidget {
                       value: '${metrics.totalTasks}',
                       icon: Icons.task_alt_rounded,
                       color: isDark
-                          ? AppColors.cyanPrimary
-                          : AppColors.cyanDeep,
+                          ? AppColors.royalBlueBright
+                          : AppColors.royalBlue,
                     ),
                     _ReportMetric(
                       label: 'Completion Rate',
@@ -641,7 +643,7 @@ class ReportsScreen extends StatelessWidget {
                       TaskStatus.done => AppColors.successGreen,
                       TaskStatus.blocked => AppColors.dangerRed,
                       TaskStatus.inReview => AppColors.violetAccent,
-                      TaskStatus.inProgress => AppColors.cyanPrimary,
+                      TaskStatus.inProgress => AppColors.royalBlue,
                       TaskStatus.todo => AppColors.warningAmber,
                     };
                     return Padding(
@@ -669,8 +671,7 @@ class ReportsScreen extends StatelessWidget {
                           const SizedBox(height: 6),
                           SegmentedProgressBar(
                             progress: pct,
-                            segmentCount: 20,
-                            height: 8,
+                            height: 6.5,
                             activeColor: barColor,
                           ),
                         ],

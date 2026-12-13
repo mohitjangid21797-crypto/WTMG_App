@@ -71,8 +71,9 @@ class _AppShellState extends State<AppShell> {
               const SizedBox(height: 16),
               AppCard(
                 backgroundColor:
-                    isDark ? AppColors.cyanSoft : AppColors.peachCard,
-                borderColor: AppColors.cyanPrimary.withAlpha(isDark ? 120 : 90),
+                    isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
+                borderColor:
+                    AppColors.royalBlue.withAlpha(isDark ? 140 : 120),
                 padding: EdgeInsets.zero,
                 showShadow: false,
                 child: ListTile(
@@ -80,8 +81,8 @@ class _AppShellState extends State<AppShell> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      gradient: AppColors.cyanButtonGradient,
-                      borderRadius: BorderRadius.circular(13),
+                      color: AppColors.royalBlue,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.add_task_rounded,
@@ -113,14 +114,14 @@ class _AppShellState extends State<AppShell> {
                         decoration: BoxDecoration(
                           color: isDark
                               ? AppColors.darkSurfaceSubtle
-                              : AppColors.peachCard,
-                          borderRadius: BorderRadius.circular(13),
+                              : AppColors.iceBlueSoft,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.list_alt_rounded,
                           color: isDark
-                              ? AppColors.cyanPrimary
-                              : AppColors.cyanDeep,
+                              ? AppColors.royalBlueBright
+                              : AppColors.royalBlue,
                         ),
                       ),
                       title: const Text(
@@ -146,14 +147,14 @@ class _AppShellState extends State<AppShell> {
                         decoration: BoxDecoration(
                           color: isDark
                               ? AppColors.darkSurfaceSubtle
-                              : AppColors.peachCard,
-                          borderRadius: BorderRadius.circular(13),
+                              : AppColors.iceBlueSoft,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.workspaces_outline,
                           color: isDark
-                              ? AppColors.cyanPrimary
-                              : AppColors.cyanDeep,
+                              ? AppColors.royalBlueBright
+                              : AppColors.royalBlue,
                         ),
                       ),
                       title: const Text(
@@ -179,14 +180,14 @@ class _AppShellState extends State<AppShell> {
                         decoration: BoxDecoration(
                           color: isDark
                               ? AppColors.darkSurfaceSubtle
-                              : AppColors.peachCard,
-                          borderRadius: BorderRadius.circular(13),
+                              : AppColors.iceBlueSoft,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.calendar_month_outlined,
                           color: isDark
-                              ? AppColors.cyanPrimary
-                              : AppColors.cyanDeep,
+                              ? AppColors.royalBlueBright
+                              : AppColors.royalBlue,
                         ),
                       ),
                       title: const Text(
@@ -240,16 +241,13 @@ class _AppShellState extends State<AppShell> {
                       height: 44,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        gradient: AppColors.azureHeroGradient(isDark: isDark),
+                        color: AppColors.royalBlue,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppColors.cyanPrimary.withAlpha(110),
-                        ),
                       ),
                       child: const Icon(
-                        Icons.water_drop_outlined,
-                        color: AppColors.cyanPrimary,
-                        size: 20,
+                        Icons.workspaces_rounded,
+                        color: Colors.white,
+                        size: 21,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -287,7 +285,7 @@ class _AppShellState extends State<AppShell> {
                 const NavigationRailDestination(
                   icon: Icon(Icons.calendar_month_outlined),
                   selectedIcon: Icon(Icons.calendar_month),
-                  label: Text('Calendar'),
+                  label: Text('Schedule'),
                 ),
                 const NavigationRailDestination(
                   icon: Icon(Icons.groups_outlined),
@@ -343,7 +341,8 @@ class _AppShellState extends State<AppShell> {
     ];
 
     final phoneIndex = _selectedIndex.clamp(0, phonePages.length - 1);
-    final activeNavColor = isDark ? AppColors.cyanPrimary : AppColors.cyanDeep;
+    final activeNavColor =
+        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
     final inactiveNavColor = theme.colorScheme.onSurfaceVariant;
 
     Widget buildNavItem({
@@ -360,7 +359,7 @@ class _AppShellState extends State<AppShell> {
           message: tooltip,
           child: InkWell(
             onTap: () => setState(() => _selectedIndex = index),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             child: SizedBox(
               height: 62,
               child: Column(
@@ -381,8 +380,8 @@ class _AppShellState extends State<AppShell> {
                           child: Container(
                             width: 7.5,
                             height: 7.5,
-                            decoration: const BoxDecoration(
-                              color: AppColors.cyanPrimary,
+                            decoration: BoxDecoration(
+                              color: activeNavColor,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -395,9 +394,7 @@ class _AppShellState extends State<AppShell> {
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected
-                          ? (isDark ? Colors.white : AppColors.charcoalInk)
-                          : inactiveNavColor,
+                      color: selected ? activeNavColor : inactiveNavColor,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -417,27 +414,25 @@ class _AppShellState extends State<AppShell> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF10151F) : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          color: isDark ? AppColors.darkSurface : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           border: Border(
             top: BorderSide(
-              color: isDark
-                  ? AppColors.darkBorder.withAlpha(200)
-                  : AppColors.lightBorder,
+              color: theme.colorScheme.outlineVariant,
             ),
           ),
           boxShadow: isDark
               ? [
                   BoxShadow(
-                    color: Colors.black.withAlpha(110),
-                    blurRadius: 20,
-                    offset: const Offset(0, -6),
+                    color: Colors.black.withAlpha(90),
+                    blurRadius: 18,
+                    offset: const Offset(0, -5),
                   ),
                 ]
               : [
                   BoxShadow(
-                    color: AppColors.charcoalInk.withAlpha(12),
-                    blurRadius: 18,
+                    color: AppColors.charcoalInk.withAlpha(10),
+                    blurRadius: 16,
                     offset: const Offset(0, -4),
                   ),
                 ],
@@ -445,7 +440,7 @@ class _AppShellState extends State<AppShell> {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 72,
+            height: 70,
             child: Row(
               children: [
                 buildNavItem(
@@ -472,22 +467,22 @@ class _AppShellState extends State<AppShell> {
                         onTap: () => _openQuickCreateSheet(context),
                         customBorder: const CircleBorder(),
                         child: Container(
-                          width: 58,
-                          height: 58,
-                          padding: const EdgeInsets.all(4.5),
+                          width: 54,
+                          height: 54,
+                          padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: AppColors.cyanPrimary
-                                .withAlpha(isDark ? 36 : 42),
+                            color: AppColors.royalBlue
+                                .withAlpha(isDark ? 36 : 26),
                             shape: BoxShape.circle,
                           ),
                           child: Container(
                             decoration: BoxDecoration(
-                              gradient: AppColors.cyanButtonGradient,
+                              color: AppColors.royalBlue,
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.cyanPrimary.withAlpha(115),
-                                  blurRadius: 14,
+                                  color: AppColors.royalBlue.withAlpha(95),
+                                  blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
                               ],
@@ -495,7 +490,7 @@ class _AppShellState extends State<AppShell> {
                             child: const Icon(
                               Icons.add_rounded,
                               color: Colors.white,
-                              size: 27,
+                              size: 26,
                             ),
                           ),
                         ),
@@ -552,7 +547,7 @@ class _ListsAndProjectsHubState extends State<_ListsAndProjectsHub> {
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: isDark ? AppColors.darkSurface : Colors.white,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
               child: Row(
@@ -605,11 +600,11 @@ class _HubPillTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      color: selected ? AppColors.cyanPrimary : Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
+      color: selected ? AppColors.royalBlue : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Text(
@@ -617,9 +612,9 @@ class _HubPillTab extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.labelLarge?.copyWith(
               color: selected
-                  ? AppColors.darkCanvas
+                  ? Colors.white
                   : theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -641,7 +636,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
 
     final planningEntries = [
       (
-        'Calendar',
+        'Schedule',
         'Hourly timeline & monthly deadline grid',
         Icons.calendar_month_outlined,
         RouteNames.calendar,
@@ -734,15 +729,15 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isDark
                             ? AppColors.darkSurfaceSubtle
-                            : AppColors.peachCard,
-                        borderRadius: BorderRadius.circular(13),
+                            : AppColors.iceBlueSoft,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         items[i].$3,
                         size: 20,
                         color: isDark
-                            ? AppColors.cyanPrimary
-                            : AppColors.cyanDeep,
+                            ? AppColors.royalBlueBright
+                            : AppColors.royalBlue,
                       ),
                     ),
                     title: Text(

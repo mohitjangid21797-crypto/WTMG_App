@@ -304,8 +304,8 @@ class ProjectDetailScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: theme.brightness == Brightness.dark
                                 ? AppColors.darkPeachCard
-                                : AppColors.peachCard,
-                            borderRadius: BorderRadius.circular(14),
+                                : AppColors.iceBlueSoft,
+                            borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             project.visibleToWholeGroup
@@ -313,9 +313,9 @@ class ProjectDetailScreen extends StatelessWidget {
                                 : Icons.lock_outline,
                             color: project.visibleToWholeGroup
                                 ? (theme.brightness == Brightness.dark
-                                    ? AppColors.amberAccent
-                                    : AppColors.tealDeep)
-                                : AppColors.amberDeep,
+                                    ? AppColors.royalBlueBright
+                                    : AppColors.royalBlue)
+                                : AppColors.violetAccent,
                           ),
                         ),
                         const SizedBox(width: 12),

@@ -3,14 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/app_user.dart';
 import '../constants/app_colors.dart';
 
-/// Segmented horizontal progress bar built from short vertical cyan bars,
-/// matching the My Project cards in the dark visual reference.
+/// Smooth rounded cobalt-blue progress bar matching the Project cards
+/// in the attached Task Management UI reference.
 class SegmentedProgressBar extends StatelessWidget {
   const SegmentedProgressBar({
     super.key,
     required this.progress,
     this.segmentCount = 14,
-    this.height = 11,
+    this.height = 6.5,
     this.activeColor,
     this.inactiveColor,
   });
@@ -26,43 +26,27 @@ class SegmentedProgressBar extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final clamped = progress.clamp(0, 100);
-    final filledCount =
-        clamped == 0 ? 0 : ((clamped / 100.0) * segmentCount).round().clamp(1, segmentCount);
     final fill = activeColor ??
         (clamped >= 100
             ? AppColors.successGreen
-            : (isDark ? AppColors.cyanPrimary : AppColors.cyanDeep));
+            : (isDark ? AppColors.royalBlueBright : AppColors.royalBlue));
     final track = inactiveColor ??
-        (isDark ? const Color(0xFF252E42) : const Color(0xFFD9E6F0));
+        (isDark ? AppColors.darkElevated : AppColors.iceBlueTint);
 
-    return Row(
-      children: List.generate(segmentCount, (index) {
-        final active = index < filledCount;
-        return Expanded(
-          child: Container(
-            height: height,
-            margin: EdgeInsets.only(right: index == segmentCount - 1 ? 0 : 3.5),
-            decoration: BoxDecoration(
-              color: active ? fill : track,
-              borderRadius: BorderRadius.circular(3),
-              boxShadow: active && isDark
-                  ? [
-                      BoxShadow(
-                        color: fill.withAlpha(55),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
-                  : null,
-            ),
-          ),
-        );
-      }),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: LinearProgressIndicator(
+        value: clamped / 100.0,
+        minHeight: height,
+        color: fill,
+        backgroundColor: track,
+      ),
     );
   }
 }
 
-/// Overlapping circular collaborator avatars with an optional "+N" overflow label.
+/// Overlapping circular collaborator avatars with a solid royal-blue "+N" circle badge,
+/// matching the Project and Ongoing Task cards in the reference.
 class UserAvatarStack extends StatelessWidget {
   const UserAvatarStack({
     super.key,
@@ -85,8 +69,10 @@ class UserAvatarStack extends StatelessWidget {
     final theme = Theme.of(context);
     final shown = users.take(maxVisible).toList();
     final extra = users.length - shown.length;
-    final step = radius * 1.45;
-    final stackWidth = radius * 2 + 3 + (shown.length - 1) * step;
+    final showPlusCircle = extra > 0;
+    final totalCircles = shown.length + (showPlusCircle ? 1 : 0);
+    final step = radius * 1.42;
+    final stackWidth = radius * 2 + 4 + (totalCircles - 1) * step;
     final ringBg = backgroundColor ?? theme.colorScheme.surface;
 
     return Row(
@@ -121,13 +107,36 @@ class UserAvatarStack extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (showPlusCircle)
+                Positioned(
+                  left: shown.length * step,
+                  child: Container(
+                    padding: const EdgeInsets.all(1.6),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: ringBg,
+                    ),
+                    child: CircleAvatar(
+                      radius: radius,
+                      backgroundColor: AppColors.royalBlue,
+                      foregroundColor: Colors.white,
+                      child: Text(
+                        '+$extra',
+                        style: TextStyle(
+                          fontSize: radius * 0.72,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
-        if (suffixLabel != null || extra > 0) ...[
+        if (suffixLabel != null && !showPlusCircle) ...[
           const SizedBox(width: 6),
           Text(
-            suffixLabel ?? '+$extra',
+            suffixLabel!,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
@@ -141,9 +150,9 @@ class UserAvatarStack extends StatelessWidget {
   }
 }
 
-/// Top header bar styled after the dark cyan mobile UI reference:
-/// avatar with cyan border on left (or Back button), compact muted greeting +
-/// bold display name/title, and circular dark notification/search buttons.
+/// Top header bar matching the crisp light Task Management UI kit:
+/// clean avatar on left (or Back button), bold greeting / title + muted slate subtitle,
+/// and circular white notification bell & search buttons with hairline borders.
 class EditorialTopBar extends StatelessWidget {
   const EditorialTopBar({
     super.key,
@@ -175,7 +184,7 @@ class EditorialTopBar extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryInk = isDark ? Colors.white : AppColors.charcoalInk;
-    final accentInk = isDark ? AppColors.cyanPrimary : AppColors.cyanDeep;
+    final hasGreetingOnly = leadingLine.trim().isEmpty;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
@@ -193,22 +202,22 @@ class EditorialTopBar extends StatelessWidget {
             GestureDetector(
               onTap: onAvatarTap,
               child: Container(
-                padding: const EdgeInsets.all(2),
+                padding: const EdgeInsets.all(1.5),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: accentInk.withAlpha(190),
-                    width: 1.6,
+                    color: theme.colorScheme.outlineVariant,
+                    width: 1.2,
                   ),
                 ),
                 child: CircleAvatar(
-                  radius: 19,
-                  backgroundColor: avatarColor ?? AppColors.cyanDeep,
+                  radius: 20,
+                  backgroundColor: avatarColor ?? AppColors.royalBlue,
                   foregroundColor: Colors.white,
                   child: Text(
                     avatarInitials!,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 13,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -222,22 +231,24 @@ class EditorialTopBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  leadingLine,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurfaceVariant,
-                    height: 1.2,
+                if (!hasGreetingOnly) ...[
+                  Text(
+                    leadingLine,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      height: 1.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 1),
+                  const SizedBox(height: 1),
+                ],
                 Text(
                   accentLine,
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontSize: 19,
+                    fontSize: 19.5,
                     fontWeight: FontWeight.w800,
                     color: primaryInk,
                     height: 1.18,
@@ -251,8 +262,9 @@ class EditorialTopBar extends StatelessWidget {
                   Text(
                     subtitle!,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: accentInk,
-                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -311,7 +323,7 @@ class _CircularHeaderAction extends StatelessWidget {
         color: isDark ? AppColors.darkSurface : Colors.white,
         shape: CircleBorder(
           side: BorderSide(
-            color: theme.colorScheme.outlineVariant.withAlpha(isDark ? 200 : 150),
+            color: theme.colorScheme.outlineVariant,
           ),
         ),
         child: InkWell(
@@ -336,7 +348,7 @@ class _CircularHeaderAction extends StatelessWidget {
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: AppColors.cyanPrimary,
+                        color: AppColors.royalBlue,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: isDark ? AppColors.darkSurface : Colors.white,
@@ -354,7 +366,7 @@ class _CircularHeaderAction extends StatelessWidget {
   }
 }
 
-/// Dark charcoal/navy hero summary card with bright cyan pill CTA and glowing cyan ring.
+/// Crisp cobalt-blue hero summary card with white CTA and progress ring.
 class TealProgressHeroCard extends StatelessWidget {
   const TealProgressHeroCard({
     super.key,
@@ -382,17 +394,11 @@ class TealProgressHeroCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: AppColors.azureHeroGradient(isDark: isDark),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: AppColors.cyanPrimary.withAlpha(isDark ? 64 : 50),
-          width: 1,
-        ),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: isDark
-                ? Colors.black.withAlpha(90)
-                : AppColors.charcoalInk.withAlpha(28),
-            blurRadius: 20,
+            color: AppColors.royalBlue.withAlpha(isDark ? 48 : 44),
+            blurRadius: 18,
             offset: const Offset(0, 8),
           ),
         ],
@@ -403,12 +409,12 @@ class TealProgressHeroCard extends StatelessWidget {
           Positioned.fill(
             child: CustomPaint(
               painter: _ConcentricRingsPainter(
-                ringColor: AppColors.cyanPrimary.withAlpha(24),
+                ringColor: Colors.white.withAlpha(24),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -431,42 +437,30 @@ class TealProgressHeroCard extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: const Color(0xFFB3C0D4),
+                            color: Colors.white.withAlpha(220),
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ],
                       const SizedBox(height: 14),
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: AppColors.cyanButtonGradient,
-                          borderRadius: BorderRadius.circular(14),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.cyanPrimary.withAlpha(75),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
+                      Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          onTap: onButtonTap,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 15,
+                              vertical: 9,
                             ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: onButtonTap,
-                            borderRadius: BorderRadius.circular(14),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 9,
-                              ),
-                              child: Text(
-                                buttonLabel,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
-                                ),
+                            child: Text(
+                              buttonLabel,
+                              style: const TextStyle(
+                                color: AppColors.royalBlue,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
                               ),
                             ),
                           ),
@@ -477,13 +471,13 @@ class TealProgressHeroCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 SizedBox(
-                  width: 80,
-                  height: 80,
+                  width: 78,
+                  height: 78,
                   child: CustomPaint(
                     painter: _RingProgressPainter(
                       fraction: clamped / 100.0,
-                      trackColor: AppColors.tealTrack,
-                      progressColor: AppColors.cyanPrimary,
+                      trackColor: Colors.white.withAlpha(54),
+                      progressColor: Colors.white,
                     ),
                     child: Center(
                       child: Text(
@@ -520,8 +514,8 @@ class EditorialDayOption {
   final bool hasTasks;
 }
 
-/// Horizontally scrolling vertical day pills ("MON 08", "TUE 09", ...) matching
-/// Screens 2 & 3 of the dark cyan mobile reference.
+/// Clean horizontal weekday + rounded-square royal-blue active day selector
+/// matching the Schedule screen in the attached UI kit reference.
 class DayPillSelector extends StatelessWidget {
   const DayPillSelector({
     super.key,
@@ -544,15 +538,15 @@ class DayPillSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 74,
+      height: 68,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
           if (showAllDayOption)
             Padding(
-              padding: const EdgeInsets.only(right: 9),
+              padding: const EdgeInsets.only(right: 6),
               child: _VerticalDayPill(
-                weekday: 'VIEW',
+                weekday: 'View',
                 dayText: 'All',
                 selected: selectedDate == null,
                 hasTasks: false,
@@ -563,9 +557,9 @@ class DayPillSelector extends StatelessWidget {
             final selected =
                 selectedDate != null && _sameDay(d.date, selectedDate!);
             return Padding(
-              padding: const EdgeInsets.only(right: 9),
+              padding: const EdgeInsets.only(right: 6),
               child: _VerticalDayPill(
-                weekday: d.weekdayShort.toUpperCase(),
+                weekday: d.weekdayShort,
                 dayText: d.dayNumber,
                 selected: selected,
                 hasTasks: d.hasTasks,
@@ -600,69 +594,64 @@ class _VerticalDayPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final inactiveBg =
-        isDark ? AppColors.darkSurfaceSubtle : AppColors.lightSurfaceSubtle;
-    final inactiveBorder =
-        isDark ? AppColors.darkBorder : AppColors.lightBorder;
     final textPrimary = isDark ? Colors.white : AppColors.charcoalInk;
     final textMuted = theme.colorScheme.onSurfaceVariant;
+    final activeBlue = isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
 
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        width: 54,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-        decoration: BoxDecoration(
-          gradient: selected ? AppColors.cyanButtonGradient : null,
-          color: selected ? null : inactiveBg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? AppColors.cyanGlow.withAlpha(170) : inactiveBorder,
-            width: 1,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.cyanPrimary.withAlpha(85),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ]
-              : null,
-        ),
+      child: SizedBox(
+        width: 46,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
               weekday,
               style: TextStyle(
-                color: selected ? Colors.white.withAlpha(235) : textMuted,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
+                color: selected ? activeBlue : textMuted,
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
               maxLines: 1,
             ),
-            const SizedBox(height: 4),
-            Text(
-              dayText,
-              style: TextStyle(
-                color: selected ? Colors.white : textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
+            const SizedBox(height: 6),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 170),
+              curve: Curves.easeOutCubic,
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? activeBlue : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: activeBlue.withAlpha(75),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
               ),
-              maxLines: 1,
+              child: Text(
+                dayText,
+                style: TextStyle(
+                  color: selected ? Colors.white : textPrimary,
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+                maxLines: 1,
+              ),
             ),
             const SizedBox(height: 3),
             Container(
-              width: 4.5,
-              height: 4.5,
+              width: 4,
+              height: 4,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: hasTasks
-                    ? (selected ? Colors.white : AppColors.cyanPrimary)
+                    ? (selected ? activeBlue : activeBlue.withAlpha(140))
                     : Colors.transparent,
               ),
             ),
@@ -673,7 +662,7 @@ class _VerticalDayPill extends StatelessWidget {
   }
 }
 
-/// Dark charcoal rounded calendar/day-strip panel matching the reference.
+/// Crisp white (or dark slate) rounded calendar/day-strip panel matching the UI kit.
 class TealCalendarHeaderCard extends StatelessWidget {
   const TealCalendarHeaderCard({
     super.key,
@@ -716,23 +705,17 @@ class TealCalendarHeaderCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withAlpha(isDark ? 210 : 150),
+          color: theme.colorScheme.outlineVariant,
         ),
         boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.black.withAlpha(80),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ]
+            ? null
             : [
                 BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(12),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
+                  color: AppColors.charcoalInk.withAlpha(9),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
               ],
       ),
@@ -757,7 +740,7 @@ class TealCalendarHeaderCard extends StatelessWidget {
                     onPressed: onPrevTap,
                   )
                 else
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: (onPrevTap == null && leadingIcon == null)
@@ -769,7 +752,7 @@ class TealCalendarHeaderCard extends StatelessWidget {
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: titleInk,
                           fontWeight: FontWeight.w800,
-                          fontSize: 17.5,
+                          fontSize: 17,
                         ),
                         textAlign: (onPrevTap == null && leadingIcon == null)
                             ? TextAlign.start
@@ -807,11 +790,11 @@ class TealCalendarHeaderCard extends StatelessWidget {
                     onPressed: onNextTap,
                   )
                 else
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
               ],
             ),
             if (days.isNotEmpty && onSelectDate != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               DayPillSelector(
                 days: days,
                 selectedDate: selectedDate,
@@ -825,37 +808,9 @@ class TealCalendarHeaderCard extends StatelessWidget {
             ],
             if (ctaLabel != null && onCtaTap != null) ...[
               const SizedBox(height: 14),
-              Container(
-                height: 46,
-                decoration: BoxDecoration(
-                  gradient: AppColors.cyanButtonGradient,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.cyanPrimary.withAlpha(65),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: onCtaTap,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Center(
-                      child: Text(
-                        ctaLabel!,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14.5,
-                          letterSpacing: 0.1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              FilledButton(
+                onPressed: onCtaTap,
+                child: Text(ctaLabel!),
               ),
             ],
           ],
@@ -865,8 +820,7 @@ class TealCalendarHeaderCard extends StatelessWidget {
   }
 }
 
-/// Signature bright cyan current-time line with rounded cyan time badge,
-/// matching the horizontal time marker in Screen 3 of the reference.
+/// Clean royal-blue current-time badge + horizontal hairline rule.
 class WarmTimeRule extends StatelessWidget {
   const WarmTimeRule({super.key, this.label});
 
@@ -879,42 +833,28 @@ class WarmTimeRule extends StatelessWidget {
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
-              gradient: AppColors.cyanButtonGradient,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.cyanPrimary.withAlpha(90),
-                  blurRadius: 8,
-                ),
-              ],
+              color: AppColors.royalBlue,
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               timeBadge,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
           Expanded(
             child: Container(
-              height: 1.6,
-              decoration: BoxDecoration(
-                color: AppColors.cyanPrimary,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.cyanPrimary.withAlpha(110),
-                    blurRadius: 6,
-                  ),
-                ],
-              ),
+              height: 1.5,
+              color: AppColors.royalBlue.withAlpha(180),
             ),
           ),
         ],
@@ -925,7 +865,7 @@ class WarmTimeRule extends StatelessWidget {
 
 enum BentoTone { white, peach, teal }
 
-/// Clean 2-column Bento schedule/summary card adapted to dark charcoal/cyan-navy tones.
+/// Clean 2-column Bento schedule/summary card.
 class BentoScheduleCard extends StatelessWidget {
   const BentoScheduleCard({
     super.key,
@@ -952,137 +892,111 @@ class BentoScheduleCard extends StatelessWidget {
     final Color bg;
     final Color titleColor;
     final Color subtitleColor;
-    final Color ringColor;
 
     switch (tone) {
       case BentoTone.teal:
-        bg = AppColors.cyanSoft;
-        titleColor = isDark ? Colors.white : AppColors.tealDarker;
-        subtitleColor = isDark ? const Color(0xFFB4C5DA) : AppColors.lightMutedText;
-        ringColor = AppColors.cyanPrimary.withAlpha(26);
-      case BentoTone.peach:
-        bg = isDark ? AppColors.darkElevated : AppColors.peachCard;
+        bg = isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft;
         titleColor = isDark ? Colors.white : AppColors.charcoalInk;
         subtitleColor =
             isDark ? AppColors.darkMutedText : AppColors.lightMutedText;
-        ringColor = AppColors.violetAccent.withAlpha(22);
+      case BentoTone.peach:
+        bg = isDark ? AppColors.darkSurfaceSubtle : AppColors.pastelYellow;
+        titleColor = isDark ? Colors.white : AppColors.charcoalInk;
+        subtitleColor =
+            isDark ? AppColors.darkMutedText : AppColors.lightMutedText;
       case BentoTone.white:
         bg = isDark ? AppColors.darkSurface : Colors.white;
         titleColor = isDark ? Colors.white : AppColors.charcoalInk;
         subtitleColor = theme.colorScheme.onSurfaceVariant;
-        ringColor = Colors.transparent;
     }
 
     return Container(
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: tone == BentoTone.teal
-              ? AppColors.cyanPrimary.withAlpha(80)
-              : theme.colorScheme.outlineVariant.withAlpha(isDark ? 200 : 145),
+              ? AppColors.royalBlue.withAlpha(130)
+              : theme.colorScheme.outlineVariant,
         ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(9),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          child: Stack(
-            children: [
-              if (ringColor != Colors.transparent)
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _ConcentricRingsPainter(ringColor: ringColor),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (icon != null || badgeText != null) ...[
-                      Row(
-                        children: [
-                          if (icon != null)
-                            Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: AppColors.cyanPrimary.withAlpha(28),
-                                borderRadius: BorderRadius.circular(11),
-                              ),
-                              child: Icon(
-                                icon,
-                                size: 18,
-                                color: AppColors.cyanPrimary,
-                              ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (icon != null || badgeText != null) ...[
+                  Row(
+                    children: [
+                      if (icon != null)
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: AppColors.royalBlue.withAlpha(24),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 18,
+                            color: AppColors.royalBlue,
+                          ),
+                        ),
+                      if (badgeText != null) ...[
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.royalBlue.withAlpha(24),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            badgeText!,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.royalBlue,
                             ),
-                          if (badgeText != null) ...[
-                            const Spacer(),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: tone == BentoTone.teal
-                                    ? AppColors.cyanPrimary
-                                    : AppColors.cyanPrimary.withAlpha(28),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                badgeText!,
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: tone == BentoTone.teal
-                                      ? Colors.white
-                                      : AppColors.cyanPrimary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 12),
+                          ),
+                        ),
+                      ],
                     ],
-                    Text(
-                      title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: titleColor,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14.5,
-                        height: 1.25,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: subtitleColor,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: titleColor,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14.5,
+                    height: 1.25,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: subtitleColor,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1105,7 +1019,7 @@ class _RingProgressPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.min(size.width, size.height) / 2 - 6;
-    const strokeWidth = 8.5;
+    const strokeWidth = 8.0;
 
     final trackPaint = Paint()
       ..color = trackColor

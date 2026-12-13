@@ -29,7 +29,7 @@ class AppState extends ChangeNotifier {
   final ListState listState = ListState();
   final NotificationState notificationState = NotificationState();
 
-  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode _themeMode = ThemeMode.light;
   String _placeholderServerUrl = '';
   List<DemoAppRelease> _releases = List<DemoAppRelease>.from(DemoData.releases);
 

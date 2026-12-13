@@ -59,8 +59,8 @@ class NotificationsScreen extends StatelessWidget {
             children: [
               AppCard(
                 backgroundColor:
-                    isDark ? AppColors.cyanSoft : AppColors.peachCard,
-                borderColor: AppColors.cyanPrimary.withAlpha(isDark ? 90 : 75),
+                    isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
+                borderColor: AppColors.royalBlue.withAlpha(isDark ? 110 : 85),
                 showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
@@ -68,7 +68,9 @@ class NotificationsScreen extends StatelessWidget {
                     Icon(
                       Icons.notifications_none_rounded,
                       size: 18,
-                      color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
+                      color: isDark
+                          ? AppColors.royalBlueBright
+                          : AppColors.royalBlue,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -98,11 +100,11 @@ class NotificationsScreen extends StatelessWidget {
                       backgroundColor: item.read
                           ? null
                           : (isDark
-                              ? AppColors.darkSurfaceSubtle
-                              : AppColors.peachCard),
+                              ? AppColors.darkPeachCard
+                              : AppColors.iceBlueSoft),
                       borderColor: item.read
                           ? null
-                          : AppColors.cyanPrimary.withAlpha(isDark ? 110 : 90),
+                          : AppColors.royalBlue.withAlpha(isDark ? 120 : 95),
                       onTap: () {
                         appState.notificationState.markRead(item.id);
                         if (item.targetTaskId != null) {
@@ -122,8 +124,10 @@ class NotificationsScreen extends StatelessWidget {
                               color: item.read
                                   ? (isDark
                                       ? AppColors.darkSurfaceSubtle
-                                      : AppColors.peachCard)
-                                  : AppColors.cyanSoft,
+                                      : AppColors.lightSurfaceSubtle)
+                                  : (isDark
+                                      ? AppColors.darkSurface
+                                      : Colors.white),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
@@ -131,7 +135,9 @@ class NotificationsScreen extends StatelessWidget {
                               size: 20,
                               color: item.read
                                   ? theme.colorScheme.onSurfaceVariant
-                                  : AppColors.cyanPrimary,
+                                  : (isDark
+                                      ? AppColors.royalBlueBright
+                                      : AppColors.royalBlue),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -157,7 +163,7 @@ class NotificationsScreen extends StatelessWidget {
                                         width: 8,
                                         height: 8,
                                         decoration: const BoxDecoration(
-                                          color: AppColors.cyanPrimary,
+                                          color: AppColors.royalBlue,
                                           shape: BoxShape.circle,
                                         ),
                                       ),
@@ -179,8 +185,8 @@ class NotificationsScreen extends StatelessWidget {
                                     StatusChip(
                                       label: item.type.label,
                                       color: isDark
-                                          ? AppColors.cyanPrimary
-                                          : AppColors.cyanDeep,
+                                          ? AppColors.royalBlueBright
+                                          : AppColors.royalBlue,
                                     ),
                                     Text(
                                       DemoConstants.formatDateTime(

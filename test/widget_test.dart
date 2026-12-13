@@ -17,16 +17,18 @@ void main() {
       'elena@university.edu',
     );
 
-    await tester.tap(find.text('Create Workspace'));
+    final createBtn = find.text('Create Workspace');
+    await tester.ensureVisible(createBtn);
+    await tester.tap(createBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('Good day'), findsOneWidget);
-    expect(find.text('Progress'), findsOneWidget);
-    expect(find.text("Today's Tasks"), findsOneWidget);
+    expect(find.text('Hello Dr. Elena Alvarez'), findsOneWidget);
+    expect(find.text('Ongoing Task'), findsOneWidget);
+    expect(find.text('This Week'), findsOneWidget);
     expect(find.text('Dr. Elena Alvarez'), findsAtLeastNWidgets(1));
   });
 
-  testWidgets('Home opens Calendar chronological timeline and month toggle',
+  testWidgets('Home opens Schedule chronological timeline and month toggle',
       (tester) async {
     await tester.pumpWidget(const WtmgApp());
 
@@ -38,12 +40,18 @@ void main() {
       find.widgetWithText(TextFormField, 'Institutional Email'),
       'mchen@university.edu',
     );
-    await tester.tap(find.text('Create Workspace'));
+
+    final createBtn = find.text('Create Workspace');
+    await tester.ensureVisible(createBtn);
+    await tester.tap(createBtn);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Calendar').first);
+    final scheduleBtn = find.text('Schedule').first;
+    await tester.ensureVisible(scheduleBtn);
+    await tester.tap(scheduleBtn);
     await tester.pumpAndSettle();
 
+    expect(find.text('Schedule'), findsAtLeastNWidgets(1));
     expect(find.text('Daily Timeline'), findsOneWidget);
     expect(find.text('Month Grid'), findsOneWidget);
   });

@@ -23,37 +23,24 @@ class AppSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final linkColor = isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
     final effectiveTrailing = trailing ??
         (onSeeAllTap != null
             ? InkWell(
                 onTap: onSeeAllTap,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
                     vertical: 4,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        seeAllLabel ?? 'see all',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: isDark
-                              ? AppColors.cyanPrimary
-                              : AppColors.cyanDeep,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 14,
-                        color: isDark
-                            ? AppColors.cyanPrimary
-                            : AppColors.cyanDeep,
-                      ),
-                    ],
+                  child: Text(
+                    seeAllLabel ?? 'See All',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: linkColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               )
@@ -72,7 +59,8 @@ class AppSectionHeader extends StatelessWidget {
                   title,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+                    fontSize: 17,
+                    letterSpacing: -0.25,
                   ),
                 ),
                 if (subtitle != null) ...[

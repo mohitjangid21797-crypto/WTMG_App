@@ -127,7 +127,7 @@ class ProfileScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.amberAccent,
+                              color: Colors.white.withAlpha(210),
                               width: 2,
                             ),
                           ),
@@ -179,10 +179,10 @@ class ProfileScreen extends StatelessWidget {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.cyanSoft,
-                            borderRadius: BorderRadius.circular(18),
+                            color: Colors.white.withAlpha(36),
+                            borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: AppColors.cyanPrimary.withAlpha(120),
+                              color: Colors.white.withAlpha(90),
                             ),
                           ),
                           child: Row(
@@ -191,7 +191,7 @@ class ProfileScreen extends StatelessWidget {
                               const Icon(
                                 Icons.school_outlined,
                                 size: 14,
-                                color: AppColors.cyanGlow,
+                                color: Colors.white,
                               ),
                               const SizedBox(width: 5),
                               Text(

@@ -119,17 +119,12 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
     return Container(
       decoration: BoxDecoration(
         gradient: AppColors.azureHeroGradient(isDark: isDark),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: AppColors.cyanPrimary.withAlpha(isDark ? 62 : 45),
-        ),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: isDark
-                ? Colors.black.withAlpha(110)
-                : AppColors.tealDarker.withAlpha(46),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+            color: AppColors.royalBlue.withAlpha(isDark ? 65 : 52),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
@@ -138,7 +133,7 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: isWide ? 210 : 178,
+            height: isWide ? 200 : 168,
             child: Stack(
               children: [
                 Positioned.fill(
@@ -156,15 +151,12 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                         height: 40,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.cyanSoft,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppColors.cyanPrimary.withAlpha(140),
-                          ),
                         ),
                         child: const Icon(
-                          Icons.water_drop_outlined,
-                          color: AppColors.cyanPrimary,
+                          Icons.workspaces_rounded,
+                          color: AppColors.royalBlue,
                           size: 20,
                         ),
                       ),
@@ -183,7 +175,7 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                           Text(
                             'Research Group Workspace',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.cyanGlow,
+                              color: Colors.white.withAlpha(220),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -217,59 +209,47 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                 Text(
                   'Coordinate research tasks, laboratory milestones, and peer reviews with clear academic hierarchy and privacy controls.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFFA7B4CA),
+                    color: Colors.white.withAlpha(225),
                     height: 1.5,
                   ),
                 ),
                 const SizedBox(height: 18),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: AppColors.cyanButtonGradient,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.cyanPrimary.withAlpha(80),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    onTap: _scrollToForm,
+                    borderRadius: BorderRadius.circular(14),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 13,
                       ),
-                    ],
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: _scrollToForm,
-                      borderRadius: BorderRadius.circular(16),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 22,
-                          vertical: 13,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Continue',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14.5,
-                              ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Continue',
+                            style: TextStyle(
+                              color: AppColors.royalBlue,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
                             ),
-                            SizedBox(width: 10),
-                            Icon(
-                              Icons.arrow_forward_rounded,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                          ],
-                        ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            color: AppColors.royalBlue,
+                            size: 18,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
                 if (isWide) ...[
                   const SizedBox(height: 24),
-                  Container(height: 1, color: AppColors.darkBorder),
+                  Container(height: 1, color: Colors.white.withAlpha(42)),
                   const SizedBox(height: 18),
                   const _SetupHighlight(
                     icon: Icons.visibility_outlined,
@@ -302,10 +282,12 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
 
   Widget _buildSetupForm(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
+    final blueAccent =
+        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
     return AppCard(
       key: _formSectionKey,
       padding: const EdgeInsets.all(24),
-      borderRadius: 24,
+      borderRadius: 20,
       showShadow: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -313,16 +295,16 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: AppColors.cyanSoft,
+                  color: isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.person_outline_rounded,
                   size: 19,
-                  color: AppColors.cyanPrimary,
+                  color: blueAccent,
                 ),
               ),
               const SizedBox(width: 12),
@@ -553,13 +535,10 @@ class _SetupHighlight extends StatelessWidget {
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: AppColors.cyanSoft,
+            color: Colors.white.withAlpha(32),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.cyanPrimary.withAlpha(90),
-            ),
           ),
-          child: Icon(icon, size: 18, color: AppColors.cyanPrimary),
+          child: Icon(icon, size: 18, color: Colors.white),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -577,7 +556,7 @@ class _SetupHighlight extends StatelessWidget {
               Text(
                 subtitle,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: const Color(0xFF9BA9C0),
+                  color: Colors.white.withAlpha(210),
                 ),
               ),
             ],
@@ -588,8 +567,7 @@ class _SetupHighlight extends StatelessWidget {
   }
 }
 
-/// Custom-painted dark cyan stepped research-path & orbital milestone illustration
-/// inspired by the Screen-1 hero geometry in the reference while tailored for WTMG.
+/// Crisp white-on-royal-blue blueprint grid & milestone orbital illustration.
 class _WtmgResearchHeroPainter extends CustomPainter {
   const _WtmgResearchHeroPainter({required this.isDark});
 
@@ -600,90 +578,87 @@ class _WtmgResearchHeroPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Soft deep cyan ambient glow blob in the upper-right center
-    final centerGlow = Offset(w * 0.62, h * 0.44);
+    final gridPaint = Paint()
+      ..color = Colors.white.withAlpha(isDark ? 16 : 22)
+      ..strokeWidth = 1;
+    for (double x = 28; x < w; x += 32) {
+      canvas.drawLine(Offset(x, 0), Offset(x, h), gridPaint);
+    }
+    for (double y = 28; y < h; y += 32) {
+      canvas.drawLine(Offset(0, y), Offset(w, y), gridPaint);
+    }
+
+    final centerGlow = Offset(w * 0.66, h * 0.44);
     canvas.drawCircle(
       centerGlow,
-      h * 0.46,
-      Paint()..color = AppColors.cyanPrimary.withAlpha(isDark ? 20 : 28),
+      h * 0.44,
+      Paint()..color = Colors.white.withAlpha(24),
     );
     canvas.drawCircle(
       centerGlow,
-      h * 0.30,
-      Paint()..color = AppColors.cyanPrimary.withAlpha(isDark ? 28 : 38),
+      h * 0.28,
+      Paint()..color = Colors.white.withAlpha(30),
     );
 
-    // Subtle concentric research orbit rings
     final ringPaint = Paint()
-      ..color = AppColors.cyanPrimary.withAlpha(80)
+      ..color = Colors.white.withAlpha(90)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6;
-    canvas.drawCircle(centerGlow, h * 0.31, ringPaint);
+    canvas.drawCircle(centerGlow, h * 0.30, ringPaint);
     canvas.drawCircle(
       centerGlow,
-      h * 0.19,
+      h * 0.18,
       Paint()
-        ..color = AppColors.cyanGlow.withAlpha(110)
+        ..color = Colors.white.withAlpha(140)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.8,
     );
 
-    // Milestone nodes along orbital research arc
     final nodePositions = [
-      Offset(centerGlow.dx - h * 0.31, centerGlow.dy),
-      Offset(centerGlow.dx + h * 0.21, centerGlow.dy - h * 0.22),
-      Offset(centerGlow.dx + h * 0.19, centerGlow.dy + h * 0.24),
+      Offset(centerGlow.dx - h * 0.30, centerGlow.dy),
+      Offset(centerGlow.dx + h * 0.20, centerGlow.dy - h * 0.21),
+      Offset(centerGlow.dx + h * 0.18, centerGlow.dy + h * 0.23),
     ];
     for (final pos in nodePositions) {
       canvas.drawCircle(
         pos,
-        6.5,
-        Paint()..color = AppColors.cyanPrimary.withAlpha(65),
+        6,
+        Paint()..color = Colors.white.withAlpha(80),
       );
       canvas.drawCircle(
         pos,
-        3.5,
-        Paint()..color = AppColors.cyanGlow,
+        3.2,
+        Paint()..color = Colors.white,
       );
     }
 
-    // Center stylized hydrology / milestone emblem inside the orbit
     final emblemPaint = Paint()
-      ..color = AppColors.cyanPrimary
+      ..color = Colors.white
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
     final checkWave = Path()
-      ..moveTo(centerGlow.dx - 14, centerGlow.dy + 2)
-      ..lineTo(centerGlow.dx - 4, centerGlow.dy + 11)
-      ..lineTo(centerGlow.dx + 15, centerGlow.dy - 10);
+      ..moveTo(centerGlow.dx - 13, centerGlow.dy + 2)
+      ..lineTo(centerGlow.dx - 3, centerGlow.dy + 11)
+      ..lineTo(centerGlow.dx + 15, centerGlow.dy - 9);
     canvas.drawPath(checkWave, emblemPaint);
 
-    // Signature stepped cyan progression line along the bottom-left -> right
     final stepPath = Path()
-      ..moveTo(0, h * 0.62)
-      ..lineTo(w * 0.24, h * 0.62)
-      ..lineTo(w * 0.24, h * 0.74)
-      ..lineTo(w * 0.48, h * 0.74)
-      ..lineTo(w * 0.48, h * 0.85)
-      ..lineTo(w * 0.74, h * 0.85)
-      ..lineTo(w * 0.74, h * 0.94)
-      ..lineTo(w, h * 0.94);
+      ..moveTo(0, h * 0.66)
+      ..lineTo(w * 0.24, h * 0.66)
+      ..lineTo(w * 0.24, h * 0.76)
+      ..lineTo(w * 0.50, h * 0.76)
+      ..lineTo(w * 0.50, h * 0.87)
+      ..lineTo(w * 0.76, h * 0.87)
+      ..lineTo(w * 0.76, h * 0.95)
+      ..lineTo(w, h * 0.95);
 
     canvas.drawPath(
       stepPath,
       Paint()
-        ..color = AppColors.cyanPrimary.withAlpha(55)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeJoin = StrokeJoin.miter,
-    );
-    canvas.drawPath(
-      stepPath,
-      Paint()
-        ..color = AppColors.cyanPrimary
+        ..color = Colors.white.withAlpha(90)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.8
         ..strokeJoin = StrokeJoin.miter,

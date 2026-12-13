@@ -39,16 +39,18 @@ class TaskTile extends StatelessWidget {
         .whereType<AppUser>()
         .toList();
 
-    final subtitleLine = task.description.trim().isNotEmpty
-        ? task.description.trim()
-        : [
-            ?category?.name,
-            ?list?.name,
-          ].join(' · ');
+    final contextSubtitle = [
+      ?list?.name,
+      ?category?.name,
+    ].join(' · ');
 
     final cardBg = usePeachTone
-        ? (isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard)
-        : theme.colorScheme.surface;
+        ? (isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft)
+        : (isDark ? AppColors.darkSurface : Colors.white);
+
+    final accentBarColor = cue.isUrgent
+        ? cue.color
+        : (isDone ? AppColors.successGreen : AppColors.royalBlue);
 
     final timeColor = isOverdue
         ? AppColors.dangerRed
@@ -57,26 +59,28 @@ class TaskTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isOverdue
               ? AppColors.dangerRed.withAlpha(115)
-              : theme.colorScheme.outlineVariant.withAlpha(isDark ? 200 : 145),
+              : (usePeachTone
+                  ? AppColors.royalBlue.withAlpha(110)
+                  : theme.colorScheme.outlineVariant),
           width: 1,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(60),
+                  color: Colors.black.withAlpha(55),
                   blurRadius: 12,
-                  offset: const Offset(0, 5),
+                  offset: const Offset(0, 4),
                 ),
               ]
             : [
                 BoxShadow(
                   color: AppColors.charcoalInk.withAlpha(8),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
       ),
@@ -91,45 +95,22 @@ class TaskTile extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 4, color: cue.color),
+                Container(width: 4.5, color: accentBarColor),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.all(15),
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: isOverdue
-                                    ? AppColors.dangerRed.withAlpha(28)
-                                    : (isDark
-                                        ? AppColors.cyanSoft
-                                        : AppColors.peachCard),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                category?.iconData ?? Icons.assignment_outlined,
-                                size: 19,
-                                color: isOverdue
-                                    ? AppColors.dangerRed
-                                    : (isDark
-                                        ? AppColors.cyanPrimary
-                                        : AppColors.cyanDeep),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Expanded(
                                         child: Text(
@@ -166,84 +147,102 @@ class TaskTile extends StatelessWidget {
                                       ],
                                     ],
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}'
-                                    '${list != null ? ' · ${list.name}' : ''}',
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: timeColor,
-                                      fontWeight: isOverdue
-                                          ? FontWeight.w700
-                                          : FontWeight.w600,
+                                  if (contextSubtitle.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      contextSubtitle,
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                        fontSize: 12.5,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                                  ],
                                 ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Container(
+                              width: 30,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                color: isDone
+                                    ? AppColors.successGreen
+                                    : accentBarColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                isDone ? Icons.check_rounded : cue.icon,
+                                size: 16,
+                                color: Colors.white,
                               ),
                             ),
                           ],
                         ),
-                        if (subtitleLine.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            subtitleLine,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
                         if (task.progress > 0 && task.progress < 100) ...[
                           const SizedBox(height: 10),
                           SegmentedProgressBar(
                             progress: task.progress,
-                            segmentCount: 14,
                             height: 6,
                           ),
                         ],
                         const SizedBox(height: 12),
+                        Divider(
+                          height: 1,
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                        const SizedBox(height: 10),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: timeColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    children: [
+                                      StatusChip(
+                                        label: cue.label,
+                                        color: cue.color,
+                                        icon: cue.icon,
+                                      ),
+                                      StatusChip.fromPriority(task.priority),
+                                      if (task.subtasks.isNotEmpty)
+                                        StatusChip(
+                                          label:
+                                              '${task.subtasks.where((s) => s.completed).length}/${task.subtasks.length}',
+                                          color: AppColors.slateLabel,
+                                          icon: Icons.checklist_rounded,
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
                             if (assignees.isNotEmpty) ...[
+                              const SizedBox(width: 8),
                               UserAvatarStack(
                                 users: assignees,
                                 maxVisible: 3,
                                 radius: 11,
                                 backgroundColor: cardBg,
                               ),
-                              const SizedBox(width: 10),
                             ],
-                            Expanded(
-                              child: Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  StatusChip(
-                                    label: cue.label,
-                                    color: cue.color,
-                                    icon: cue.icon,
-                                  ),
-                                  StatusChip.fromPriority(task.priority),
-                                  if (task.dependencyIds.isNotEmpty)
-                                    StatusChip(
-                                      label: '${task.dependencyIds.length} dep',
-                                      color: AppColors.violetAccent,
-                                      icon: Icons.account_tree_outlined,
-                                    ),
-                                  if (task.subtasks.isNotEmpty)
-                                    StatusChip(
-                                      label:
-                                          '${task.subtasks.where((s) => s.completed).length}/${task.subtasks.length}',
-                                      color: AppColors.darkMutedText,
-                                      icon: Icons.checklist_rounded,
-                                    ),
-                                ],
-                              ),
-                            ),
                           ],
                         ),
                       ],

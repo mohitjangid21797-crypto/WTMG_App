@@ -38,32 +38,35 @@ class ListCard extends StatelessWidget {
             .firstOrNull;
 
     final isPersonal = workList.type == WorkListType.personal;
-    final accentColor =
-        isPersonal ? AppColors.violetAccent : AppColors.cyanPrimary;
+    final blueAccent =
+        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
+    final accentColor = isPersonal ? AppColors.violetAccent : blueAccent;
     final cardBg = usePeachTone
-        ? (isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard)
-        : theme.colorScheme.surface;
+        ? (isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft)
+        : (isDark ? AppColors.darkSurface : Colors.white);
 
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withAlpha(isDark ? 200 : 145),
+          color: usePeachTone
+              ? blueAccent.withAlpha(110)
+              : theme.colorScheme.outlineVariant,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(60),
+                  color: Colors.black.withAlpha(55),
                   blurRadius: 12,
-                  offset: const Offset(0, 5),
+                  offset: const Offset(0, 4),
                 ),
               ]
             : [
                 BoxShadow(
                   color: AppColors.charcoalInk.withAlpha(8),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
               ],
       ),
@@ -77,7 +80,7 @@ class ListCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 4, color: accentColor),
+                Container(width: 4.5, color: accentColor),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(15),
@@ -93,20 +96,16 @@ class ListCard extends StatelessWidget {
                               height: 42,
                               decoration: BoxDecoration(
                                 color: isDark
-                                    ? AppColors.cyanSoft
-                                    : AppColors.peachCard,
-                                borderRadius: BorderRadius.circular(13),
+                                    ? AppColors.darkSurfaceSubtle
+                                    : AppColors.iceBlueSoft,
+                                borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(
                                 isPersonal
                                     ? Icons.lock_person_outlined
                                     : Icons.groups_outlined,
                                 size: 20,
-                                color: isPersonal
-                                    ? AppColors.violetAccent
-                                    : (isDark
-                                        ? AppColors.cyanPrimary
-                                        : AppColors.cyanDeep),
+                                color: accentColor,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -158,8 +157,7 @@ class ListCard extends StatelessWidget {
                           const SizedBox(height: 10),
                           SegmentedProgressBar(
                             progress: completionPercent,
-                            segmentCount: 16,
-                            height: 7.5,
+                            height: 6.5,
                             activeColor: completionPercent >= 100
                                 ? AppColors.successGreen
                                 : accentColor,
@@ -181,7 +179,7 @@ class ListCard extends StatelessWidget {
                             if (linkedProject != null)
                               StatusChip(
                                 label: linkedProject.name,
-                                color: AppColors.cyanPrimary,
+                                color: blueAccent,
                                 icon: Icons.workspaces_outline,
                               ),
                             StatusChip(

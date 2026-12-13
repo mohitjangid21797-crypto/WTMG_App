@@ -92,24 +92,33 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   String _formatHourLabel(int hour) {
     if (hour == 0) return '12 AM';
-    if (hour < 12) return '$hour AM';
+    if (hour < 12) return '${hour.toString().padLeft(2, '0')} AM';
     if (hour == 12) return '12 PM';
-    return '${hour - 12} PM';
+    return '${(hour - 12).toString().padLeft(2, '0')} PM';
   }
 
-  Color _timelineAccentColor(Task task, int index, DateTime today) {
-    if (task.status == TaskStatus.done) return AppColors.successGreen;
-    if (task.status == TaskStatus.blocked || task.isOverdue(today)) {
-      return AppColors.dangerRed;
+  Color _pastelSurfaceForTask(Task task, int index, bool isDark) {
+    if (task.status == TaskStatus.done || task.status == TaskStatus.inReview) {
+      switch (index % 4) {
+        case 0:
+          return isDark ? AppColors.pastelGreenDark : AppColors.pastelGreen;
+        case 1:
+          return isDark ? AppColors.pastelMintDark : AppColors.pastelMint;
+        case 2:
+          return isDark ? AppColors.pastelBlueDark : AppColors.pastelBlue;
+        default:
+          return isDark ? AppColors.pastelYellowDark : AppColors.pastelYellow;
+      }
     }
-    if (task.status == TaskStatus.inReview) return AppColors.violetAccent;
-    switch (index % 3) {
+    switch (index % 4) {
       case 0:
-        return AppColors.successGreen;
+        return isDark ? AppColors.pastelYellowDark : AppColors.pastelYellow;
       case 1:
-        return AppColors.violetAccent;
+        return isDark ? AppColors.pastelMintDark : AppColors.pastelMint;
+      case 2:
+        return isDark ? AppColors.pastelGreenDark : AppColors.pastelGreen;
       default:
-        return AppColors.warningAmber;
+        return isDark ? AppColors.pastelBlueDark : AppColors.pastelBlue;
     }
   }
 
@@ -148,9 +157,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         _focusedMonth.year == refToday.year &&
         _focusedMonth.month == refToday.month;
 
-    final selectedWeekday = _weekdays[_selectedDay.weekday - 1];
-    final selectedDateHeader =
-        '$selectedWeekday, ${_selectedDay.day.toString().padLeft(2, '0')} ${_monthNames[_selectedDay.month - 1]} ${_selectedDay.year}';
+    final monthYearTitle =
+        '${_monthNames[_focusedMonth.month - 1]} ${_focusedMonth.year}';
+    final blueAccent =
+        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
 
     return Scaffold(
       body: SafeArea(
@@ -163,9 +173,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   EditorialTopBar(
-                    leadingLine: 'Schedule',
-                    accentLine: 'Calendar',
-                    subtitle: '${monthTasks.length} deadlines this month',
+                    leadingLine: '',
+                    accentLine: 'Schedule',
                     avatarInitials: currentUser.initials,
                     avatarColor: currentUser.avatarColor,
                     unreadCount: appState.notificationState.unreadCount,
@@ -186,26 +195,25 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Dark Screen-3 horizontal day selector card with expandable Month Grid
+                        // Crisp white schedule selector matching the right phone in the UI kit
                         Container(
                           decoration: BoxDecoration(
                             color: isDark ? AppColors.darkSurface : Colors.white,
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(18),
                             border: Border.all(
-                              color: theme.colorScheme.outlineVariant
-                                  .withAlpha(isDark ? 210 : 150),
+                              color: theme.colorScheme.outlineVariant,
                             ),
                             boxShadow: isDark
-                                ? [
+                                ? null
+                                : [
                                     BoxShadow(
-                                      color: Colors.black.withAlpha(80),
-                                      blurRadius: 18,
-                                      offset: const Offset(0, 8),
+                                      color: AppColors.charcoalInk.withAlpha(8),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
                                     ),
-                                  ]
-                                : null,
+                                  ],
                           ),
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                          padding: const EdgeInsets.fromLTRB(16, 16, 12, 8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -217,22 +225,24 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          selectedDateHeader,
-                                          style: theme.textTheme.titleMedium
+                                          monthYearTitle,
+                                          style: theme.textTheme.titleLarge
                                               ?.copyWith(
                                             fontWeight: FontWeight.w800,
-                                            fontSize: 17,
+                                            fontSize: 20,
+                                            letterSpacing: -0.4,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${selectedDayTasks.length} scheduled · ${_monthNames[_focusedMonth.month - 1]} ${_focusedMonth.year}',
-                                          style: theme.textTheme.labelSmall
+                                          "You've ${selectedDayTasks.length} ${selectedDayTasks.length == 1 ? 'task' : 'tasks'} today!",
+                                          style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                             color: theme
                                                 .colorScheme.onSurfaceVariant,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                       ],
@@ -265,7 +275,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                     tooltip: _showMonthGrid
                                         ? 'Next month'
                                         : 'Next week',
-                                    icon: const Icon(Icons.chevron_right_rounded),
+                                    icon:
+                                        const Icon(Icons.chevron_right_rounded),
                                     onPressed: () => setState(() {
                                       if (_showMonthGrid) {
                                         _focusedMonth = DateTime(
@@ -286,7 +297,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 14),
                               DayPillSelector(
                                 days:
                                     _buildRollingWeek(_selectedDay, visibleTasks),
@@ -363,24 +374,24 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                             : AppColors.charcoalInk);
 
                                     return InkWell(
-                                      borderRadius: BorderRadius.circular(18),
+                                      borderRadius: BorderRadius.circular(12),
                                       onTap: () =>
                                           setState(() => _selectedDay = date),
                                       child: Container(
                                         decoration: BoxDecoration(
-                                          gradient: isSelected
-                                              ? AppColors.cyanButtonGradient
-                                              : null,
                                           color: isSelected
-                                              ? null
+                                              ? blueAccent
                                               : (isToday
-                                                  ? AppColors.cyanSoft
+                                                  ? (isDark
+                                                      ? AppColors.darkPeachCard
+                                                      : AppColors.iceBlueSoft)
                                                   : Colors.transparent),
-                                          shape: BoxShape.circle,
+                                          borderRadius:
+                                              BorderRadius.circular(11),
                                           border: isToday && !isSelected
                                               ? Border.all(
-                                                  color: AppColors.cyanPrimary,
-                                                  width: 1.4,
+                                                  color: blueAccent,
+                                                  width: 1.3,
                                                 )
                                               : null,
                                         ),
@@ -428,8 +439,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                                                       d == 0
                                                                   ? AppColors
                                                                       .dangerRed
-                                                                  : AppColors
-                                                                      .cyanPrimary),
+                                                                  : blueAccent),
                                                         ),
                                                       ),
                                                     if (dayTasks.length > 2)
@@ -448,8 +458,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                                                 FontWeight.w800,
                                                             color: isSelected
                                                                 ? Colors.white
-                                                                : AppColors
-                                                                    .cyanPrimary,
+                                                                : blueAccent,
                                                           ),
                                                         ),
                                                       ),
@@ -466,7 +475,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               ],
                               const SizedBox(height: 4),
                               InkWell(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(10),
                                 onTap: () => setState(
                                   () => _showMonthGrid = !_showMonthGrid,
                                 ),
@@ -483,9 +492,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                             : 'Month Grid',
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
-                                          color: theme
-                                              .colorScheme.onSurfaceVariant,
-                                          fontWeight: FontWeight.w600,
+                                          color: blueAccent,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                       const SizedBox(width: 4),
@@ -494,8 +502,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                             ? Icons.keyboard_arrow_up_rounded
                                             : Icons.keyboard_arrow_down_rounded,
                                         size: 18,
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
+                                        color: blueAccent,
                                       ),
                                     ],
                                   ),
@@ -504,7 +511,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         Row(
                           children: [
                             Expanded(
@@ -540,9 +547,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               tooltip: 'Create task on this date',
                               onPressed: () => Navigator.of(context)
                                   .pushNamed(RouteNames.taskEdit),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.add_circle_outline_rounded,
-                                color: AppColors.cyanPrimary,
+                                color: blueAccent,
                               ),
                             ),
                           ],
@@ -556,7 +563,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           usersById: appState.userState.usersById,
                           parseHour: _parseDueHour,
                           formatHour: _formatHourLabel,
-                          accentForTask: _timelineAccentColor,
+                          surfaceForTask: (t, i) =>
+                              _pastelSurfaceForTask(t, i, isDark),
                           onTaskTap: (t) => Navigator.of(context).pushNamed(
                             RouteNames.taskDetail,
                             arguments: t.id,
@@ -569,7 +577,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           'All Deadlines in ${_monthNames[_focusedMonth.month - 1]} (${monthTasks.length})',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: isDark ? Colors.white : AppColors.tealDeep,
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -607,9 +614,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 }
 
-/// Chronological hourly timeline matching Screen 3 of the dark cyan reference:
-/// hour rail on the left, subtle horizontal grid dividers, glowing cyan WarmTimeRule
-/// at the current hour, and dark rounded task blocks with 4px left-edge accents.
+/// Chronological hourly timeline matching the Schedule screen in the UI kit:
+/// padded hour labels (`08 AM`, `09 AM`, ...) on the left rail, light horizontal
+/// dividers, and soft pastel rounded task blocks (`#FEF9C3`, `#CCFBF1`, `#DCFCE7`, `#DBEAFE`).
 class _HourlyDayTimeline extends StatelessWidget {
   const _HourlyDayTimeline({
     required this.tasks,
@@ -619,7 +626,7 @@ class _HourlyDayTimeline extends StatelessWidget {
     required this.usersById,
     required this.parseHour,
     required this.formatHour,
-    required this.accentForTask,
+    required this.surfaceForTask,
     required this.onTaskTap,
     required this.onCreateTaskTap,
   });
@@ -631,7 +638,7 @@ class _HourlyDayTimeline extends StatelessWidget {
   final Map<String, AppUser> usersById;
   final int Function(String label, int fallbackIndex) parseHour;
   final String Function(int hour) formatHour;
-  final Color Function(Task task, int index, DateTime today) accentForTask;
+  final Color Function(Task task, int index) surfaceForTask;
   final ValueChanged<Task> onTaskTap;
   final VoidCallback onCreateTaskTap;
 
@@ -668,7 +675,7 @@ class _HourlyDayTimeline extends StatelessWidget {
                 icon: Icons.event_available_outlined,
                 title: 'No deadlines on this date',
                 message:
-                    'Tap a date pill above or create a new research milestone for this day.',
+                    'Tap a date square above or create a new research milestone for this day.',
                 action: FilledButton.icon(
                   onPressed: onCreateTaskTap,
                   icon: const Icon(Icons.add_rounded, size: 18),
@@ -685,7 +692,7 @@ class _HourlyDayTimeline extends StatelessWidget {
             projectsById: projectsById,
             listsById: listsById,
             usersById: usersById,
-            accentForTask: accentForTask,
+            surfaceForTask: surfaceForTask,
             onTaskTap: onTaskTap,
           ),
           if (hour == currentHour) const WarmTimeRule(),
@@ -703,7 +710,7 @@ class _HourSlotRow extends StatelessWidget {
     required this.projectsById,
     required this.listsById,
     required this.usersById,
-    required this.accentForTask,
+    required this.surfaceForTask,
     required this.onTaskTap,
   });
 
@@ -713,15 +720,13 @@ class _HourSlotRow extends StatelessWidget {
   final Map<String, Project> projectsById;
   final Map<String, WorkList> listsById;
   final Map<String, AppUser> usersById;
-  final Color Function(Task task, int index, DateTime today) accentForTask;
+  final Color Function(Task task, int index) surfaceForTask;
   final ValueChanged<Task> onTaskTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final dividerColor = theme.colorScheme.outlineVariant
-        .withAlpha(isDark ? 120 : 140);
+    final dividerColor = theme.colorScheme.outlineVariant.withAlpha(150);
 
     return Padding(
       padding: EdgeInsets.only(bottom: slotItems.isEmpty ? 2 : 10),
@@ -729,14 +734,14 @@ class _HourSlotRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 52,
+            width: 50,
             child: Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Text(
                 hourLabel,
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -744,7 +749,7 @@ class _HourSlotRow extends StatelessWidget {
           Expanded(
             child: slotItems.isEmpty
                 ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 17),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Container(height: 1, color: dividerColor),
                   )
                 : Column(
@@ -753,10 +758,9 @@ class _HourSlotRow extends StatelessWidget {
                       for (var j = 0; j < slotItems.length; j++)
                         _TimelineTaskBlock(
                           task: slotItems[j].$1,
-                          accent: accentForTask(
+                          pastelSurface: surfaceForTask(
                             slotItems[j].$1,
                             slotItems[j].$2,
-                            today,
                           ),
                           today: today,
                           project: slotItems[j].$1.projectId != null
@@ -784,7 +788,7 @@ class _HourSlotRow extends StatelessWidget {
 class _TimelineTaskBlock extends StatelessWidget {
   const _TimelineTaskBlock({
     required this.task,
-    required this.accent,
+    required this.pastelSurface,
     required this.today,
     this.project,
     this.workList,
@@ -794,7 +798,7 @@ class _TimelineTaskBlock extends StatelessWidget {
   });
 
   final Task task;
-  final Color accent;
+  final Color pastelSurface;
   final DateTime today;
   final Project? project;
   final WorkList? workList;
@@ -807,116 +811,106 @@ class _TimelineTaskBlock extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final cue = TaskStateCue.fromTask(task, today);
-    final cardSurface = isDark ? AppColors.darkSurfaceSubtle : Colors.white;
+    final contextLine = [
+      ?project?.name,
+      ?workList?.name,
+    ].join(' · ');
 
     return Container(
       margin: EdgeInsets.only(bottom: marginBottom),
       decoration: BoxDecoration(
-        color: cardSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withAlpha(isDark ? 200 : 150),
-        ),
-        boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.black.withAlpha(65),
-                  blurRadius: 12,
-                  offset: const Offset(0, 5),
-                ),
-              ]
-            : null,
+        color: pastelSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: cue.isUrgent
+            ? Border.all(color: cue.color.withAlpha(140), width: 1.1)
+            : (isDark
+                ? Border.all(color: theme.colorScheme.outlineVariant)
+                : null),
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(width: 4, color: accent),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                task.title,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: isDark
-                                      ? Colors.white
-                                      : AppColors.charcoalInk,
-                                  decoration: task.status == TaskStatus.done
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              Icons.more_horiz_rounded,
-                              size: 18,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        task.title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                          color: isDark ? Colors.white : AppColors.charcoalInk,
+                          decoration: task.status == TaskStatus.done
+                              ? TextDecoration.lineThrough
+                              : null,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Due ${task.dueTimeLabel}'
-                          '${project != null ? ' · ${project!.name}' : ''}'
-                          '${workList != null ? ' · ${workList!.name}' : ''}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (task.description.trim().isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            task.description.trim(),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontSize: 12,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            if (assignees.isNotEmpty)
-                              UserAvatarStack(
-                                users: assignees,
-                                maxVisible: 3,
-                                radius: 10.5,
-                                backgroundColor: cardSurface,
-                              )
-                            else
-                              StatusChip(
-                                label: cue.label,
-                                color: cue.color,
-                                icon: cue.icon,
-                              ),
-                            const Spacer(),
-                            StatusChip.fromPriority(task.priority),
-                          ],
-                        ),
-                      ],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.more_vert_rounded,
+                      size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+                if (contextLine.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    contextLine,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 13,
+                      color: cue.isUrgent
+                          ? cue.color
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      task.dueTimeLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: cue.isUrgent
+                            ? cue.color
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (assignees.isNotEmpty)
+                      UserAvatarStack(
+                        users: assignees,
+                        maxVisible: 3,
+                        radius: 10.5,
+                        backgroundColor: pastelSurface,
+                      )
+                    else
+                      StatusChip(
+                        label: cue.label,
+                        color: cue.color,
+                        icon: cue.icon,
+                      ),
+                  ],
                 ),
               ],
             ),

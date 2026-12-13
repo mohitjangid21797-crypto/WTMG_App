@@ -4,18 +4,18 @@ import '../core/constants/app_colors.dart';
 class AppTheme {
   static ThemeData light() {
     final baseScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.cyanDeep,
+      seedColor: AppColors.royalBlue,
       brightness: Brightness.light,
     );
     final scheme = baseScheme.copyWith(
-      primary: AppColors.cyanDeep,
+      primary: AppColors.royalBlue,
       onPrimary: Colors.white,
-      primaryContainer: AppColors.peachCard,
-      onPrimaryContainer: AppColors.tealDarker,
-      secondary: AppColors.cyanPrimary,
+      primaryContainer: AppColors.iceBlueSoft,
+      onPrimaryContainer: AppColors.royalBlueDark,
+      secondary: AppColors.royalBlueBright,
       onSecondary: Colors.white,
-      secondaryContainer: const Color(0xFFDDF4FC),
-      onSecondaryContainer: AppColors.tealDarker,
+      secondaryContainer: AppColors.iceBlueTint,
+      onSecondaryContainer: AppColors.charcoalInk,
       tertiary: AppColors.violetAccent,
       surface: AppColors.lightSurface,
       onSurface: AppColors.charcoalInk,
@@ -30,22 +30,22 @@ class AppTheme {
 
   static ThemeData dark() {
     final baseScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.cyanPrimary,
+      seedColor: AppColors.royalBlueBright,
       brightness: Brightness.dark,
     );
     final scheme = baseScheme.copyWith(
-      primary: AppColors.cyanPrimary,
+      primary: AppColors.royalBlueBright,
       onPrimary: Colors.white,
-      primaryContainer: AppColors.cyanSoft,
+      primaryContainer: AppColors.darkPeachCard,
       onPrimaryContainer: Colors.white,
       secondary: AppColors.cyanGlow,
-      onSecondary: AppColors.tealDarker,
+      onSecondary: AppColors.darkCanvas,
       secondaryContainer: AppColors.darkElevated,
       onSecondaryContainer: Colors.white,
       tertiary: AppColors.violetAccent,
       tertiaryContainer: const Color(0xFF281D3D),
       surface: AppColors.darkSurface,
-      onSurface: const Color(0xFFF3F6FB),
+      onSurface: const Color(0xFFF8FAFC),
       surfaceContainerLowest: AppColors.darkCanvas,
       surfaceContainerLow: AppColors.darkSurfaceSubtle,
       surfaceContainerHigh: AppColors.darkElevated,
@@ -62,7 +62,7 @@ class AppTheme {
         : Typography.material2021().black;
 
     final primaryTextColor =
-        isDark ? const Color(0xFFF4F7FC) : AppColors.charcoalInk;
+        isDark ? const Color(0xFFF8FAFC) : AppColors.charcoalInk;
     final secondaryTextColor =
         isDark ? AppColors.darkMutedText : AppColors.lightMutedText;
 
@@ -122,11 +122,11 @@ class AppTheme {
           labelSmall: baseText.labelSmall?.copyWith(
             color: secondaryTextColor,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.12,
+            letterSpacing: 0.1,
           ),
         );
 
-    final accentColor = isDark ? AppColors.cyanPrimary : AppColors.cyanDeep;
+    final accentColor = isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
 
     return ThemeData(
       useMaterial3: true,
@@ -144,7 +144,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: Border(
           bottom: BorderSide(
-            color: scheme.outlineVariant.withAlpha(isDark ? 160 : 140),
+            color: scheme.outlineVariant.withAlpha(isDark ? 160 : 180),
             width: 1,
           ),
         ),
@@ -160,15 +160,15 @@ class AppTheme {
         color: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: scheme.outlineVariant.withAlpha(isDark ? 200 : 150),
+            color: scheme.outlineVariant,
             width: 1,
           ),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant.withAlpha(150),
+        color: scheme.outlineVariant,
         thickness: 1,
         space: 24,
       ),
@@ -185,7 +185,7 @@ class AppTheme {
           ),
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
@@ -193,14 +193,14 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          foregroundColor: isDark ? AppColors.cyanGlow : AppColors.cyanDeep,
+          foregroundColor: accentColor,
           backgroundColor: isDark ? AppColors.darkSurfaceSubtle : Colors.white,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
           side: BorderSide(
             color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
@@ -211,12 +211,12 @@ class AppTheme {
           foregroundColor: accentColor,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        elevation: 4,
+        elevation: 3,
         highlightElevation: 6,
         backgroundColor: accentColor,
         foregroundColor: Colors.white,
@@ -229,9 +229,9 @@ class AppTheme {
         elevation: 0,
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: accentColor.withAlpha(32),
+        indicatorColor: accentColor.withAlpha(26),
         indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
         ),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -251,8 +251,8 @@ class AppTheme {
         }),
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: isDark ? AppColors.darkSurface : scheme.surface,
-        indicatorColor: accentColor.withAlpha(34),
+        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+        indicatorColor: accentColor.withAlpha(26),
         minWidth: 80,
         selectedIconTheme: IconThemeData(color: accentColor, size: 22),
         unselectedIconTheme:
@@ -275,13 +275,13 @@ class AppTheme {
             BorderSide(color: scheme.outlineVariant),
           ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         side: BorderSide(color: scheme.outlineVariant),
@@ -312,9 +312,9 @@ class AppTheme {
       sliderTheme: SliderThemeData(
         activeTrackColor: accentColor,
         inactiveTrackColor:
-            isDark ? AppColors.darkElevated : AppColors.peachCard,
+            isDark ? AppColors.darkElevated : AppColors.iceBlueTint,
         thumbColor: accentColor,
-        overlayColor: accentColor.withAlpha(36),
+        overlayColor: accentColor.withAlpha(32),
         valueIndicatorColor: accentColor,
         valueIndicatorTextStyle: const TextStyle(
           color: Colors.white,
@@ -325,13 +325,13 @@ class AppTheme {
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: accentColor,
         linearTrackColor:
-            isDark ? AppColors.darkElevated : AppColors.peachCard,
+            isDark ? AppColors.darkElevated : AppColors.iceBlueTint,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
@@ -339,7 +339,7 @@ class AppTheme {
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -352,26 +352,22 @@ class AppTheme {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: AppColors.cyanPrimary.withAlpha(90),
-          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor:
-            isDark ? AppColors.darkSurfaceSubtle : AppColors.lightSurfaceSubtle,
+        fillColor: isDark ? AppColors.darkSurfaceSubtle : Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: scheme.outlineVariant, width: 1.1),
+          borderSide: BorderSide(color: scheme.outlineVariant, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: scheme.outlineVariant, width: 1.1),
+          borderSide: BorderSide(color: scheme.outlineVariant, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: accentColor, width: 1.6),
+          borderSide: BorderSide(color: accentColor, width: 1.5),
         ),
         labelStyle: TextStyle(
           color: secondaryTextColor,
