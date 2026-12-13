@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/demo_constants.dart';
 import '../../../core/navigation/route_names.dart';
+import '../../../core/widgets/research_flow_widgets.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../../data/models/app_user.dart';
 import '../../../data/models/task.dart';
@@ -27,8 +28,10 @@ class TaskTile extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final category = appState.listState.categoriesById[task.categoryId];
     final list = appState.listState.listsById[task.listId];
-    final isOverdue = task.isOverdue(DemoConstants.demoReferenceToday);
+    final today = DemoConstants.demoReferenceToday;
+    final isOverdue = task.isOverdue(today);
     final isDone = task.status == TaskStatus.done;
+    final cue = TaskStateCue.fromTask(task, today);
 
     final assignees = task.assigneeIds
         .map((id) => appState.userState.usersById[id])
@@ -264,8 +267,18 @@ class TaskTile extends StatelessWidget {
                             runSpacing: 4,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              StatusChip.fromStatus(task.status),
+                              StatusChip(
+                                label: cue.label,
+                                color: cue.color,
+                                icon: cue.icon,
+                              ),
                               StatusChip.fromPriority(task.priority),
+                              if (task.dependencyIds.isNotEmpty)
+                                StatusChip(
+                                  label: '${task.dependencyIds.length} dep',
+                                  color: AppColors.indigoAccent,
+                                  icon: Icons.account_tree_outlined,
+                                ),
                               if (task.subtasks.isNotEmpty)
                                 StatusChip(
                                   label:

@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/demo_constants.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/editorial_hero_widgets.dart';
+import '../../core/widgets/research_flow_widgets.dart';
 import '../../data/models/project.dart';
+import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
 import 'widgets/project_card.dart';
 
@@ -21,6 +24,7 @@ class ProjectsScreen extends StatefulWidget {
 
 class _ProjectsScreenState extends State<ProjectsScreen> {
   String _scopeFilter = 'all';
+  bool _mapMode = false;
 
   Future<void> _showCreateProjectDialog(BuildContext context) async {
     final appState = AppStateScope.of(context);
@@ -269,22 +273,57 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           progressPercent: avgProgress,
                         ),
                         const SizedBox(height: 16),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: chips.map((c) {
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ChoiceChip(
-                                  label: Text(c.$2),
-                                  selected: _scopeFilter == c.$1,
-                                  showCheckmark: false,
-                                  onSelected: (_) =>
-                                      setState(() => _scopeFilter = c.$1),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: chips.map((c) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ChoiceChip(
+                                        label: Text(c.$2),
+                                        selected: _scopeFilter == c.$1,
+                                        showCheckmark: false,
+                                        onSelected: (_) =>
+                                            setState(() => _scopeFilter = c.$1),
+                                      ),
+                                    );
+                                  }).toList(),
                                 ),
-                              );
-                            }).toList(),
-                          ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              avatar: const Icon(
+                                Icons.view_agenda_outlined,
+                                size: 15,
+                              ),
+                              label: const Text('Workstreams'),
+                              selected: !_mapMode,
+                              showCheckmark: false,
+                              onSelected: (_) =>
+                                  setState(() => _mapMode = false),
+                            ),
+                            ChoiceChip(
+                              avatar: const Icon(
+                                Icons.hub_outlined,
+                                size: 15,
+                              ),
+                              label: const Text('Research Map'),
+                              selected: _mapMode,
+                              showCheckmark: false,
+                              onSelected: (_) =>
+                                  setState(() => _mapMode = true),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 16),
                         if (filtered.isEmpty)
@@ -307,14 +346,72 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                           Column(
                             children: [
                               for (var i = 0; i < filtered.length; i++)
-                                Padding(
-                                  padding: EdgeInsets.only(
-                                    bottom: i == filtered.length - 1 ? 0 : 12,
-                                  ),
-                                  child: ProjectCard(
-                                    project: filtered[i],
-                                    usePeachTone: i.isEven,
-                                  ),
+                                Builder(
+                                  builder: (context) {
+                                    final project = filtered[i];
+                                    final pLists = appState.visibleLists
+                                        .where((l) => l.projectId == project.id)
+                                        .toList();
+                                    final pTasks = appState.visibleTasks
+                                        .where((t) => t.projectId == project.id)
+                                        .toList();
+                                    final urgent = pTasks
+                                        .where(
+                                          (t) =>
+                                              t.status == TaskStatus.blocked ||
+                                              t.isOverdue(
+                                                DemoConstants
+                                                    .demoReferenceToday,
+                                              ),
+                                        )
+                                        .length;
+
+                                    return Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom:
+                                            i == filtered.length - 1 ? 0 : 12,
+                                      ),
+                                      child: _mapMode
+                                          ? ProjectResearchMap(
+                                              project: project,
+                                              lists: pLists,
+                                              tasks: pTasks,
+                                              usersById:
+                                                  appState.userState.usersById,
+                                              onOpenProject: () =>
+                                                  Navigator.of(context)
+                                                      .pushNamed(
+                                                RouteNames.projectDetail,
+                                                arguments: project.id,
+                                              ),
+                                              onOpenList: (l) =>
+                                                  Navigator.of(context)
+                                                      .pushNamed(
+                                                RouteNames.listDetail,
+                                                arguments: l.id,
+                                              ),
+                                              onOpenTask: (t) =>
+                                                  Navigator.of(context)
+                                                      .pushNamed(
+                                                RouteNames.taskDetail,
+                                                arguments: t.id,
+                                              ),
+                                              onOpenMember: (u) =>
+                                                  Navigator.of(context)
+                                                      .pushNamed(
+                                                RouteNames.profile,
+                                                arguments: u.id,
+                                              ),
+                                            )
+                                          : ProjectCard(
+                                              project: project,
+                                              usePeachTone: i.isEven,
+                                              listCount: pLists.length,
+                                              taskCount: pTasks.length,
+                                              urgentCount: urgent,
+                                            ),
+                                    );
+                                  },
                                 ),
                             ],
                           ),

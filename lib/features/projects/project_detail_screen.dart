@@ -6,6 +6,7 @@ import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
+import '../../core/widgets/research_flow_widgets.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/demo/demo_data.dart';
 import '../../data/models/project.dart';
@@ -403,6 +404,25 @@ class ProjectDetailScreen extends StatelessWidget {
                       ],
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              ProjectResearchMap(
+                project: project,
+                lists: relatedLists,
+                tasks: relatedTasks,
+                usersById: appState.userState.usersById,
+                onOpenList: (l) => Navigator.of(context).pushNamed(
+                  RouteNames.listDetail,
+                  arguments: l.id,
+                ),
+                onOpenTask: (t) => Navigator.of(context).pushNamed(
+                  RouteNames.taskDetail,
+                  arguments: t.id,
+                ),
+                onOpenMember: (u) => Navigator.of(context).pushNamed(
+                  RouteNames.profile,
+                  arguments: u.id,
                 ),
               ),
               const SizedBox(height: 20),

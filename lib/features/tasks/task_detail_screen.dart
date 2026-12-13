@@ -6,6 +6,7 @@ import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
+import '../../core/widgets/research_flow_widgets.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/demo/demo_data.dart';
 import '../../data/models/task.dart';
@@ -220,6 +221,25 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final comments = appState.taskState.commentsForTask(task.id);
     final canReview = task.reviewerIds.contains(currentUser.id) ||
         task.status == TaskStatus.inReview;
+    final cue = TaskStateCue.fromTask(task, DemoConstants.demoReferenceToday);
+
+    final upstreamTasks = task.dependencyIds
+        .map((id) => appState.taskState.taskById(id))
+        .whereType<Task>()
+        .where(
+          (t) => DemoData.canViewTask(
+            t,
+            currentUser,
+            appState.listState.listsById,
+            appState.userState.usersById,
+            appState.listState.projectsById,
+          ),
+        )
+        .toList();
+
+    final downstreamTasks = appState.visibleTasks
+        .where((t) => t.dependencyIds.contains(task.id))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -308,6 +328,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        StatusChip(
+                          label: cue.label,
+                          color: cue.color,
+                          icon: cue.icon,
+                        ),
                         StatusChip.fromStatus(task.status),
                         StatusChip.fromPriority(task.priority),
                         if (category != null)
@@ -417,35 +442,59 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              TaskWorkflowPathCard(
+                task: task,
+                project: project,
+                workList: list,
+                downstreamCount: downstreamTasks.length,
+              ),
+              const SizedBox(height: 16),
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const AppSectionHeader(title: 'People & Roles'),
-                    _MetaItem(
-                      label: 'Owner',
-                      value: owner?.displayName ?? task.ownerId,
+                    _RolePeopleRow(
+                      roleLabel: 'Owner',
+                      roleColor: AppColors.tealDeep,
+                      userIds: [task.ownerId],
+                      appState: appState,
                     ),
-                    const SizedBox(height: 8),
-                    _MetaItem(
-                      label: 'Assignees',
-                      value: _userNames(appState, task.assigneeIds),
+                    const SizedBox(height: 10),
+                    _RolePeopleRow(
+                      roleLabel: 'Assignees',
+                      roleColor: AppColors.secondaryTeal,
+                      userIds: task.assigneeIds,
+                      appState: appState,
                     ),
-                    const SizedBox(height: 8),
-                    _MetaItem(
-                      label: 'Collaborators',
-                      value: _userNames(appState, task.collaboratorIds),
+                    const SizedBox(height: 10),
+                    _RolePeopleRow(
+                      roleLabel: 'Collaborators',
+                      roleColor: AppColors.indigoAccent,
+                      userIds: task.collaboratorIds,
+                      appState: appState,
                     ),
-                    const SizedBox(height: 8),
-                    _MetaItem(
-                      label: 'Reviewers',
-                      value: _userNames(appState, task.reviewerIds),
+                    const SizedBox(height: 10),
+                    _RolePeopleRow(
+                      roleLabel: 'Reviewers',
+                      roleColor: AppColors.amberDeep,
+                      userIds: task.reviewerIds,
+                      appState: appState,
                     ),
-                    const SizedBox(height: 8),
-                    _MetaItem(
-                      label: 'Watchers',
-                      value: _userNames(appState, task.watcherIds),
+                    const SizedBox(height: 10),
+                    _RolePeopleRow(
+                      roleLabel: 'Watchers',
+                      roleColor: AppColors.slateLabel,
+                      userIds: task.watcherIds,
+                      appState: appState,
                     ),
+                    if (owner != null && owner.supervisorIds.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _MetaItem(
+                        label: 'Owner Supervisors',
+                        value: _userNames(appState, owner.supervisorIds),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -521,53 +570,25 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       ],
                     ),
                     const Divider(height: 24),
-                    AppSectionHeader(
-                      title: 'Dependencies (${task.dependencyIds.length})',
-                      trailing: TextButton.icon(
-                        onPressed: () => _showAddDependencyDialog(context, task),
-                        icon: const Icon(Icons.add_link_rounded, size: 18),
-                        label: const Text('Link'),
+                    DependencyPathCard(
+                      task: task,
+                      upstreamTasks: upstreamTasks,
+                      downstreamTasks: downstreamTasks,
+                      onLinkTap: () => _showAddDependencyDialog(context, task),
+                      onOpenTask: (depId) => Navigator.of(context).pushNamed(
+                        RouteNames.taskDetail,
+                        arguments: depId,
                       ),
+                      onRemoveDependency: (depId) {
+                        appState.taskState.updateTask(
+                          task.copyWith(
+                            dependencyIds: task.dependencyIds
+                                .where((id) => id != depId)
+                                .toList(),
+                          ),
+                        );
+                      },
                     ),
-                    if (task.dependencyIds.isEmpty)
-                      Text(
-                        'No task dependencies linked.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      )
-                    else
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: task.dependencyIds.map((depId) {
-                          final dep = appState.taskState.taskById(depId);
-                          return InputChip(
-                            avatar: const Icon(Icons.link, size: 16),
-                            label: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 220),
-                              child: Text(
-                                dep != null ? dep.title : depId,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            onPressed: () => Navigator.of(context).pushNamed(
-                              RouteNames.taskDetail,
-                              arguments: depId,
-                            ),
-                            onDeleted: () {
-                              appState.taskState.updateTask(
-                                task.copyWith(
-                                  dependencyIds: task.dependencyIds
-                                      .where((id) => id != depId)
-                                      .toList(),
-                                ),
-                              );
-                            },
-                          );
-                        }).toList(),
-                      ),
                   ],
                 ),
               ),
@@ -795,6 +816,79 @@ class _MetaItem extends StatelessWidget {
           ),
         ),
         Text(value, style: theme.textTheme.bodyMedium),
+      ],
+    );
+  }
+}
+
+class _RolePeopleRow extends StatelessWidget {
+  const _RolePeopleRow({
+    required this.roleLabel,
+    required this.roleColor,
+    required this.userIds,
+    required this.appState,
+  });
+
+  final String roleLabel;
+  final Color roleColor;
+  final List<String> userIds;
+  final AppState appState;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final effectiveColor = isDark && roleColor == AppColors.tealDeep
+        ? AppColors.amberAccent
+        : roleColor;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        StatusChip(
+          label: roleLabel,
+          color: effectiveColor,
+        ),
+        const SizedBox(height: 6),
+        if (userIds.isEmpty)
+          Text(
+            'None assigned',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: userIds.map((id) {
+              final person = appState.userState.usersById[id];
+              return ActionChip(
+                avatar: CircleAvatar(
+                  backgroundColor: person?.avatarColor ?? effectiveColor,
+                  foregroundColor: Colors.white,
+                  child: Text(
+                    person?.initials ?? 'U',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                label: Text(
+                  person != null
+                      ? '${person.displayName} · ${person.academicRank.label}'
+                      : id,
+                ),
+                onPressed: person == null
+                    ? null
+                    : () => Navigator.of(context).pushNamed(
+                          RouteNames.profile,
+                          arguments: person.id,
+                        ),
+              );
+            }).toList(),
+          ),
       ],
     );
   }

@@ -270,6 +270,15 @@ class TeamScreen extends StatelessWidget {
                 final visibleAssignedCount = appState.visibleTasks
                     .where((t) => t.assigneeIds.contains(user.id))
                     .length;
+                final menteeCount = users
+                    .where(
+                      (other) =>
+                          other.id != user.id &&
+                          (other.supervisorIds.contains(user.id) ||
+                              other.coSupervisorIds.contains(user.id) ||
+                              other.mentorIds.contains(user.id)),
+                    )
+                    .length;
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -355,6 +364,12 @@ class TeamScreen extends StatelessWidget {
                                       color: theme.colorScheme.tertiary,
                                     ),
                                   ),
+                                  if (menteeCount > 0)
+                                    StatusChip(
+                                      label: 'Supervises $menteeCount',
+                                      color: AppColors.amberDeep,
+                                      icon: Icons.supervisor_account_outlined,
+                                    ),
                                 ],
                               ),
                               if (user.researchFocus.isNotEmpty) ...[

@@ -5,6 +5,8 @@ import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/editorial_hero_widgets.dart';
+import '../../core/widgets/research_flow_widgets.dart';
+import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
 import '../tasks/widgets/task_tile.dart';
 
@@ -61,8 +63,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final firstDay = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
     final leadingEmpty = firstDay.weekday - 1;
 
-    final selectedDayTasks =
-        visibleTasks.where((t) => _sameDay(t.dueDate, _selectedDay)).toList();
+    final selectedDayTasks = List.of(
+      visibleTasks.where((t) => _sameDay(t.dueDate, _selectedDay)),
+    )..sort((a, b) => a.dueDate.compareTo(b.dueDate));
 
     final monthTasks = visibleTasks
         .where(
@@ -72,6 +75,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         )
         .toList()
       ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    final refToday = DemoConstants.demoReferenceToday;
+    final isViewingToday = _sameDay(_selectedDay, refToday) &&
+        _focusedMonth.year == refToday.year &&
+        _focusedMonth.month == refToday.month;
 
     return Scaffold(
       body: SafeArea(
@@ -177,6 +184,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                     DemoConstants.demoReferenceToday,
                                   );
 
+                                  final hasUrgent = dayTasks.any(
+                                    (t) =>
+                                        t.status == TaskStatus.blocked ||
+                                        t.isOverdue(refToday),
+                                  );
+
                                   return InkWell(
                                     borderRadius: BorderRadius.circular(18),
                                     onTap: () =>
@@ -212,25 +225,57 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                           ),
                                           if (dayTasks.isNotEmpty) ...[
                                             const SizedBox(height: 2),
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: List.generate(
-                                                dayTasks.length.clamp(1, 3),
-                                                (dot) => Container(
-                                                  width: 4,
-                                                  height: 4,
-                                                  margin: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 1,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: isSelected
-                                                        ? Colors.white
-                                                        : AppColors.amberAccent,
-                                                  ),
-                                                ),
+                                            FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  for (var d = 0;
+                                                      d <
+                                                          dayTasks.length
+                                                              .clamp(1, 2);
+                                                      d++)
+                                                    Container(
+                                                      width: 4,
+                                                      height: 4,
+                                                      margin: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 1,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        shape: BoxShape.circle,
+                                                        color: isSelected
+                                                            ? Colors.white
+                                                            : (hasUrgent &&
+                                                                    d == 0
+                                                                ? AppColors
+                                                                    .dangerRed
+                                                                : AppColors
+                                                                    .amberAccent),
+                                                      ),
+                                                    ),
+                                                  if (dayTasks.length > 2)
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                        left: 1.5,
+                                                      ),
+                                                      child: Text(
+                                                        '+${dayTasks.length - 2}',
+                                                        style: TextStyle(
+                                                          fontSize: 8,
+                                                          height: 1,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: isSelected
+                                                              ? Colors.white
+                                                              : AppColors
+                                                                  .amberAccent,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                ],
                                               ),
                                             ),
                                           ],
@@ -251,13 +296,36 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: Text(
-                                DemoConstants.formatDate(_selectedDay),
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    DemoConstants.formatDate(_selectedDay),
+                                    style: theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${selectedDayTasks.length} scheduled ${selectedDayTasks.length == 1 ? 'task' : 'tasks'}',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
+                            if (!isViewingToday)
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  _selectedDay = refToday;
+                                  _focusedMonth = DateTime(
+                                    refToday.year,
+                                    refToday.month,
+                                    1,
+                                  );
+                                }),
+                                child: const Text('Today'),
+                              ),
                             TextButton.icon(
                               onPressed: () => Navigator.of(context)
                                   .pushNamed(RouteNames.timeline),
@@ -269,7 +337,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         if (selectedDayTasks.isEmpty)
                           const AppCard(
                             showShadow: true,
@@ -281,45 +349,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             ),
                           )
                         else
-                          Column(
-                            children: [
-                              for (var i = 0;
-                                  i < selectedDayTasks.length;
-                                  i++) ...[
-                                if (i == 1) const WarmTimeRule(),
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      SizedBox(
-                                        width: 48,
-                                        child: Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 16),
-                                          child: Text(
-                                            selectedDayTasks[i].dueTimeLabel,
-                                            style: theme.textTheme.labelSmall
-                                                ?.copyWith(
-                                              color: theme.colorScheme
-                                                  .onSurfaceVariant,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: TaskTile(
-                                          task: selectedDayTasks[i],
-                                          usePeachTone: i.isEven,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
+                          ResearchStreamTimeline(
+                            tasks: selectedDayTasks,
+                            projectsById: appState.listState.projectsById,
+                            listsById: appState.listState.listsById,
+                            usersById: appState.userState.usersById,
+                            onTaskTap: (t) => Navigator.of(context).pushNamed(
+                              RouteNames.taskDetail,
+                              arguments: t.id,
+                            ),
                           ),
                         const WarmTimeRule(),
                         const SizedBox(height: 6),

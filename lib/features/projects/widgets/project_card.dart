@@ -10,10 +10,16 @@ class ProjectCard extends StatelessWidget {
     super.key,
     required this.project,
     this.usePeachTone = false,
+    this.listCount,
+    this.taskCount,
+    this.urgentCount = 0,
   });
 
   final Project project;
   final bool usePeachTone;
+  final int? listCount;
+  final int? taskCount;
+  final int urgentCount;
 
   @override
   Widget build(BuildContext context) {
@@ -143,14 +149,49 @@ class ProjectCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  '${DemoConstants.formatDate(project.startDate)} – ${DemoConstants.formatDate(project.dueDate)} · ${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${DemoConstants.formatDate(project.startDate)} – ${DemoConstants.formatDate(project.dueDate)} · ${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
+                if (listCount != null ||
+                    taskCount != null ||
+                    urgentCount > 0) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (listCount != null)
+                        StatusChip(
+                          label: '$listCount ${listCount == 1 ? 'list' : 'lists'}',
+                          color: AppColors.secondaryTeal,
+                          icon: Icons.list_alt_rounded,
+                        ),
+                      if (taskCount != null)
+                        StatusChip(
+                          label: '$taskCount ${taskCount == 1 ? 'task' : 'tasks'}',
+                          color: AppColors.tealDeep,
+                          icon: Icons.task_alt_rounded,
+                        ),
+                      if (urgentCount > 0)
+                        StatusChip(
+                          label: '$urgentCount attention',
+                          color: AppColors.dangerRed,
+                          icon: Icons.warning_amber_rounded,
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

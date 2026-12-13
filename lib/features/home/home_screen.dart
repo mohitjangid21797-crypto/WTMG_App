@@ -6,7 +6,9 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/editorial_hero_widgets.dart';
+import '../../core/widgets/research_flow_widgets.dart';
 import '../../data/models/task.dart';
+import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
 import '../tasks/widgets/task_tile.dart';
@@ -55,6 +57,38 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Task? _pickCurrentFocusTask(List<Task> visibleTasks, DateTime today) {
+    final active =
+        visibleTasks.where((t) => t.status != TaskStatus.done).toList();
+    if (active.isEmpty) return null;
+
+    int score(Task t) {
+      var s = 0;
+      if (t.status == TaskStatus.inProgress) s += 40;
+      if (t.isOverdue(today)) s += 30;
+      if (t.isDueToday(today)) s += 25;
+      if (t.status == TaskStatus.blocked) s += 15;
+      switch (t.priority) {
+        case TaskPriority.urgent:
+          s += 20;
+        case TaskPriority.high:
+          s += 14;
+        case TaskPriority.medium:
+          s += 8;
+        case TaskPriority.low:
+          s += 2;
+      }
+      return s;
+    }
+
+    active.sort((a, b) {
+      final diff = score(b).compareTo(score(a));
+      if (diff != 0) return diff;
+      return a.dueDate.compareTo(b.dueDate);
+    });
+    return active.first;
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
@@ -71,17 +105,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ? _sameDay(t.dueDate, _selectedDate!)
               : (t.isDueToday(today) && t.status != TaskStatus.done),
         )
-        .toList();
+        .toList()
+      ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+
     final overdueTasks =
         visibleTasks.where((t) => t.isOverdue(today)).toList();
-    final upcomingTasks = visibleTasks
-        .where(
-          (t) =>
-              !t.isOverdue(today) &&
-              !t.isDueToday(today) &&
-              t.status != TaskStatus.done,
-        )
-        .take(4)
+    final blockedTasks = visibleTasks
+        .where((t) => t.status == TaskStatus.blocked)
         .toList();
     final reviewsAwaiting = visibleTasks
         .where(
@@ -98,13 +128,44 @@ class _HomeScreenState extends State<HomeScreen> {
         ? 0
         : ((doneCount / visibleTasks.length) * 100).round();
 
-    final primarySectionTitle = _selectedDate == null
-        ? "Today's Schedule"
-        : 'Schedule · ${DemoConstants.formatDate(_selectedDate!)}';
+    final focusTask = _pickCurrentFocusTask(visibleTasks, today);
 
-    final scheduleItems = todaysTasks.isNotEmpty
+    final streamTasks = todaysTasks.isNotEmpty
         ? todaysTasks
-        : visibleTasks.take(3).toList();
+        : (visibleTasks.where((t) => t.status != TaskStatus.done).toList()
+              ..sort((a, b) => a.dueDate.compareTo(b.dueDate)))
+            .take(4)
+            .toList();
+
+    final quickDestinations = [
+      (
+        'Tasks',
+        Icons.checklist_rounded,
+        widget.onViewTasksTap ??
+            () => Navigator.of(context).pushNamed(RouteNames.myTasks),
+      ),
+      (
+        'Calendar',
+        Icons.calendar_month_outlined,
+        () => Navigator.of(context).pushNamed(RouteNames.calendar),
+      ),
+      (
+        'Projects',
+        Icons.workspaces_outline,
+        widget.onViewListsProjectsTap ??
+            () => Navigator.of(context).pushNamed(RouteNames.projects),
+      ),
+      (
+        'Insights',
+        Icons.bar_chart_rounded,
+        () => Navigator.of(context).pushNamed(RouteNames.reports),
+      ),
+      (
+        'Team',
+        Icons.groups_outlined,
+        () => Navigator.of(context).pushNamed(RouteNames.team),
+      ),
+    ];
 
     return Scaffold(
       body: SafeArea(
@@ -120,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     leadingLine: "Let's become",
                     accentLine: 'more Productive',
                     subtitle:
-                        'WTMG · ${DemoConstants.formatDate(_selectedDate ?? today)}',
+                        '${currentUser.displayName} · ${appState.userState.groupDetails.groupName} · WTMG',
                     avatarInitials: currentUser.initials,
                     avatarColor: currentUser.avatarColor,
                     unreadCount: appState.notificationState.unreadCount,
@@ -144,121 +205,146 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             TealProgressHeroCard(
                               headline: completionPct >= 75
-                                  ? "Great, your plan is almost done!"
+                                  ? 'Research Pulse: plan almost complete'
                                   : '$doneCount of ${visibleTasks.length} research tasks complete',
                               subtitle:
-                                  '${todaysTasks.length} due today · ${overdueTasks.length} overdue · ${reviewsAwaiting.length} reviews',
-                              buttonLabel: 'View Task',
-                              onButtonTap: widget.onViewTasksTap ??
-                                  () => Navigator.of(context)
-                                      .pushNamed(RouteNames.myTasks),
+                                  '${todaysTasks.length} due today · ${overdueTasks.length} overdue · ${reviewsAwaiting.length} reviews · ${blockedTasks.length} blocked',
+                              buttonLabel: 'Create New Task',
+                              onButtonTap: () => Navigator.of(context)
+                                  .pushNamed(RouteNames.taskEdit),
                               progressPercent: completionPct,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 12),
+                            // Quick flow navigation strip to Calendar, Insights, Tasks, Projects, Team
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: quickDestinations.map((dest) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: ActionChip(
+                                      avatar: Icon(
+                                        dest.$2,
+                                        size: 16,
+                                        color: isDark
+                                            ? AppColors.amberAccent
+                                            : AppColors.tealDeep,
+                                      ),
+                                      label: Text(dest.$1),
+                                      onPressed: dest.$3,
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             const DemoRoleBanner(),
-                            const SizedBox(height: 18),
+                            if (focusTask != null) ...[
+                              const SizedBox(height: 16),
+                              CurrentFocusCard(
+                                task: focusTask,
+                                project: focusTask.projectId != null
+                                    ? appState.listState
+                                        .projectsById[focusTask.projectId]
+                                    : null,
+                                workList: appState
+                                    .listState.listsById[focusTask.listId],
+                                onOpenTask: () =>
+                                    Navigator.of(context).pushNamed(
+                                  RouteNames.taskDetail,
+                                  arguments: focusTask.id,
+                                ),
+                                onMarkDone: () =>
+                                    appState.taskState.updateTaskStatus(
+                                  focusTask.id,
+                                  TaskStatus.done,
+                                  actorId: currentUser.id,
+                                ),
+                              ),
+                            ],
+                            if (visibleProjects.isNotEmpty) ...[
+                              const SizedBox(height: 20),
+                              AppSectionHeader(
+                                title: 'Project Momentum',
+                                subtitle:
+                                    'Active research currents & next bottlenecks',
+                                trailing: TextButton(
+                                  onPressed: widget.onViewListsProjectsTap ??
+                                      () => Navigator.of(context)
+                                          .pushNamed(RouteNames.projects),
+                                  child: const Text('All projects'),
+                                ),
+                              ),
+                              ProjectMomentumStrip(
+                                projects: visibleProjects,
+                                visibleTasks: visibleTasks,
+                                onOpenProject: (project) =>
+                                    Navigator.of(context).pushNamed(
+                                  RouteNames.projectDetail,
+                                  arguments: project.id,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 20),
+                            TealCalendarHeaderCard(
+                              headerTitle: _selectedDate == null
+                                  ? 'This Week'
+                                  : DemoConstants.formatDate(_selectedDate!),
+                              subtitle: '${todaysTasks.length} tasks scheduled',
+                              days: _buildWeekDays(today, visibleTasks),
+                              selectedDate: _selectedDate,
+                              showAllDayOption: true,
+                              onSelectDate: (d) =>
+                                  setState(() => _selectedDate = d),
+                              ctaLabel: 'Open Full Calendar',
+                              onCtaTap: () => Navigator.of(context)
+                                  .pushNamed(RouteNames.calendar),
+                            ),
+                            const SizedBox(height: 20),
                             AppSectionHeader(
-                              title: primarySectionTitle,
+                              title: _selectedDate == null
+                                  ? "Today's Tasks"
+                                  : 'Tasks on ${DemoConstants.formatDate(_selectedDate!)}',
+                              subtitle:
+                                  'Connected chronological research stream',
                               trailing: TextButton(
                                 onPressed: widget.onViewTasksTap ??
                                     () => Navigator.of(context)
                                         .pushNamed(RouteNames.myTasks),
-                                child: const Text('See all'),
+                                child: const Text('View all'),
                               ),
                             ),
-                            // 2-column Bento grid inspired by Screen 1
-                            IntrinsicHeight(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    child: BentoScheduleCard(
-                                      tone: BentoTone.white,
-                                      icon: Icons.today_outlined,
-                                      badgeText: '${todaysTasks.length}',
-                                      title: scheduleItems.isNotEmpty
-                                          ? scheduleItems[0].title
-                                          : 'Due Today',
-                                      subtitle: scheduleItems.isNotEmpty
-                                          ? '${DemoConstants.formatDate(scheduleItems[0].dueDate)} · ${scheduleItems[0].dueTimeLabel}'
-                                          : 'All caught up today',
-                                      onTap: scheduleItems.isNotEmpty
-                                          ? () => Navigator.of(context)
-                                              .pushNamed(
-                                                RouteNames.taskDetail,
-                                                arguments: scheduleItems[0].id,
-                                              )
-                                          : () => Navigator.of(context)
-                                              .pushNamed(RouteNames.taskEdit),
-                                    ),
+                            if (streamTasks.isEmpty)
+                              AppCard(
+                                showShadow: true,
+                                child: AppEmptyState(
+                                  icon: Icons.check_circle_outline_rounded,
+                                  title: 'Nothing due on this day',
+                                  message:
+                                      'Create a new research task or select another day above.',
+                                  action: FilledButton.icon(
+                                    onPressed: () => Navigator.of(context)
+                                        .pushNamed(RouteNames.taskEdit),
+                                    icon: const Icon(Icons.add_rounded, size: 18),
+                                    label: const Text('Create Task'),
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: BentoScheduleCard(
-                                      tone: BentoTone.peach,
-                                      icon: Icons.rate_review_outlined,
-                                      badgeText: '${reviewsAwaiting.length}',
-                                      title: scheduleItems.length > 1
-                                          ? scheduleItems[1].title
-                                          : 'Reviews Awaiting',
-                                      subtitle: scheduleItems.length > 1
-                                          ? '${DemoConstants.formatDate(scheduleItems[1].dueDate)} · ${scheduleItems[1].dueTimeLabel}'
-                                          : '${reviewsAwaiting.length} pending reviews',
-                                      onTap: scheduleItems.length > 1
-                                          ? () => Navigator.of(context)
-                                              .pushNamed(
-                                                RouteNames.taskDetail,
-                                                arguments: scheduleItems[1].id,
-                                              )
-                                          : widget.onViewTasksTap ??
-                                              () => Navigator.of(context)
-                                                  .pushNamed(RouteNames.myTasks),
-                                    ),
-                                  ),
-                                ],
+                                ),
+                              )
+                            else
+                              ResearchStreamTimeline(
+                                tasks: streamTasks,
+                                projectsById: appState.listState.projectsById,
+                                listsById: appState.listState.listsById,
+                                usersById: appState.userState.usersById,
+                                showDateOnRail: todaysTasks.isEmpty,
+                                onTaskTap: (t) =>
+                                    Navigator.of(context).pushNamed(
+                                  RouteNames.taskDetail,
+                                  arguments: t.id,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            IntrinsicHeight(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    child: BentoScheduleCard(
-                                      tone: BentoTone.peach,
-                                      icon: overdueTasks.isEmpty
-                                          ? Icons.verified_outlined
-                                          : Icons.schedule_rounded,
-                                      badgeText: '${overdueTasks.length}',
-                                      title: overdueTasks.isEmpty
-                                          ? 'On Track'
-                                          : 'Overdue Tasks',
-                                      subtitle: overdueTasks.isEmpty
-                                          ? 'No overdue deadlines'
-                                          : '${overdueTasks.length} need immediate attention',
-                                      onTap: widget.onViewTasksTap ??
-                                          () => Navigator.of(context)
-                                              .pushNamed(RouteNames.myTasks),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: BentoScheduleCard(
-                                      tone: BentoTone.teal,
-                                      icon: Icons.workspaces_outline,
-                                      title: 'Click to view more',
-                                      subtitle:
-                                          '+${visibleTasks.length} tasks · ${visibleProjects.length} projects',
-                                      onTap: widget.onViewListsProjectsTap ??
-                                          () => Navigator.of(context)
-                                              .pushNamed(RouteNames.projects),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
                             if (currentUser.academicRank.isSeniorRole) ...[
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 20),
                               AppCard(
                                 showShadow: true,
                                 child: Column(
@@ -310,67 +396,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 20),
-                            TealCalendarHeaderCard(
-                              headerTitle: _selectedDate == null
-                                  ? 'This Week'
-                                  : DemoConstants.formatDate(_selectedDate!),
-                              subtitle: '${todaysTasks.length} tasks scheduled',
-                              days: _buildWeekDays(today, visibleTasks),
-                              selectedDate: _selectedDate,
-                              showAllDayOption: true,
-                              onSelectDate: (d) =>
-                                  setState(() => _selectedDate = d),
-                              ctaLabel: 'Create New Task',
-                              onCtaTap: () => Navigator.of(context)
-                                  .pushNamed(RouteNames.taskEdit),
-                            ),
-                            const SizedBox(height: 18),
-                            AppSectionHeader(
-                              title: _selectedDate == null
-                                  ? "Today's Tasks"
-                                  : 'Tasks on ${DemoConstants.formatDate(_selectedDate!)}',
-                              trailing: TextButton(
-                                onPressed: widget.onViewTasksTap ??
-                                    () => Navigator.of(context)
-                                        .pushNamed(RouteNames.myTasks),
-                                child: const Text('View all'),
-                              ),
-                            ),
-                            if (todaysTasks.isEmpty)
-                              AppCard(
-                                showShadow: true,
-                                child: AppEmptyState(
-                                  icon: Icons.check_circle_outline_rounded,
-                                  title: 'Nothing due on this day',
-                                  message:
-                                      'Tap Create New Task or select another day above.',
-                                  action: FilledButton.icon(
-                                    onPressed: () => Navigator.of(context)
-                                        .pushNamed(RouteNames.taskEdit),
-                                    icon: const Icon(Icons.add_rounded, size: 18),
-                                    label: const Text('Create Task'),
-                                  ),
-                                ),
-                              )
-                            else
-                              Column(
-                                children: [
-                                  for (var i = 0; i < todaysTasks.length; i++) ...[
-                                    if (i == 1) const WarmTimeRule(),
-                                    Padding(
-                                      padding: EdgeInsets.only(
-                                        bottom:
-                                            i == todaysTasks.length - 1 ? 0 : 12,
-                                      ),
-                                      child: TaskTile(
-                                        task: todaysTasks[i],
-                                        usePeachTone: i.isEven,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
                             const SizedBox(height: 22),
                             if (isWide)
                               Row(
@@ -415,106 +440,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                 tasks: reviewsAwaiting,
                               ),
                             ],
-                            const SizedBox(height: 22),
-                            _buildTaskSection(
-                              context,
-                              title: 'Upcoming Deadlines',
-                              emptyText: 'No upcoming tasks scheduled.',
-                              tasks: upcomingTasks,
-                            ),
-                            const SizedBox(height: 22),
-                            AppSectionHeader(
-                              title: 'Project Summaries',
-                              trailing: TextButton(
-                                onPressed: widget.onViewListsProjectsTap ??
-                                    () => Navigator.of(context)
-                                        .pushNamed(RouteNames.projects),
-                                child: const Text('All projects'),
-                              ),
-                            ),
-                            if (visibleProjects.isEmpty)
-                              AppCard(
-                                child: AppEmptyState(
-                                  icon: Icons.workspaces_outline,
-                                  title: 'No projects yet',
-                                  message:
-                                      'Create a research project to group lists and milestones.',
-                                  action: OutlinedButton.icon(
-                                    onPressed: () => Navigator.of(context)
-                                        .pushNamed(RouteNames.projects),
-                                    icon: const Icon(Icons.add_rounded, size: 18),
-                                    label: const Text('Open Projects'),
-                                  ),
-                                ),
-                              )
-                            else
-                              ...List.generate(visibleProjects.length, (i) {
-                                final p = visibleProjects[i];
-                                final usePeach = i.isOdd;
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
-                                  child: AppCard(
-                                    backgroundColor: usePeach
-                                        ? (isDark
-                                            ? AppColors.darkPeachCard
-                                            : AppColors.peachCard)
-                                        : null,
-                                    showShadow: true,
-                                    onTap: () => Navigator.of(context)
-                                        .pushNamed(
-                                      RouteNames.projectDetail,
-                                      arguments: p.id,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                p.name,
-                                                style: theme
-                                                    .textTheme.titleSmall
-                                                    ?.copyWith(
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                            Text(
-                                              '${p.progress}%',
-                                              style: theme
-                                                  .textTheme.labelLarge
-                                                  ?.copyWith(
-                                                color: AppColors.amberDeep,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 8),
-                                        ClipRRect(
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                          child: LinearProgressIndicator(
-                                            value: p.progress / 100,
-                                            minHeight: 5.5,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          '${p.visibilityLabel} · Due ${DemoConstants.formatDate(p.dueDate)}',
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                            color: theme
-                                                .colorScheme.onSurfaceVariant,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              }),
                             const SizedBox(height: 20),
                             const AppSectionHeader(title: 'Recent Activity'),
                             AppCard(

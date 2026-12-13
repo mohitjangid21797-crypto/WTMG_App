@@ -1,21 +1,32 @@
 import 'package:material_ui/material_ui.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
+import '../../core/widgets/research_flow_widgets.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../data/demo/demo_data.dart';
+import '../../data/models/task_status.dart';
 import '../../data/models/work_list.dart';
 import '../../state/app_state.dart';
 import '../tasks/widgets/task_tile.dart';
 
-class ListDetailScreen extends StatelessWidget {
+class ListDetailScreen extends StatefulWidget {
   const ListDetailScreen({
     super.key,
     required this.listId,
   });
 
   final String listId;
+
+  @override
+  State<ListDetailScreen> createState() => _ListDetailScreenState();
+}
+
+class _ListDetailScreenState extends State<ListDetailScreen> {
+  bool _streamView = false;
 
   Future<void> _confirmDeleteList(
     BuildContext context,
@@ -52,7 +63,7 @@ class ListDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
-    final workList = appState.listState.listsById[listId];
+    final workList = appState.listState.listsById[widget.listId];
     final currentUser = appState.userState.currentUser;
     final isVisible = workList != null &&
         DemoData.canViewList(
@@ -74,10 +85,19 @@ class ListDetailScreen extends StatelessWidget {
       );
     }
 
-    final tasks =
-        appState.visibleTasks.where((t) => t.listId == workList.id).toList();
+    final tasks = List.of(
+      appState.visibleTasks.where((t) => t.listId == workList.id),
+    )..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    final doneCount = tasks.where((t) => t.status == TaskStatus.done).length;
+    final pct = tasks.isEmpty ? 0 : ((doneCount / tasks.length) * 100).round();
+
     final owner = appState.userState.usersById[workList.ownerId];
     final category = appState.listState.categoriesById[workList.categoryId];
+    final linkedProject = workList.projectId == null
+        ? null
+        : appState.visibleProjects
+            .where((p) => p.id == workList.projectId)
+            .firstOrNull;
     final sharedUsers = workList.sharedWithUserIds
         .map((id) => appState.userState.usersById[id]?.displayName ?? id)
         .toList();
@@ -114,11 +134,72 @@ class ListDetailScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        StatusChip(
+                          label: workList.type.label,
+                          color: workList.type == WorkListType.personal
+                              ? AppColors.amberDeep
+                              : AppColors.tealDeep,
+                          icon: workList.type == WorkListType.personal
+                              ? Icons.lock_person_outlined
+                              : Icons.groups_outlined,
+                        ),
+                        if (category != null)
+                          StatusChip(
+                            label: category.name,
+                            color: category.displayColor,
+                            icon: category.iconData,
+                          ),
+                        if (linkedProject != null)
+                          ActionChip(
+                            avatar: const Icon(
+                              Icons.workspaces_outline,
+                              size: 16,
+                            ),
+                            label: Text('Project: ${linkedProject.name}'),
+                            onPressed: () => Navigator.of(context).pushNamed(
+                              RouteNames.projectDetail,
+                              arguments: linkedProject.id,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
                     Text(
                       workList.description.isEmpty
                           ? 'No list description provided.'
                           : workList.description,
                       style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '$doneCount of ${tasks.length} tasks complete',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          '$pct%',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: tasks.isEmpty ? 0 : doneCount / tasks.length,
+                        minHeight: 6,
+                      ),
                     ),
                     const Divider(height: 24),
                     Text(
@@ -151,12 +232,44 @@ class ListDetailScreen extends StatelessWidget {
               const SizedBox(height: 16),
               AppSectionHeader(
                 title: 'Tasks in List (${tasks.length})',
+                subtitle: _streamView
+                    ? 'Connected milestone stream'
+                    : 'Tap checkbox to update status',
+                trailing: Wrap(
+                  spacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Checklist'),
+                      selected: !_streamView,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _streamView = false),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Stream'),
+                      selected: _streamView,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _streamView = true),
+                    ),
+                  ],
+                ),
               ),
               if (tasks.isEmpty)
                 const AppEmptyState(
                   title: 'No visible tasks in this list',
                   message:
                       'Add a task to this list or check restricted-task permissions.',
+                )
+              else if (_streamView)
+                ResearchStreamTimeline(
+                  tasks: tasks,
+                  projectsById: appState.listState.projectsById,
+                  listsById: appState.listState.listsById,
+                  usersById: appState.userState.usersById,
+                  showDateOnRail: true,
+                  onTaskTap: (t) => Navigator.of(context).pushNamed(
+                    RouteNames.taskDetail,
+                    arguments: t.id,
+                  ),
                 )
               else
                 ListView.separated(

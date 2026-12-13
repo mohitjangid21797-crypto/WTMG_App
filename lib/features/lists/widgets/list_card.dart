@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/status_chip.dart';
+import '../../../data/models/task_status.dart';
 import '../../../data/models/work_list.dart';
 import '../../../state/app_state.dart';
 
@@ -22,8 +23,17 @@ class ListCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final category = appState.listState.categoriesById[workList.categoryId];
     final owner = appState.userState.usersById[workList.ownerId];
-    final taskCount =
-        appState.visibleTasks.where((t) => t.listId == workList.id).length;
+    final listTasks =
+        appState.visibleTasks.where((t) => t.listId == workList.id).toList();
+    final taskCount = listTasks.length;
+    final doneCount =
+        listTasks.where((t) => t.status == TaskStatus.done).length;
+    final completionRatio = taskCount == 0 ? 0.0 : doneCount / taskCount;
+    final linkedProject = workList.projectId == null
+        ? null
+        : appState.visibleProjects
+            .where((p) => p.id == workList.projectId)
+            .firstOrNull;
 
     final cardBg = usePeachTone
         ? (isDark ? AppColors.darkPeachCard : AppColors.peachCard)
@@ -130,23 +140,48 @@ class ListCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
-                const SizedBox(height: 12),
-                Row(
+                if (taskCount > 0) ...[
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: LinearProgressIndicator(
+                      value: completionRatio,
+                      minHeight: 5,
+                      color: completionRatio >= 1.0
+                          ? AppColors.successGreen
+                          : AppColors.amberAccent,
+                      backgroundColor: usePeachTone && !isDark
+                          ? Colors.white.withAlpha(180)
+                          : null,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        owner != null ? 'Owner: ${owner.displayName}' : '',
+                    if (owner != null)
+                      Text(
+                        'Owner: ${owner.displayName}',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(width: 8),
+                    if (linkedProject != null)
+                      StatusChip(
+                        label: linkedProject.name,
+                        color: AppColors.tealDeep,
+                        icon: Icons.workspaces_outline,
+                      ),
                     StatusChip(
-                      label: '$taskCount ${taskCount == 1 ? 'task' : 'tasks'}',
-                      color: AppColors.amberDeep,
+                      label: taskCount == 0
+                          ? '0 tasks'
+                          : '$doneCount/$taskCount done',
+                      color: completionRatio >= 1.0 && taskCount > 0
+                          ? AppColors.successGreen
+                          : AppColors.amberDeep,
                       icon: Icons.check_circle_outline_rounded,
                     ),
                   ],
