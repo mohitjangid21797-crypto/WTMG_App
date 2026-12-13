@@ -338,40 +338,58 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _dueTimeController,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Due time',
-                          ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final dueTimeField = TextFormField(
+                        controller: _dueTimeController,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
-                      ),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: DropdownButtonFormField<TaskPriority>(
-                          initialValue: _priority,
-                          isExpanded: true,
-                          decoration:
-                              const InputDecoration(labelText: 'Priority'),
-                          items: TaskPriority.values
-                              .map(
-                                (p) => DropdownMenuItem(
-                                  value: p,
-                                  child: Text(p.label),
+                        decoration: const InputDecoration(
+                          labelText: 'Due time',
+                        ),
+                      );
+                      final priorityField =
+                          DropdownButtonFormField<TaskPriority>(
+                        initialValue: _priority,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Priority'),
+                        items: TaskPriority.values
+                            .map(
+                              (p) => DropdownMenuItem(
+                                value: p,
+                                child: Text(
+                                  p.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _priority = v);
-                          },
-                        ),
-                      ),
-                    ],
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _priority = v);
+                        },
+                      );
+
+                      if (constraints.maxWidth < 360) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            dueTimeField,
+                            const SizedBox(height: 16),
+                            priorityField,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: dueTimeField),
+                          const SizedBox(width: 18),
+                          Expanded(child: priorityField),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 18),
                   TextFormField(
@@ -404,7 +422,11 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                           .map(
                             (l) => DropdownMenuItem(
                               value: l.id,
-                              child: Text('${l.name} (${l.type.label})'),
+                              child: Text(
+                                '${l.name} (${l.type.label})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           )
                           .toList(),
@@ -413,53 +435,78 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       },
                     ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String?>(
-                          initialValue: projects.any((p) => p.id == _projectId)
-                              ? _projectId
-                              : null,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Project (Optional)',
-                          ),
-                          items: [
-                            const DropdownMenuItem<String?>(
-                              value: null,
-                              child: Text('None'),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final projectField = DropdownButtonFormField<String?>(
+                        initialValue: projects.any((p) => p.id == _projectId)
+                            ? _projectId
+                            : null,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Project (Optional)',
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text(
+                              'None',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            ...projects.map(
-                              (p) => DropdownMenuItem<String?>(
-                                value: p.id,
-                                child: Text(p.name),
+                          ),
+                          ...projects.map(
+                            (p) => DropdownMenuItem<String?>(
+                              value: p.id,
+                              child: Text(
+                                p.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                          ],
-                          onChanged: (v) => setState(() => _projectId = v),
-                        ),
-                      ),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: DropdownButtonFormField<TaskStatus>(
-                          initialValue: _status,
-                          isExpanded: true,
-                          decoration:
-                              const InputDecoration(labelText: 'Status'),
-                          items: TaskStatus.values
-                              .map(
-                                (s) => DropdownMenuItem(
-                                  value: s,
-                                  child: Text(s.label),
+                          ),
+                        ],
+                        onChanged: (v) => setState(() => _projectId = v),
+                      );
+
+                      final statusField = DropdownButtonFormField<TaskStatus>(
+                        initialValue: _status,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Status'),
+                        items: TaskStatus.values
+                            .map(
+                              (s) => DropdownMenuItem(
+                                value: s,
+                                child: Text(
+                                  s.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              )
-                              .toList(),
-                          onChanged: (v) {
-                            if (v != null) setState(() => _status = v);
-                          },
-                        ),
-                      ),
-                    ],
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _status = v);
+                        },
+                      );
+
+                      if (constraints.maxWidth < 360) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            projectField,
+                            const SizedBox(height: 16),
+                            statusField,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: projectField),
+                          const SizedBox(width: 18),
+                          Expanded(child: statusField),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 14),
                   SwitchListTile(
@@ -533,12 +580,15 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                   ),
                   const SizedBox(height: 28),
                   Center(
-                    child: SizedBox(
-                      width: 240,
-                      height: 50,
-                      child: FilledButton(
-                        onPressed: _save,
-                        child: Text(isNew ? 'Create Task' : 'Update Task'),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: FilledButton(
+                          onPressed: _save,
+                          child: Text(isNew ? 'Create Task' : 'Update Task'),
+                        ),
                       ),
                     ),
                   ),

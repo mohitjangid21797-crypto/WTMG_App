@@ -85,16 +85,26 @@ class AzureCurvedTopHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    ?leadingAction,
-                    if (secondaryAction != null) ...[
-                      const SizedBox(width: 4),
-                      secondaryAction!,
-                    ],
-                  ],
+                Padding(
+                  padding: EdgeInsets.only(
+                    right: avatarInitials != null ? 84 : 0,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: avatarInitials != null ? 48 : 0,
+                    ),
+                    child: Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ?leadingAction,
+                        ?secondaryAction,
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -110,24 +120,35 @@ class AzureCurvedTopHeader extends StatelessWidget {
                               fontSize: 26,
                               letterSpacing: -0.5,
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              Text(
-                                subtitle,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: theme.colorScheme.onSurface,
+                              Expanded(
+                                child: Text(
+                                  subtitle,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               if (dateLabel != null) ...[
-                                const Spacer(),
-                                Text(
-                                  dateLabel!,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w500,
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    dateLabel!,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
                                   ),
                                 ),
                               ],
@@ -240,7 +261,7 @@ class AzureDateStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
-      height: 64,
+      height: 68,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
@@ -305,7 +326,8 @@ class _DayButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: Container(
-          width: 54,
+          constraints: const BoxConstraints(minWidth: 54),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: selected
@@ -325,10 +347,12 @@ class _DayButton extends StatelessWidget {
                   color: selected ? Colors.white : theme.colorScheme.onSurface,
                   height: 1.1,
                 ),
+                maxLines: 1,
               ),
               const SizedBox(height: 3),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     bottomLabel,
@@ -338,6 +362,7 @@ class _DayButton extends StatelessWidget {
                           ? Colors.white.withAlpha(225)
                           : theme.colorScheme.onSurfaceVariant,
                     ),
+                    maxLines: 1,
                   ),
                   if (hasDot) ...[
                     const SizedBox(width: 3),

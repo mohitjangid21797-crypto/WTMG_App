@@ -159,13 +159,15 @@ class NotificationsScreen extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                Row(
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     StatusChip(
                                       label: item.type.label,
                                       color: theme.colorScheme.secondary,
                                     ),
-                                    const SizedBox(width: 8),
                                     Text(
                                       DemoConstants.formatDateTime(
                                         item.timestamp,

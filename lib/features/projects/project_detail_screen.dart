@@ -49,98 +49,124 @@ class ProjectDetailScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           title: const Text('Edit Project'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: nameController,
-                    decoration: const InputDecoration(labelText: 'Project Name'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: descController,
-                    maxLines: 2,
-                    decoration: const InputDecoration(labelText: 'Description'),
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: visibleToWholeGroup,
-                    title: const Text('Visible to whole group'),
-                    onChanged: (v) =>
-                        setDialogState(() => visibleToWholeGroup = v),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Progress: $progress%',
-                    style: Theme.of(ctx).textTheme.labelMedium,
-                  ),
-                  Slider(
-                    value: progress.toDouble(),
-                    min: 0,
-                    max: 100,
-                    divisions: 20,
-                    onChanged: (v) =>
-                        setDialogState(() => progress = v.round()),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        initialDate: dueDate,
-                        firstDate: DateTime(DateTime.now().year - 2),
-                        lastDate: DateTime(DateTime.now().year + 5),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: nameController,
+                      decoration:
+                          const InputDecoration(labelText: 'Project Name'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: descController,
+                      maxLines: 2,
+                      decoration:
+                          const InputDecoration(labelText: 'Description'),
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: visibleToWholeGroup,
+                      title: const Text('Visible to whole group'),
+                      onChanged: (v) =>
+                          setDialogState(() => visibleToWholeGroup = v),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Progress: $progress%',
+                      style: Theme.of(ctx).textTheme.labelMedium,
+                    ),
+                    Slider(
+                      value: progress.toDouble(),
+                      min: 0,
+                      max: 100,
+                      divisions: 20,
+                      onChanged: (v) =>
+                          setDialogState(() => progress = v.round()),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: dueDate,
+                          firstDate: DateTime(DateTime.now().year - 2),
+                          lastDate: DateTime(DateTime.now().year + 5),
+                        );
+                        if (picked != null && ctx.mounted) {
+                          setDialogState(() => dueDate = picked);
+                        }
+                      },
+                      icon: const Icon(Icons.event_outlined, size: 18),
+                      label: Text('Due: ${DemoConstants.formatDate(dueDate)}'),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Member Roles',
+                      style: Theme.of(ctx).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    ...appState.userState.users.map((u) {
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              u.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 130),
+                            child: DropdownButton<ProjectMemberRole?>(
+                              value: memberRoles[u.id],
+                              isExpanded: true,
+                              items: [
+                                const DropdownMenuItem<ProjectMemberRole?>(
+                                  value: null,
+                                  child: Text(
+                                    'None',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                ...ProjectMemberRole.values.map(
+                                  (r) => DropdownMenuItem<ProjectMemberRole?>(
+                                    value: r,
+                                    child: Text(
+                                      r.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              onChanged: (role) {
+                                setDialogState(() {
+                                  if (role == null) {
+                                    memberRoles.remove(u.id);
+                                  } else {
+                                    memberRoles[u.id] = role;
+                                  }
+                                });
+                              },
+                            ),
+                          ),
+                        ],
                       );
-                      if (picked != null && ctx.mounted) {
-                        setDialogState(() => dueDate = picked);
-                      }
-                    },
-                    icon: const Icon(Icons.event_outlined, size: 18),
-                    label: Text('Due: ${DemoConstants.formatDate(dueDate)}'),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Member Roles',
-                    style: Theme.of(ctx).textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: 6),
-                  ...appState.userState.users.map((u) {
-                    return Row(
-                      children: [
-                        Expanded(child: Text(u.displayName)),
-                        DropdownButton<ProjectMemberRole?>(
-                          value: memberRoles[u.id],
-                          items: [
-                            const DropdownMenuItem<ProjectMemberRole?>(
-                              value: null,
-                              child: Text('None'),
-                            ),
-                            ...ProjectMemberRole.values.map(
-                              (r) => DropdownMenuItem<ProjectMemberRole?>(
-                                value: r,
-                                child: Text(r.label),
-                              ),
-                            ),
-                          ],
-                          onChanged: (role) {
-                            setDialogState(() {
-                              if (role == null) {
-                                memberRoles.remove(u.id);
-                              } else {
-                                memberRoles[u.id] = role;
-                              }
-                            });
-                          },
-                        ),
-                      ],
-                    );
-                  }),
-                ],
+                    }),
+                  ],
+                ),
               ),
             ),
           ),
@@ -515,10 +541,12 @@ class _MetaItem extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: theme.colorScheme.onSurfaceVariant),
         const SizedBox(width: 5),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],

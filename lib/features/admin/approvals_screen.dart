@@ -112,39 +112,45 @@ class ApprovalsScreen extends StatelessWidget {
                           ),
                           if (isPending) ...[
                             const SizedBox(height: 12),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: () {
-                                    appState.userState
-                                        .resolveApproval(req.id, 'rejected');
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Declined ${req.displayName}.',
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: Wrap(
+                                alignment: WrapAlignment.end,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: () {
+                                      appState.userState
+                                          .resolveApproval(req.id, 'rejected');
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Declined ${req.displayName}.',
+                                          ),
                                         ),
-                                      ),
-                                    );
-                                  },
-                                  child: const Text('Decline'),
-                                ),
-                                const SizedBox(width: 8),
-                                FilledButton(
-                                  onPressed: () {
-                                    appState.userState
-                                        .resolveApproval(req.id, 'approved');
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Approved ${req.displayName} and added to team.',
+                                      );
+                                    },
+                                    child: const Text('Decline'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () {
+                                      appState.userState
+                                          .resolveApproval(req.id, 'approved');
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Approved ${req.displayName} and added to team.',
+                                          ),
                                         ),
-                                      ),
-                                    );
-                                  },
-                                  child: const Text('Approve'),
-                                ),
-                              ],
+                                      );
+                                    },
+                                    child: const Text('Approve'),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ],

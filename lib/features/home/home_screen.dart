@@ -202,56 +202,85 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final isWide = constraints.maxWidth >= 820;
-                        final metricColumns =
-                            constraints.maxWidth >= 600 ? 4 : 2;
+                        final isFourCols = constraints.maxWidth >= 600;
+                        final metricTiles = [
+                          _MetricTile(
+                            label: 'Due Today',
+                            value: '${todaysTasks.length}',
+                            icon: Icons.today_outlined,
+                            color: AppColors.azurePrimary,
+                            onTap: () => Navigator.of(context)
+                                .pushNamed(RouteNames.myTasks),
+                          ),
+                          _MetricTile(
+                            label: 'Overdue',
+                            value: '${overdueTasks.length}',
+                            icon: Icons.schedule_rounded,
+                            color: overdueTasks.isEmpty
+                                ? AppColors.successGreen
+                                : AppColors.dangerRed,
+                            onTap: () => Navigator.of(context)
+                                .pushNamed(RouteNames.myTasks),
+                          ),
+                          _MetricTile(
+                            label: 'Reviews',
+                            value: '${reviewsAwaiting.length}',
+                            icon: Icons.rate_review_outlined,
+                            color: AppColors.warningAmber,
+                            onTap: () => Navigator.of(context)
+                                .pushNamed(RouteNames.myTasks),
+                          ),
+                          _MetricTile(
+                            label: 'Projects',
+                            value: '${visibleProjects.length}',
+                            icon: Icons.workspaces_outline,
+                            color: AppColors.secondaryTeal,
+                            onTap: () => Navigator.of(context)
+                                .pushNamed(RouteNames.projects),
+                          ),
+                        ];
+
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            GridView.count(
-                              crossAxisCount: metricColumns,
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                              childAspectRatio:
-                                  metricColumns == 4 ? 1.75 : 2.0,
-                              children: [
-                                _MetricTile(
-                                  label: 'Due Today',
-                                  value: '${todaysTasks.length}',
-                                  icon: Icons.today_outlined,
-                                  color: AppColors.azurePrimary,
-                                  onTap: () => Navigator.of(context)
-                                      .pushNamed(RouteNames.myTasks),
+                            if (isFourCols)
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (var i = 0; i < 4; i++) ...[
+                                      if (i > 0) const SizedBox(width: 10),
+                                      Expanded(child: metricTiles[i]),
+                                    ],
+                                  ],
                                 ),
-                                _MetricTile(
-                                  label: 'Overdue',
-                                  value: '${overdueTasks.length}',
-                                  icon: Icons.schedule_rounded,
-                                  color: overdueTasks.isEmpty
-                                      ? AppColors.successGreen
-                                      : AppColors.dangerRed,
-                                  onTap: () => Navigator.of(context)
-                                      .pushNamed(RouteNames.myTasks),
+                              )
+                            else ...[
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: metricTiles[0]),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: metricTiles[1]),
+                                  ],
                                 ),
-                                _MetricTile(
-                                  label: 'Reviews',
-                                  value: '${reviewsAwaiting.length}',
-                                  icon: Icons.rate_review_outlined,
-                                  color: AppColors.warningAmber,
-                                  onTap: () => Navigator.of(context)
-                                      .pushNamed(RouteNames.myTasks),
+                              ),
+                              const SizedBox(height: 10),
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: metricTiles[2]),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: metricTiles[3]),
+                                  ],
                                 ),
-                                _MetricTile(
-                                  label: 'Projects',
-                                  value: '${visibleProjects.length}',
-                                  icon: Icons.workspaces_outline,
-                                  color: AppColors.secondaryTeal,
-                                  onTap: () => Navigator.of(context)
-                                      .pushNamed(RouteNames.projects),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                             if (currentUser.academicRank.isSeniorRole) ...[
                               const SizedBox(height: 16),
                               AppCard(
@@ -595,8 +624,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   overflow:
                                                       TextOverflow.ellipsis,
                                                 ),
-                                                subtitle: Text(
+                                                 subtitle: Text(
                                                   '${author?.displayName ?? c.authorId} · ${DemoConstants.formatDateTime(c.createdAt)}',
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                 ),
                                                 onTap: () =>
                                                     Navigator.of(context)
@@ -655,13 +687,18 @@ class _MetricTile extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                value,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: color,
+              Expanded(
+                child: Text(
+                  value,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: color,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 width: 32,
                 height: 32,
@@ -673,6 +710,7 @@ class _MetricTile extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 8),
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(

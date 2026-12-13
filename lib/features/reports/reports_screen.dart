@@ -127,37 +127,41 @@ class ReportsScreen extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('CSV Export Preview'),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Generated from your visible workspace tasks:',
-                  style: Theme.of(dialogContext).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Theme.of(dialogContext)
-                        .colorScheme
-                        .surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(10),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Generated from your visible workspace tasks:',
+                    style: Theme.of(dialogContext).textTheme.bodySmall,
                   ),
-                  child: SelectableText(
-                    csv,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(dialogContext)
+                          .colorScheme
+                          .surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: SelectableText(
+                      csv,
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 12,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -197,6 +201,8 @@ class ReportsScreen extends StatelessWidget {
       builder: (dialogContext) {
         final dTheme = Theme.of(dialogContext);
         return AlertDialog(
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           title: const Row(
             children: [
               Icon(Icons.picture_as_pdf_outlined, size: 22),
@@ -204,10 +210,12 @@ class ReportsScreen extends StatelessWidget {
               Expanded(child: Text('Research Productivity Report')),
             ],
           ),
-          content: SizedBox(
-            width: 580,
-            child: SingleChildScrollView(
-              child: Column(
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 580),
+            child: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -303,30 +311,42 @@ class ReportsScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 8,
-                            children: [
-                              _PdfMetricBox(
-                                label: 'Completion Rate',
-                                value:
-                                    '${metrics.completionRate}% (${metrics.doneTasks}/${metrics.totalTasks})',
-                              ),
-                              _PdfMetricBox(
-                                label: 'Avg Task Progress',
-                                value: '${metrics.avgTaskProgress}%',
-                              ),
-                              _PdfMetricBox(
-                                label: 'Subtasks Done',
-                                value:
-                                    '${metrics.doneSubtasks}/${metrics.totalSubtasks}',
-                              ),
-                              _PdfMetricBox(
-                                label: 'Overdue / Reviews',
-                                value:
-                                    '${metrics.overdueTasks} overdue · ${metrics.pendingReviews} reviews',
-                              ),
-                            ],
+                          LayoutBuilder(
+                            builder: (context, boxConstraints) {
+                              final twoCol = boxConstraints.maxWidth >= 340;
+                              final itemWidth = twoCol
+                                  ? (boxConstraints.maxWidth - 12) / 2
+                                  : boxConstraints.maxWidth;
+                              return Wrap(
+                                spacing: 12,
+                                runSpacing: 8,
+                                children: [
+                                  _PdfMetricBox(
+                                    width: itemWidth,
+                                    label: 'Completion Rate',
+                                    value:
+                                        '${metrics.completionRate}% (${metrics.doneTasks}/${metrics.totalTasks})',
+                                  ),
+                                  _PdfMetricBox(
+                                    width: itemWidth,
+                                    label: 'Avg Task Progress',
+                                    value: '${metrics.avgTaskProgress}%',
+                                  ),
+                                  _PdfMetricBox(
+                                    width: itemWidth,
+                                    label: 'Subtasks Done',
+                                    value:
+                                        '${metrics.doneSubtasks}/${metrics.totalSubtasks}',
+                                  ),
+                                  _PdfMetricBox(
+                                    width: itemWidth,
+                                    label: 'Overdue / Reviews',
+                                    value:
+                                        '${metrics.overdueTasks} overdue · ${metrics.pendingReviews} reviews',
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                           const SizedBox(height: 14),
                           const Text(
@@ -348,7 +368,7 @@ class ReportsScreen extends StatelessWidget {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('${p.label} priority'),
+                                  Expanded(child: Text('${p.label} priority')),
                                   Text(
                                     '$count tasks',
                                     style: const TextStyle(
@@ -415,7 +435,8 @@ class ReportsScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -493,36 +514,68 @@ class ReportsScreen extends StatelessWidget {
               const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 680 ? 4 : 2;
-                  return GridView.count(
-                    crossAxisCount: columns,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: columns == 4 ? 1.7 : 1.9,
+                  final isFourCols = constraints.maxWidth >= 680;
+                  final tiles = [
+                    _ReportMetric(
+                      label: 'Visible Tasks',
+                      value: '${metrics.totalTasks}',
+                      color: theme.colorScheme.primary,
+                    ),
+                    _ReportMetric(
+                      label: 'Completion Rate',
+                      value: '${metrics.completionRate}%',
+                      color: AppColors.successGreen,
+                    ),
+                    _ReportMetric(
+                      label: 'Overdue',
+                      value: '${metrics.overdueTasks}',
+                      color: metrics.overdueTasks > 0
+                          ? theme.colorScheme.error
+                          : AppColors.successGreen,
+                    ),
+                    _ReportMetric(
+                      label: 'Avg Progress',
+                      value: '${metrics.avgTaskProgress}%',
+                      color: AppColors.warningAmber,
+                    ),
+                  ];
+
+                  if (isFourCols) {
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < 4; i++) ...[
+                            if (i > 0) const SizedBox(width: 10),
+                            Expanded(child: tiles[i]),
+                          ],
+                        ],
+                      ),
+                    );
+                  }
+
+                  return Column(
                     children: [
-                      _ReportMetric(
-                        label: 'Visible Tasks',
-                        value: '${metrics.totalTasks}',
-                        color: theme.colorScheme.primary,
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: tiles[0]),
+                            const SizedBox(width: 10),
+                            Expanded(child: tiles[1]),
+                          ],
+                        ),
                       ),
-                      _ReportMetric(
-                        label: 'Completion Rate',
-                        value: '${metrics.completionRate}%',
-                        color: AppColors.successGreen,
-                      ),
-                      _ReportMetric(
-                        label: 'Overdue',
-                        value: '${metrics.overdueTasks}',
-                        color: metrics.overdueTasks > 0
-                            ? theme.colorScheme.error
-                            : AppColors.successGreen,
-                      ),
-                      _ReportMetric(
-                        label: 'Avg Progress',
-                        value: '${metrics.avgTaskProgress}%',
-                        color: AppColors.warningAmber,
+                      const SizedBox(height: 10),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: tiles[2]),
+                            const SizedBox(width: 10),
+                            Expanded(child: tiles[3]),
+                          ],
+                        ),
                       ),
                     ],
                   );
@@ -694,17 +747,19 @@ class _ProductivityMetrics {
 
 class _PdfMetricBox extends StatelessWidget {
   const _PdfMetricBox({
+    required this.width,
     required this.label,
     required this.value,
   });
 
+  final double width;
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 240,
+      width: width,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),

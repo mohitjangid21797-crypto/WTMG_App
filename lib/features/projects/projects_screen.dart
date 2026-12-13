@@ -32,100 +32,124 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           title: const Text('Create Project'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Project Name',
-                      hintText: 'e.g., Watershed Sediment Study',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: descController,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Description',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: visibleToWholeGroup,
-                    title: const Text('Visible to whole group'),
-                    subtitle: const Text(
-                      'Turn off to restrict access to assigned members only.',
-                    ),
-                    onChanged: (v) =>
-                        setDialogState(() => visibleToWholeGroup = v),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        initialDate: dueDate,
-                        firstDate: DateTime(DateTime.now().year - 1),
-                        lastDate: DateTime(DateTime.now().year + 5),
-                      );
-                      if (picked != null && ctx.mounted) {
-                        setDialogState(() => dueDate = picked);
-                      }
-                    },
-                    icon: const Icon(Icons.event_outlined, size: 18),
-                    label: Text(
-                      'Target Due: ${dueDate.year}-${dueDate.month.toString().padLeft(2, '0')}-${dueDate.day.toString().padLeft(2, '0')}',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Assign Members',
-                    style: Theme.of(ctx).textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: 6),
-                  ...appState.userState.users.map((u) {
-                    final assignedRole = memberRoles[u.id];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(u.displayName)),
-                          DropdownButton<ProjectMemberRole?>(
-                            value: assignedRole,
-                            items: [
-                              const DropdownMenuItem<ProjectMemberRole?>(
-                                value: null,
-                                child: Text('Not assigned'),
-                              ),
-                              ...ProjectMemberRole.values.map(
-                                (r) => DropdownMenuItem<ProjectMemberRole?>(
-                                  value: r,
-                                  child: Text(r.label),
-                                ),
-                              ),
-                            ],
-                            onChanged: (role) {
-                              setDialogState(() {
-                                if (role == null) {
-                                  memberRoles.remove(u.id);
-                                } else {
-                                  memberRoles[u.id] = role;
-                                }
-                              });
-                            },
-                          ),
-                        ],
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: nameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Project Name',
+                        hintText: 'e.g., Watershed Sediment Study',
                       ),
-                    );
-                  }),
-                ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: descController,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: visibleToWholeGroup,
+                      title: const Text('Visible to whole group'),
+                      subtitle: const Text(
+                        'Turn off to restrict access to assigned members only.',
+                      ),
+                      onChanged: (v) =>
+                          setDialogState(() => visibleToWholeGroup = v),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: dueDate,
+                          firstDate: DateTime(DateTime.now().year - 1),
+                          lastDate: DateTime(DateTime.now().year + 5),
+                        );
+                        if (picked != null && ctx.mounted) {
+                          setDialogState(() => dueDate = picked);
+                        }
+                      },
+                      icon: const Icon(Icons.event_outlined, size: 18),
+                      label: Text(
+                        'Target Due: ${dueDate.year}-${dueDate.month.toString().padLeft(2, '0')}-${dueDate.day.toString().padLeft(2, '0')}',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Assign Members',
+                      style: Theme.of(ctx).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    ...appState.userState.users.map((u) {
+                      final assignedRole = memberRoles[u.id];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                u.displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 145),
+                              child: DropdownButton<ProjectMemberRole?>(
+                                value: assignedRole,
+                                isExpanded: true,
+                                items: [
+                                  const DropdownMenuItem<ProjectMemberRole?>(
+                                    value: null,
+                                    child: Text(
+                                      'Not assigned',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  ...ProjectMemberRole.values.map(
+                                    (r) => DropdownMenuItem<ProjectMemberRole?>(
+                                      value: r,
+                                      child: Text(
+                                        r.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                onChanged: (role) {
+                                  setDialogState(() {
+                                    if (role == null) {
+                                      memberRoles.remove(u.id);
+                                    } else {
+                                      memberRoles[u.id] = role;
+                                    }
+                                  });
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ),
               ),
             ),
           ),

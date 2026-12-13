@@ -196,26 +196,23 @@ class _ListEditScreenState extends State<ListEditScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Row(
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
                     children: [
-                      Expanded(
-                        child: ChoiceChip(
-                          label: const Center(child: Text('Personal (Private)')),
-                          selected: _type == WorkListType.personal,
-                          showCheckmark: false,
-                          onSelected: (_) =>
-                              setState(() => _type = WorkListType.personal),
-                        ),
+                      ChoiceChip(
+                        label: const Text('Personal (Private)'),
+                        selected: _type == WorkListType.personal,
+                        showCheckmark: false,
+                        onSelected: (_) =>
+                            setState(() => _type = WorkListType.personal),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ChoiceChip(
-                          label: const Center(child: Text('Work List')),
-                          selected: _type == WorkListType.work,
-                          showCheckmark: false,
-                          onSelected: (_) =>
-                              setState(() => _type = WorkListType.work),
-                        ),
+                      ChoiceChip(
+                        label: const Text('Work List'),
+                        selected: _type == WorkListType.work,
+                        showCheckmark: false,
+                        onSelected: (_) =>
+                            setState(() => _type = WorkListType.work),
                       ),
                     ],
                   ),
@@ -311,13 +308,16 @@ class _ListEditScreenState extends State<ListEditScreen> {
                     ),
                   const SizedBox(height: 28),
                   Center(
-                    child: SizedBox(
-                      width: 240,
-                      height: 50,
-                      child: FilledButton(
-                        onPressed: _save,
-                        child: Text(
-                          isNew ? 'Create List' : 'Save List Changes',
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: FilledButton(
+                          onPressed: _save,
+                          child: Text(
+                            isNew ? 'Create List' : 'Save List Changes',
+                          ),
                         ),
                       ),
                     ),

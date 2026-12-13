@@ -140,27 +140,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    SegmentedButton<ThemeMode>(
-                      segments: const [
-                        ButtonSegment(
-                          value: ThemeMode.system,
-                          label: Text('System'),
-                          icon: Icon(Icons.brightness_auto_outlined),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.light,
-                          label: Text('Light'),
-                          icon: Icon(Icons.light_mode_outlined),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.dark,
-                          label: Text('Dark'),
-                          icon: Icon(Icons.dark_mode_outlined),
-                        ),
-                      ],
-                      selected: {appState.themeMode},
-                      onSelectionChanged: (selection) {
-                        appState.setThemeMode(selection.first);
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final compact = constraints.maxWidth < 340;
+                        return SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minWidth: constraints.maxWidth,
+                            ),
+                            child: SegmentedButton<ThemeMode>(
+                              showSelectedIcon: !compact,
+                              segments: [
+                                ButtonSegment(
+                                  value: ThemeMode.system,
+                                  label: const Text('System'),
+                                  icon: compact
+                                      ? null
+                                      : const Icon(
+                                          Icons.brightness_auto_outlined,
+                                        ),
+                                ),
+                                ButtonSegment(
+                                  value: ThemeMode.light,
+                                  label: const Text('Light'),
+                                  icon: compact
+                                      ? null
+                                      : const Icon(Icons.light_mode_outlined),
+                                ),
+                                ButtonSegment(
+                                  value: ThemeMode.dark,
+                                  label: const Text('Dark'),
+                                  icon: compact
+                                      ? null
+                                      : const Icon(Icons.dark_mode_outlined),
+                                ),
+                              ],
+                              selected: {appState.themeMode},
+                              onSelectionChanged: (selection) {
+                                appState.setThemeMode(selection.first);
+                              },
+                            ),
+                          ),
+                        );
                       },
                     ),
                   ],

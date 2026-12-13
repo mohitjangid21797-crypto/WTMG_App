@@ -152,6 +152,7 @@ class AdminScreen extends StatelessWidget {
                           color: theme.colorScheme.outlineVariant,
                         ),
                       ListTile(
+                        isThreeLine: true,
                         leading: Icon(
                           entries[i].$3,
                           color: entries[i].$5
@@ -162,20 +163,24 @@ class AdminScreen extends StatelessWidget {
                           entries[i].$1,
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        subtitle: Text(entries[i].$2),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            StatusChip(
-                              label: entries[i].$5 ? 'Unlocked' : entries[i].$6,
-                              color: entries[i].$5
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.chevron_right),
-                          ],
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(entries[i].$2),
+                              const SizedBox(height: 6),
+                              StatusChip(
+                                label:
+                                    entries[i].$5 ? 'Unlocked' : entries[i].$6,
+                                color: entries[i].$5
+                                    ? theme.colorScheme.primary
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
                         ),
+                        trailing: const Icon(Icons.chevron_right),
                         onTap: () =>
                             Navigator.of(context).pushNamed(entries[i].$4),
                       ),

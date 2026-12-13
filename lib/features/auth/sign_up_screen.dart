@@ -99,6 +99,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<AcademicRank>(
                     initialValue: _selectedRank,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Academic Rank',
                     ),
@@ -106,7 +107,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         .map(
                           (rank) => DropdownMenuItem(
                             value: rank,
-                            child: Text(rank.label),
+                            child: Text(
+                              rank.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         )
                         .toList(),
@@ -120,18 +125,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String?>(
                       initialValue: _requestedSupervisorId,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Requested Supervisor (Optional)',
                       ),
                       items: [
                         const DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('None selected'),
+                          child: Text(
+                            'None selected',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         ...appState.userState.users.map(
                           (u) => DropdownMenuItem<String?>(
                             value: u.id,
-                            child: Text(u.displayName),
+                            child: Text(
+                              u.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
                       ],

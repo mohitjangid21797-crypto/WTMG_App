@@ -27,104 +27,124 @@ class TeamScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           title: const Text('Add Team Member'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'Full Name',
-                      hintText: 'e.g., Dr. Elena Alvarez',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email Address',
-                      hintText: 'name@university.edu',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<AcademicRank>(
-                    initialValue: rank,
-                    decoration: const InputDecoration(labelText: 'Academic Rank'),
-                    items: AcademicRank.values
-                        .map(
-                          (r) => DropdownMenuItem(
-                            value: r,
-                            child: Text(r.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => rank = v);
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: focusController,
-                    decoration: const InputDecoration(
-                      labelText: 'Research Focus',
-                      hintText: 'e.g., Sediment transport & field hydrology',
-                    ),
-                  ),
-                  if (appState.userState.users.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String?>(
-                      initialValue: supervisorId,
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: nameController,
                       decoration: const InputDecoration(
-                        labelText: 'Supervisor (Optional)',
+                        labelText: 'Full Name',
+                        hintText: 'e.g., Dr. Elena Alvarez',
                       ),
-                      items: [
-                        const DropdownMenuItem<String?>(
-                          value: null,
-                          child: Text('None'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Email Address',
+                        hintText: 'name@university.edu',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<AcademicRank>(
+                      initialValue: rank,
+                      isExpanded: true,
+                      decoration:
+                          const InputDecoration(labelText: 'Academic Rank'),
+                      items: AcademicRank.values
+                          .map(
+                            (r) => DropdownMenuItem(
+                              value: r,
+                              child: Text(
+                                r.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setDialogState(() => rank = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: focusController,
+                      decoration: const InputDecoration(
+                        labelText: 'Research Focus',
+                        hintText: 'e.g., Sediment transport & field hydrology',
+                      ),
+                    ),
+                    if (appState.userState.users.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String?>(
+                        initialValue: supervisorId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Supervisor (Optional)',
                         ),
-                        ...appState.userState.users.map(
-                          (u) => DropdownMenuItem<String?>(
-                            value: u.id,
-                            child: Text(u.displayName),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text(
+                              'None',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
-                      ],
-                      onChanged: (v) =>
-                          setDialogState(() => supervisorId = v),
+                          ...appState.userState.users.map(
+                            (u) => DropdownMenuItem<String?>(
+                              value: u.id,
+                              child: Text(
+                                u.displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (v) =>
+                            setDialogState(() => supervisorId = v),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Text(
+                      'Admin Roles',
+                      style: Theme.of(ctx).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: AdminRole.values.map((role) {
+                        final active = selectedAdminRoles.contains(role);
+                        return FilterChip(
+                          label: Text(role.label),
+                          selected: active,
+                          onSelected: (selected) {
+                            setDialogState(() {
+                              if (selected) {
+                                selectedAdminRoles.add(role);
+                              } else {
+                                selectedAdminRoles.remove(role);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  Text(
-                    'Admin Roles',
-                    style: Theme.of(ctx).textTheme.labelLarge,
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: AdminRole.values.map((role) {
-                      final active = selectedAdminRoles.contains(role);
-                      return FilterChip(
-                        label: Text(role.label),
-                        selected: active,
-                        onSelected: (selected) {
-                          setDialogState(() {
-                            if (selected) {
-                              selectedAdminRoles.add(role);
-                            } else {
-                              selectedAdminRoles.remove(role);
-                            }
-                          });
-                        },
-                      );
-                    }).toList(),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -276,14 +296,8 @@ class TeamScreen extends StatelessWidget {
                                           theme.textTheme.titleSmall?.copyWith(
                                         fontWeight: FontWeight.w700,
                                       ),
-                                    ),
-                                  ),
-                                  Text(
-                                    '$visibleAssignedCount visible tasks',
-                                    style:
-                                        theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.primary,
-                                      fontWeight: FontWeight.w600,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                   if (users.length > 1 &&
@@ -299,6 +313,13 @@ class TeamScreen extends StatelessWidget {
                                           appState.userState.removeMember(user.id),
                                     ),
                                 ],
+                              ),
+                              Text(
+                                '$visibleAssignedCount visible ${visibleAssignedCount == 1 ? 'task' : 'tasks'}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               const SizedBox(height: 6),
                               Wrap(

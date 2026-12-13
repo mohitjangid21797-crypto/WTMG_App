@@ -24,42 +24,56 @@ class AppReleasesScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           title: const Text('Add Release Note'),
-          content: SizedBox(
-            width: 400,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: versionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Version',
-                    hintText: 'e.g., 1.0.0',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: channel,
-                  decoration: const InputDecoration(labelText: 'Channel'),
-                  items: const [
-                    DropdownMenuItem(value: 'Stable', child: Text('Stable')),
-                    DropdownMenuItem(value: 'Beta', child: Text('Beta')),
-                    DropdownMenuItem(value: 'Internal', child: Text('Internal')),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: versionController,
+                      decoration: const InputDecoration(
+                        labelText: 'Version',
+                        hintText: 'e.g., 1.0.0',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue: channel,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Channel'),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'Stable',
+                          child: Text('Stable'),
+                        ),
+                        DropdownMenuItem(value: 'Beta', child: Text('Beta')),
+                        DropdownMenuItem(
+                          value: 'Internal',
+                          child: Text('Internal'),
+                        ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setDialogState(() => channel = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: notesController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(
+                        labelText: 'Release Notes (one per line)',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
                   ],
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => channel = v);
-                  },
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: notesController,
-                  maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Release Notes (one per line)',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           actions: [

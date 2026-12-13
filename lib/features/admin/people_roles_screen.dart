@@ -25,57 +25,69 @@ class PeopleRolesScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
           title: Text('Edit ${user.displayName}'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Academic Rank',
-                  style: Theme.of(context).textTheme.labelLarge,
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Academic Rank',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<AcademicRank>(
+                      initialValue: selectedRank,
+                      isExpanded: true,
+                      items: AcademicRank.values
+                          .map(
+                            (r) => DropdownMenuItem(
+                              value: r,
+                              child: Text(
+                                r.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setDialogState(() => selectedRank = v);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Admin Roles (Separate from rank)',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    ...AdminRole.values.map(
+                      (role) => CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: Text(role.label),
+                        subtitle: Text(role.description),
+                        value: selectedAdminRoles.contains(role),
+                        onChanged: (checked) {
+                          setDialogState(() {
+                            if (checked == true) {
+                              selectedAdminRoles.add(role);
+                            } else {
+                              selectedAdminRoles.remove(role);
+                            }
+                          });
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<AcademicRank>(
-                  initialValue: selectedRank,
-                  isExpanded: true,
-                  items: AcademicRank.values
-                      .map(
-                        (r) => DropdownMenuItem(
-                          value: r,
-                          child: Text(r.label),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setDialogState(() => selectedRank = v);
-                  },
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Admin Roles (Separate from rank)',
-                  style: Theme.of(context).textTheme.labelLarge,
-                ),
-                const SizedBox(height: 6),
-                ...AdminRole.values.map(
-                  (role) => CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(role.label),
-                    subtitle: Text(role.description),
-                    value: selectedAdminRoles.contains(role),
-                    onChanged: (checked) {
-                      setDialogState(() {
-                        if (checked == true) {
-                          selectedAdminRoles.add(role);
-                        } else {
-                          selectedAdminRoles.remove(role);
-                        }
-                      });
-                    },
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           actions: [

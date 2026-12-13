@@ -55,16 +55,20 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Restore Workspace JSON'),
-        content: SizedBox(
-          width: 440,
-          child: TextField(
-            controller: jsonController,
-            maxLines: 6,
-            decoration: const InputDecoration(
-              labelText: 'Backup JSON',
-              hintText: 'Paste exported workspace JSON backup...',
-              alignLabelWithHint: true,
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: TextField(
+              controller: jsonController,
+              maxLines: 6,
+              decoration: const InputDecoration(
+                labelText: 'Backup JSON',
+                hintText: 'Paste exported workspace JSON backup...',
+                alignLabelWithHint: true,
+              ),
             ),
           ),
         ),
@@ -129,24 +133,26 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'WTMG',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.4,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'WTMG',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Academic Research Workspace',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: Colors.white.withAlpha(220),
+                    Text(
+                      'Academic Research Workspace',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: Colors.white.withAlpha(220),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -248,6 +254,7 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
           const SizedBox(height: 16),
           DropdownButtonFormField<AcademicRank>(
             initialValue: _rank,
+            isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Academic Rank',
             ),
@@ -255,7 +262,11 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                 .map(
                   (r) => DropdownMenuItem(
                     value: r,
-                    child: Text(r.label),
+                    child: Text(
+                      r.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 )
                 .toList(),
@@ -289,30 +300,43 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _institutionController,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Institution',
-                    hintText: 'University',
-                  ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final instField = TextFormField(
+                controller: _institutionController,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Institution',
+                  hintText: 'University',
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: TextFormField(
-                  controller: _departmentController,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'Department',
-                    hintText: 'Civil Eng.',
-                  ),
+              );
+              final deptField = TextFormField(
+                controller: _departmentController,
+                textInputAction: TextInputAction.done,
+                decoration: const InputDecoration(
+                  labelText: 'Department',
+                  hintText: 'Civil Eng.',
                 ),
-              ),
-            ],
+              );
+
+              if (constraints.maxWidth < 320) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    instField,
+                    const SizedBox(height: 16),
+                    deptField,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: instField),
+                  const SizedBox(width: 16),
+                  Expanded(child: deptField),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 26),
           FilledButton(

@@ -126,10 +126,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 );
                               }),
                             ),
-                            Text(
-                              '${_monthNames[_focusedMonth.month - 1]} ${_focusedMonth.year}',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Text(
+                                '${_monthNames[_focusedMonth.month - 1]} ${_focusedMonth.year}',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             IconButton(
@@ -175,7 +180,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             crossAxisCount: 7,
                             mainAxisSpacing: 6,
                             crossAxisSpacing: 6,
-                            childAspectRatio: 1.05,
+                            childAspectRatio: 0.88,
                           ),
                           itemBuilder: (context, index) {
                             if (index < leadingEmpty) {

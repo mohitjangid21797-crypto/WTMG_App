@@ -111,6 +111,7 @@ class DemoRoleBanner extends StatelessWidget {
                         '${currentUser.id}-${currentUser.academicRank.name}',
                       ),
                       initialValue: currentUser.academicRank,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Academic Rank',
                       ),
@@ -118,7 +119,11 @@ class DemoRoleBanner extends StatelessWidget {
                           .map(
                             (r) => DropdownMenuItem(
                               value: r,
-                              child: Text(r.label),
+                              child: Text(
+                                r.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           )
                           .toList(),

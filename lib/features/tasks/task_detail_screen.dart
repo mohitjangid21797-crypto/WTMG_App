@@ -85,28 +85,36 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Link Dependency'),
-        content: SizedBox(
-          width: 360,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: candidates.length,
-            itemBuilder: (_, index) {
-              final candidate = candidates[index];
-              return ListTile(
-                dense: true,
-                title: Text(candidate.title),
-                subtitle: Text(candidate.status.label),
-                onTap: () {
-                  appState.taskState.updateTask(
-                    task.copyWith(
-                      dependencyIds: [...task.dependencyIds, candidate.id],
-                    ),
-                  );
-                  Navigator.of(dialogContext).pop();
-                },
-              );
-            },
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380, maxHeight: 340),
+          child: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: candidates.length,
+              itemBuilder: (_, index) {
+                final candidate = candidates[index];
+                return ListTile(
+                  dense: true,
+                  title: Text(
+                    candidate.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(candidate.status.label),
+                  onTap: () {
+                    appState.taskState.updateTask(
+                      task.copyWith(
+                        dependencyIds: [...task.dependencyIds, candidate.id],
+                      ),
+                    );
+                    Navigator.of(dialogContext).pop();
+                  },
+                );
+              },
+            ),
           ),
         ),
         actions: [
@@ -507,8 +515,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           final dep = appState.taskState.taskById(depId);
                           return InputChip(
                             avatar: const Icon(Icons.link, size: 16),
-                            label: Text(
-                              dep != null ? dep.title : depId,
+                            label: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 220),
+                              child: Text(
+                                dep != null ? dep.title : depId,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             onPressed: () => Navigator.of(context).pushNamed(
                               RouteNames.taskDetail,
