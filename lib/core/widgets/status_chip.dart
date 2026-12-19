@@ -10,7 +10,6 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.color,
     this.icon,
-    this.useDot = false,
   });
 
   factory StatusChip.fromStatus(TaskStatus status) {
@@ -19,31 +18,31 @@ class StatusChip extends StatelessWidget {
         return StatusChip(
           label: status.label,
           color: AppColors.lightMutedText,
-          useDot: true,
+          icon: Icons.radio_button_unchecked_rounded,
         );
       case TaskStatus.inProgress:
         return StatusChip(
           label: status.label,
-          color: AppColors.navyPrimary,
-          useDot: true,
+          color: AppColors.canalLight,
+          icon: Icons.timelapse_rounded,
         );
       case TaskStatus.inReview:
         return StatusChip(
           label: status.label,
           color: AppColors.reviewLight,
-          useDot: true,
+          icon: Icons.rate_review_outlined,
         );
       case TaskStatus.done:
         return StatusChip(
           label: status.label,
-          color: AppColors.emeraldProgress,
-          useDot: true,
+          color: AppColors.doneLight,
+          icon: Icons.check_circle_outline_rounded,
         );
       case TaskStatus.blocked:
         return StatusChip(
           label: status.label,
           color: AppColors.errorLight,
-          useDot: true,
+          icon: Icons.block_rounded,
         );
     }
   }
@@ -53,26 +52,26 @@ class StatusChip extends StatelessWidget {
       case TaskPriority.low:
         return StatusChip(
           label: priority.label,
-          color: AppColors.emeraldProgress,
-          useDot: true,
+          color: AppColors.lightMutedText,
+          icon: Icons.arrow_downward_rounded,
         );
       case TaskPriority.medium:
         return StatusChip(
           label: priority.label,
-          color: AppColors.reviewLight,
-          useDot: true,
+          color: AppColors.canalLight,
+          icon: Icons.drag_handle_rounded,
         );
       case TaskPriority.high:
         return StatusChip(
           label: priority.label,
-          color: AppColors.errorLight,
-          useDot: true,
+          color: AppColors.reviewLight,
+          icon: Icons.arrow_upward_rounded,
         );
       case TaskPriority.urgent:
         return StatusChip(
           label: priority.label,
           color: AppColors.errorLight,
-          useDot: true,
+          icon: Icons.priority_high_rounded,
         );
     }
   }
@@ -80,16 +79,13 @@ class StatusChip extends StatelessWidget {
   final String label;
   final Color color;
   final IconData? icon;
-  final bool useDot;
 
   Color _resolveAdaptiveColor(bool isDark) {
     if (!isDark) return color;
-    if (color == AppColors.navyPrimary || color == AppColors.canalLightHover) {
-      return AppColors.navyDarkAccent;
+    if (color == AppColors.canalLight || color == AppColors.canalLightHover) {
+      return AppColors.canalDark;
     }
-    if (color == AppColors.emeraldProgress || color == AppColors.doneLight) {
-      return AppColors.emeraldDark;
-    }
+    if (color == AppColors.doneLight) return AppColors.doneDark;
     if (color == AppColors.reviewLight) return AppColors.reviewDark;
     if (color == AppColors.errorLight) return AppColors.errorDark;
     if (color == AppColors.violetLight) return AppColors.violetDark;
@@ -104,25 +100,19 @@ class StatusChip extends StatelessWidget {
     final effectiveColor = _resolveAdaptiveColor(isDark);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: effectiveColor.withAlpha(isDark ? 36 : 18),
-        borderRadius: BorderRadius.circular(99),
+        color: effectiveColor.withAlpha(isDark ? 34 : 20),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: effectiveColor.withAlpha(isDark ? 88 : 54),
+          width: 0.9,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (useDot) ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: effectiveColor,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 5.5),
-          ] else if (icon != null) ...[
+          if (icon != null) ...[
             Icon(icon, size: 12, color: effectiveColor),
             const SizedBox(width: 4),
           ],

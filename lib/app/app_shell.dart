@@ -447,7 +447,6 @@ class _AppShellState extends State<AppShell> {
       HomeScreen(
         onViewTasksTap: () => setState(() => _selectedIndex = 1),
         onViewListsProjectsTap: () => setState(() => _selectedIndex = 2),
-        onQuickCreateTap: () => _openQuickCreateSheet(context),
       ),
       const MyTasksScreen(),
       const _ListsAndProjectsHub(),
@@ -456,39 +455,25 @@ class _AppShellState extends State<AppShell> {
 
     final phoneIndex = _selectedIndex.clamp(0, phonePages.length - 1);
     final inactiveNavColor = AppColors.mutedText(isDark);
-    final onAccentNav = AppColors.onAccent(isDark);
 
     Widget buildNavItem({
       required int index,
       required IconData icon,
       required IconData selectedIcon,
       required String label,
-      required String tooltip,
       bool showBadge = false,
     }) {
       final selected = phoneIndex == index;
-      final disableAnimations = MediaQuery.disableAnimationsOf(context);
-      return Tooltip(
-        message: tooltip,
+      final fg = selected ? accent : inactiveNavColor;
+      return Expanded(
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: () => setState(() => _selectedIndex = index),
-            customBorder: const StadiumBorder(),
-            child: AnimatedContainer(
-              duration: disableAnimations
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              height: 46,
-              padding: EdgeInsets.symmetric(
-                horizontal: selected ? 18 : 14,
-              ),
-              decoration: BoxDecoration(
-                color: selected ? accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Row(
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -497,8 +482,8 @@ class _AppShellState extends State<AppShell> {
                     children: [
                       Icon(
                         selected ? selectedIcon : icon,
-                        size: 21,
-                        color: selected ? onAccentNav : inactiveNavColor,
+                        size: 22,
+                        color: fg,
                       ),
                       if (showBadge && !selected)
                         Positioned(
@@ -515,19 +500,17 @@ class _AppShellState extends State<AppShell> {
                         ),
                     ],
                   ),
-                  if (selected) ...[
-                    const SizedBox(width: 7),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: onAccentNav,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 3),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: fg,
                     ),
-                  ],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
@@ -537,68 +520,87 @@ class _AppShellState extends State<AppShell> {
     }
 
     return Scaffold(
-      extendBody: true,
       body: wrapWithOfflineBanner(
         IndexedStack(
           index: phoneIndex,
           children: phonePages,
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Container(
-            height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: AppColors.surface(isDark),
-              borderRadius: BorderRadius.circular(99),
-              border: Border.all(
-                color: AppColors.border(isDark),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: (isDark ? Colors.black : AppColors.navyPrimary)
-                      .withAlpha(isDark ? 120 : 22),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface(isDark),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          border: Border(
+            top: BorderSide(color: AppColors.border(isDark)),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(isDark ? 95 : 14),
+              blurRadius: 18,
+              offset: const Offset(0, -4),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                buildNavItem(
-                  index: 0,
-                  icon: Icons.home_outlined,
-                  selectedIcon: Icons.home_rounded,
-                  label: 'Home',
-                  tooltip: 'Home',
-                ),
-                buildNavItem(
-                  index: 1,
-                  icon: Icons.calendar_today_outlined,
-                  selectedIcon: Icons.calendar_today_rounded,
-                  label: 'Tasks',
-                  tooltip: 'My Tasks',
-                ),
-                buildNavItem(
-                  index: 2,
-                  icon: Icons.list_alt_outlined,
-                  selectedIcon: Icons.list_alt_rounded,
-                  label: 'Lists',
-                  tooltip: 'Lists & Projects',
-                ),
-                buildNavItem(
-                  index: 3,
-                  icon: Icons.person_outline_rounded,
-                  selectedIcon: Icons.person_rounded,
-                  label: 'Workspace',
-                  tooltip: 'Workspace & More',
-                  showBadge: unread > 0,
-                ),
-              ],
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 70,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                children: [
+                  buildNavItem(
+                    index: 0,
+                    icon: Icons.home_outlined,
+                    selectedIcon: Icons.home_rounded,
+                    label: 'Home',
+                  ),
+                  buildNavItem(
+                    index: 1,
+                    icon: Icons.calendar_today_outlined,
+                    selectedIcon: Icons.calendar_today_rounded,
+                    label: 'My Tasks',
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Tooltip(
+                      message: 'Create new',
+                      child: Material(
+                        color: accent,
+                        shape: const CircleBorder(),
+                        elevation: isDark ? 6 : 3,
+                        shadowColor: accent.withAlpha(isDark ? 120 : 80),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _openQuickCreateSheet(context),
+                          child: SizedBox(
+                            width: 54,
+                            height: 54,
+                            child: Icon(
+                              Icons.add_rounded,
+                              color: onAccent,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  buildNavItem(
+                    index: 2,
+                    icon: Icons.list_alt_outlined,
+                    selectedIcon: Icons.list_alt_rounded,
+                    label: 'Lists',
+                  ),
+                  buildNavItem(
+                    index: 3,
+                    icon: Icons.menu_rounded,
+                    selectedIcon: Icons.menu_rounded,
+                    label: 'Workspace',
+                    showBadge: unread > 0,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -5,7 +5,7 @@ import 'package:wtmg_app/core/storage/session_storage.dart';
 
 void main() {
   testWidgets(
-      'WTMG local offline onboarding creates workspace in light mode and restores across restarts',
+      'WTMG local offline onboarding creates workspace in dark mode and restores across restarts',
       (tester) async {
     final storage = MemorySessionStorage();
 
@@ -16,7 +16,7 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
 
     final context = tester.element(find.text('Set Up Your Workspace'));
-    expect(Theme.of(context).brightness, Brightness.light);
+    expect(Theme.of(context).brightness, Brightness.dark);
 
     await tester.tap(find.text('Local Offline'));
     await tester.pumpAndSettle();

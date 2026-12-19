@@ -41,7 +41,7 @@ class AppState extends ChangeNotifier {
   final ListState listState = ListState();
   final NotificationState notificationState = NotificationState();
 
-  ThemeMode _themeMode = ThemeMode.light;
+  ThemeMode _themeMode = ThemeMode.dark;
   String _serverUrl = '';
   String? _sessionToken;
   AccountState _accountState = AccountState.signedOut;

@@ -35,7 +35,9 @@ class ProjectCard extends StatelessWidget {
     final violet = AppColors.violet(isDark);
     final danger = AppColors.danger(isDark);
 
-    final cardBg = AppColors.surface(isDark);
+    final cardBg = usePeachTone
+        ? AppColors.elevatedSurface(isDark)
+        : AppColors.surface(isDark);
     final titleColor = AppColors.primaryText(isDark);
     final muted = AppColors.mutedText(isDark);
 
@@ -49,19 +51,28 @@ class ProjectCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppColors.border(isDark),
-          width: 1,
+          color: usePeachTone
+              ? accent.withAlpha(isDark ? 125 : 95)
+              : AppColors.border(isDark),
+          width: usePeachTone ? 1.2 : 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? Colors.black : AppColors.navyPrimary)
-                .withAlpha(isDark ? 65 : 10),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withAlpha(75),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: AppColors.lightPrimaryInk.withAlpha(10),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -76,73 +87,63 @@ class ProjectCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            project.name,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16.5,
-                              color: titleColor,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (project.description.trim().isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              project.description,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: muted,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Icon(
-                      Icons.more_vert_rounded,
-                      size: 19,
-                      color: titleColor,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: members.isNotEmpty
-                          ? UserAvatarStack(
-                              users: members,
-                              maxVisible: 3,
-                              radius: 12,
-                              backgroundColor: cardBg,
-                            )
-                          : Text(
-                              '${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: muted,
-                                fontFeatures: AppTheme.tabularFeatures,
-                              ),
-                            ),
-                    ),
                     StatusChip(
                       label: project.visibleToWholeGroup
                           ? 'Group Visible'
                           : 'Restricted',
                       color: project.visibleToWholeGroup ? accent : violet,
-                      useDot: true,
+                      icon: project.visibleToWholeGroup
+                          ? Icons.public_outlined
+                          : Icons.lock_outline,
+                    ),
+                    const Spacer(),
+                    if (usePeachTone) ...[
+                      Icon(
+                        Icons.bookmark_outline_rounded,
+                        size: 18,
+                        color: accent,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Icon(
+                      Icons.more_horiz_rounded,
+                      size: 18,
+                      color: muted,
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
+                Text(
+                  project.name,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16.5,
+                    color: titleColor,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  DemoConstants.formatDate(project.dueDate),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: muted,
+                    fontFeatures: AppTheme.tabularFeatures,
+                  ),
+                ),
+                if (project.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    project.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: muted,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -156,7 +157,7 @@ class ProjectCard extends StatelessWidget {
                     Text(
                       '${project.progress}%',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: titleColor,
+                        color: accent,
                         fontWeight: FontWeight.w800,
                         fontFeatures: AppTheme.tabularFeatures,
                       ),
@@ -166,22 +167,31 @@ class ProjectCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 SegmentedProgressBar(
                   progress: project.progress,
+                  segmentCount: 14,
                   height: 6.5,
                 ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Text(
-                      DemoConstants.formatDate(project.dueDate),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: muted,
-                        fontFeatures: AppTheme.tabularFeatures,
-                      ),
+                    Expanded(
+                      child: members.isNotEmpty
+                          ? UserAvatarStack(
+                              users: members,
+                              maxVisible: 3,
+                              radius: 11.5,
+                              backgroundColor: cardBg,
+                            )
+                          : Text(
+                              '${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: muted,
+                                fontFeatures: AppTheme.tabularFeatures,
+                              ),
+                            ),
                     ),
-                    const Spacer(),
                     if (taskCount != null) ...[
                       Icon(
-                        Icons.chat_bubble_outline_rounded,
+                        Icons.task_alt_rounded,
                         size: 13.5,
                         color: muted,
                       ),
@@ -197,8 +207,8 @@ class ProjectCard extends StatelessWidget {
                       const SizedBox(width: 10),
                     ],
                     Icon(
-                      Icons.access_time_rounded,
-                      size: 14,
+                      Icons.hourglass_bottom_rounded,
+                      size: 13.5,
                       color: daysLeft < 0 ? danger : muted,
                     ),
                     const SizedBox(width: 4),
@@ -223,13 +233,13 @@ class ProjectCard extends StatelessWidget {
                           label:
                               '$listCount ${listCount == 1 ? 'list' : 'lists'}',
                           color: violet,
-                          useDot: true,
+                          icon: Icons.list_alt_rounded,
                         ),
                       if (urgentCount > 0)
                         StatusChip(
                           label: '$urgentCount attention',
                           color: danger,
-                          useDot: true,
+                          icon: Icons.warning_amber_rounded,
                         ),
                     ],
                   ),

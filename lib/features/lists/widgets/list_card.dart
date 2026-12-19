@@ -41,26 +41,35 @@ class ListCard extends StatelessWidget {
     final isPersonal = workList.type == WorkListType.personal;
     final accent = AppColors.accent(isDark);
     final violet = AppColors.violet(isDark);
-    final success = AppColors.progress(isDark);
+    final success = AppColors.success(isDark);
     final accentColor = isPersonal ? violet : accent;
-    final cardBg = AppColors.surface(isDark);
+    final cardBg = usePeachTone && isDark
+        ? AppColors.darkSurfaceSubtle
+        : AppColors.surface(isDark);
     final muted = AppColors.mutedText(isDark);
 
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: AppColors.border(isDark),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? Colors.black : AppColors.navyPrimary)
-                .withAlpha(isDark ? 65 : 10),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        boxShadow: isDark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withAlpha(70),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : [
+                BoxShadow(
+                  color: AppColors.lightPrimaryInk.withAlpha(8),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -68,136 +77,150 @@ class ListCard extends StatelessWidget {
         child: InkWell(
           onTap: () => Navigator.of(context)
               .pushNamed(RouteNames.listDetail, arguments: workList.id),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+          child: IntrinsicHeight(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: AppColors.subtleSurface(isDark),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(
-                        isPersonal
-                            ? Icons.lock_person_outlined
-                            : Icons.groups_outlined,
-                        size: 20,
-                        color: accentColor,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            workList.name,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15.5,
-                              color: AppColors.primaryText(isDark),
+                Container(width: 4.5, color: accentColor),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(15),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: AppColors.subtleSurface(isDark),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: accentColor.withAlpha(85),
+                                ),
+                              ),
+                              child: Icon(
+                                isPersonal
+                                    ? Icons.lock_person_outlined
+                                    : Icons.groups_outlined,
+                                size: 20,
+                                color: accentColor,
+                              ),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            [
-                              workList.visibilityLabel,
-                              ?category?.name,
-                            ].join(' · '),
-                            style: theme.textTheme.labelSmall?.copyWith(
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    workList.name,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15.5,
+                                      color: AppColors.primaryText(isDark),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    [
+                                      workList.visibilityLabel,
+                                      ?category?.name,
+                                    ].join(' · '),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: muted,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
                               color: muted,
                             ),
-                            maxLines: 1,
+                          ],
+                        ),
+                        if (workList.description.trim().isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            workList.description,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                            ),
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.more_vert_rounded,
-                      size: 18,
-                      color: muted,
-                    ),
-                  ],
-                ),
-                if (workList.description.trim().isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    workList.description,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: muted,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-                if (taskCount > 0) ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Progress',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: muted,
-                          fontWeight: FontWeight.w600,
+                        if (taskCount > 0) ...[
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Progress',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                '$completionPercent%',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: accentColor,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: AppTheme.tabularFeatures,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          SegmentedProgressBar(
+                            progress: completionPercent,
+                            segmentCount: 14,
+                            height: 6,
+                            activeColor: accentColor,
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (owner != null)
+                              Text(
+                                'Owner: ${owner.displayName}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: muted,
+                                ),
+                              ),
+                            if (linkedProject != null)
+                              StatusChip(
+                                label: linkedProject.name,
+                                color: accent,
+                                icon: Icons.workspaces_outline,
+                              ),
+                            StatusChip(
+                              label: taskCount == 0
+                                  ? '0 tasks'
+                                  : '$doneCount/$taskCount done',
+                              color: completionPercent >= 100 && taskCount > 0
+                                  ? success
+                                  : accentColor,
+                              icon: Icons.task_alt_rounded,
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        '$completionPercent%',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: AppColors.primaryText(isDark),
-                          fontWeight: FontWeight.w800,
-                          fontFeatures: AppTheme.tabularFeatures,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  SegmentedProgressBar(
-                    progress: completionPercent,
-                    height: 6,
-                    activeColor: success,
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (owner != null)
-                      Text(
-                        'Owner: ${owner.displayName}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: muted,
-                        ),
-                      ),
-                    if (linkedProject != null)
-                      StatusChip(
-                        label: linkedProject.name,
-                        color: accent,
-                        useDot: true,
-                      ),
-                    StatusChip(
-                      label: taskCount == 0
-                          ? '0 tasks'
-                          : '$doneCount/$taskCount done',
-                      color: completionPercent >= 100 && taskCount > 0
-                          ? success
-                          : accentColor,
-                      useDot: true,
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),

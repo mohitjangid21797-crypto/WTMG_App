@@ -1,81 +1,60 @@
 import 'package:material_ui/material_ui.dart';
 
-/// WTMG Minimal Navy, Emerald & Off-White Design System Color Tokens.
-/// Matches the crisp light card aesthetic with deep midnight-navy active pills,
-/// solid ink-black summary banners, emerald progress indicators, and coral
-/// priority/alert accents, while preserving a balanced dark theme option.
+/// WTMG Canal & River Design System Color Tokens.
+/// Supports a dark-first visual experience with crisp canal-cyan highlights
+/// and a balanced mist-tinted light theme.
 class AppColors {
-  // Light Theme Surfaces & Ink (Default)
-  static const Color lightCanvas = Color(0xFFF6F7F9);
+  // Light Theme Surfaces & Ink
+  static const Color lightCanvas = Color(0xFFF2F5F4);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceSubtle = Color(0xFFF0F2F6);
-  static const Color lightBorder = Color(0xFFE7EAF0);
-  static const Color lightPrimaryInk = Color(0xFF0E1220);
-  static const Color lightMutedText = Color(0xFF777E90);
+  static const Color lightSurfaceSubtle = Color(0xFFE7EEEC);
+  static const Color lightBorder = Color(0xFFD6DEDC);
+  static const Color lightPrimaryInk = Color(0xFF122B33);
+  static const Color lightMutedText = Color(0xFF58707A);
 
-  // Dark Theme Surfaces & Ink (Optional Appearance Toggle)
-  static const Color darkCanvas = Color(0xFF0B0E17);
-  static const Color darkSurface = Color(0xFF131726);
-  static const Color darkSurfaceSubtle = Color(0xFF1A2033);
-  static const Color darkElevated = Color(0xFF212842);
-  static const Color darkBorder = Color(0xFF2A324D);
-  static const Color darkPrimaryInk = Color(0xFFF2F4FA);
-  static const Color darkMutedText = Color(0xFF9AA2B8);
+  // Dark Theme Surfaces & Ink (Deep Navy / Blue-Green Canal Palette)
+  static const Color darkCanvas = Color(0xFF0C1A1F);
+  static const Color darkSurface = Color(0xFF12242A);
+  static const Color darkSurfaceSubtle = Color(0xFF152B33);
+  static const Color darkElevated = Color(0xFF1A343D);
+  static const Color darkBorder = Color(0xFF27393F);
+  static const Color darkPrimaryInk = Color(0xFFE2ECEE);
+  static const Color darkMutedText = Color(0xFF93A9B0);
 
-  // Core Brand Accents (Midnight Navy + Ink Banner + Emerald Progress + Coral Dot)
-  static const Color navyPrimary = Color(0xFF131A4B);
-  static const Color navyPrimaryHover = Color(0xFF0D1236);
-  static const Color navySoft = Color(0xFFEEF0FA);
-  static const Color navyDarkAccent = Color(0xFF7C8EFF);
-  static const Color inkBanner = Color(0xFF0B0D12);
-  static const Color infoBubble = Color(0xFF3B82F6);
+  // Canal Brand Accents
+  static const Color canalLight = Color(0xFF0A6670);
+  static const Color canalLightHover = Color(0xFF08525B);
+  static const Color canalLightSoft = Color(0xFFE2F1F2);
+  static const Color canalLightTint = Color(0xFFC5E3E6);
+  static const Color canalLightBorder = Color(0xFF83C2C8);
 
-  // Emerald Progress & Checkmark Tokens
-  static const Color emeraldProgress = Color(0xFF16B383);
-  static const Color emeraldSoft = Color(0xFFE6F8F2);
-  static const Color emeraldDark = Color(0xFF34D399);
+  static const Color canalDark = Color(0xFF5BB4BC);
+  static const Color canalDarkGlow = Color(0xFF7AD2DA);
+  static const Color canalDarkSoft = Color(0xFF14313A);
+  static const Color canalDarkTrack = Color(0xFF213A42);
 
   // Semantic Status Tokens (Light / Dark)
-  static const Color errorLight = Color(0xFFE5484D);
-  static const Color errorDark = Color(0xFFF87171);
-  static const Color errorSoft = Color(0xFFFFF0F0);
+  static const Color errorLight = Color(0xFFC43B2B);
+  static const Color errorDark = Color(0xFFEF7A68);
 
-  static const Color reviewLight = Color(0xFFD9820B);
-  static const Color reviewDark = Color(0xFFFBBF24);
-  static const Color reviewSoft = Color(0xFFFFF7E6);
+  static const Color reviewLight = Color(0xFFA8730A);
+  static const Color reviewDark = Color(0xFFE4B54D);
 
-  static const Color doneLight = emeraldProgress;
-  static const Color doneDark = emeraldDark;
+  static const Color doneLight = Color(0xFF3F7D4F);
+  static const Color doneDark = Color(0xFF79BF8B);
 
-  static const Color violetLight = Color(0xFF5A52C7);
-  static const Color violetDark = Color(0xFFA5B4FC);
-
-  // Canal compatibility tokens mapped cleanly to the new palette
-  static const Color canalLight = navyPrimary;
-  static const Color canalLightHover = navyPrimaryHover;
-  static const Color canalLightSoft = navySoft;
-  static const Color canalLightTint = Color(0xFFE8EBF2);
-  static const Color canalLightBorder = Color(0xFFCFD6E6);
-
-  static const Color canalDark = navyDarkAccent;
-  static const Color canalDarkGlow = Color(0xFFA5B4FC);
-  static const Color canalDarkSoft = Color(0xFF1E2540);
-  static const Color canalDarkTrack = Color(0xFF28304A);
+  static const Color violetLight = Color(0xFF6A4C9C);
+  static const Color violetDark = Color(0xFFA992E2);
 
   // Adaptive Resolvers
-  static Color accent(bool isDark) => isDark ? navyDarkAccent : navyPrimary;
+  static Color accent(bool isDark) => isDark ? canalDark : canalLight;
   static Color onAccent(bool isDark) => isDark ? darkCanvas : Colors.white;
-  static Color progress(bool isDark) => isDark ? emeraldDark : emeraldProgress;
-  static Color progressTrack(bool isDark) =>
-      isDark ? const Color(0xFF28304A) : const Color(0xFFE8EBF2);
-  static Color banner(bool isDark) =>
-      isDark ? const Color(0xFF040508) : inkBanner;
   static Color canvas(bool isDark) => isDark ? darkCanvas : lightCanvas;
   static Color surface(bool isDark) => isDark ? darkSurface : lightSurface;
   static Color subtleSurface(bool isDark) =>
       isDark ? darkSurfaceSubtle : lightSurfaceSubtle;
   static Color elevatedSurface(bool isDark) =>
-      isDark ? darkElevated : navySoft;
+      isDark ? darkElevated : canalLightSoft;
   static Color border(bool isDark) => isDark ? darkBorder : lightBorder;
   static Color primaryText(bool isDark) =>
       isDark ? darkPrimaryInk : lightPrimaryInk;
@@ -87,24 +66,24 @@ class AppColors {
   static Color success(bool isDark) => isDark ? doneDark : doneLight;
   static Color violet(bool isDark) => isDark ? violetDark : violetLight;
 
-  // Timeline / Schedule Surfaces (Crisp White Cards on Light Canvas)
-  static const Color scheduleAmberLight = Color(0xFFFFFCF3);
-  static const Color scheduleAmberDark = Color(0xFF1B2030);
-  static const Color scheduleCanalLight = Color(0xFFFFFFFF);
-  static const Color scheduleCanalDark = Color(0xFF181D2E);
-  static const Color scheduleGreenLight = Color(0xFFF3FBF8);
-  static const Color scheduleGreenDark = Color(0xFF142423);
-  static const Color scheduleVioletLight = Color(0xFFF6F7FC);
-  static const Color scheduleVioletDark = Color(0xFF1D2236);
+  // Timeline / Schedule Tinted Surfaces
+  static const Color scheduleAmberLight = Color(0xFFFAF3DC);
+  static const Color scheduleAmberDark = Color(0xFF202A24);
+  static const Color scheduleCanalLight = Color(0xFFE3F2F3);
+  static const Color scheduleCanalDark = Color(0xFF163038);
+  static const Color scheduleGreenLight = Color(0xFFE5F3E8);
+  static const Color scheduleGreenDark = Color(0xFF162C26);
+  static const Color scheduleVioletLight = Color(0xFFEDEAF6);
+  static const Color scheduleVioletDark = Color(0xFF1D2936);
 
-  // Compatibility Aliases
+  // Compatibility Aliases (Cleanly mapped to WTMG Canal Tokens)
   static const Color charcoalInk = lightPrimaryInk;
   static const Color slateLabel = lightMutedText;
 
-  static const Color royalBlue = navyPrimary;
-  static const Color royalBlueBright = navyDarkAccent;
-  static const Color royalBlueDark = navyPrimaryHover;
-  static const Color iceBlueSoft = navySoft;
+  static const Color royalBlue = canalLight;
+  static const Color royalBlueBright = canalDark;
+  static const Color royalBlueDark = canalLightHover;
+  static const Color iceBlueSoft = canalLightSoft;
   static const Color iceBlueTint = canalLightTint;
   static const Color iceBlueBorder = canalLightBorder;
 
@@ -117,55 +96,55 @@ class AppColors {
   static const Color pastelBlue = scheduleVioletLight;
   static const Color pastelBlueDark = scheduleVioletDark;
 
-  static const Color successGreen = emeraldProgress;
+  static const Color successGreen = doneLight;
   static const Color violetAccent = violetLight;
   static const Color warningAmber = reviewLight;
   static const Color dangerRed = errorLight;
 
-  static const Color cyanPrimary = emeraldProgress;
-  static const Color cyanDeep = navyPrimary;
-  static const Color cyanGlow = emeraldDark;
-  static const Color cyanSoft = emeraldSoft;
+  static const Color cyanPrimary = canalDark;
+  static const Color cyanDeep = canalLight;
+  static const Color cyanGlow = canalDarkGlow;
+  static const Color cyanSoft = canalLightSoft;
   static const Color cyanHalo = canalLightTint;
 
-  static const Color tealDeep = navyPrimary;
-  static const Color tealDarker = navyPrimaryHover;
+  static const Color tealDeep = canalLight;
+  static const Color tealDarker = Color(0xFF063E44);
   static const Color tealRingTint = canalLightBorder;
   static const Color tealTrack = canalLightTint;
 
-  static const Color amberAccent = reviewLight;
-  static const Color amberDeep = reviewLight;
-  static const Color amberSoft = reviewSoft;
+  static const Color amberAccent = canalDark;
+  static const Color amberDeep = canalLight;
+  static const Color amberSoft = canalLightSoft;
   static const Color amberHalo = canalLightTint;
 
-  static const Color peachCard = lightSurfaceSubtle;
-  static const Color peachRingTint = lightBorder;
-  static const Color darkPeachCard = darkSurfaceSubtle;
+  static const Color peachCard = canalLightSoft;
+  static const Color peachRingTint = canalLightBorder;
+  static const Color darkPeachCard = canalDarkSoft;
 
-  static const Color seedPrimary = navyPrimary;
-  static const Color secondaryTeal = emeraldProgress;
+  static const Color seedPrimary = canalLight;
+  static const Color secondaryTeal = canalLight;
   static const Color indigoAccent = violetLight;
   static const Color restrictedAmber = reviewLight;
 
-  static LinearGradient canalHeroGradient({bool isDark = false}) =>
+  static LinearGradient canalHeroGradient({bool isDark = true}) =>
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: isDark
-            ? const [Color(0xFF1A2248), Color(0xFF0E1228)]
-            : const [Color(0xFF131A4B), Color(0xFF0B0E22)],
+            ? const [Color(0xFF15343D), Color(0xFF0F2329)]
+            : const [Color(0xFF0B727D), Color(0xFF074F57)],
       );
 
-  static LinearGradient azureHeroGradient({bool isDark = false}) =>
+  static LinearGradient azureHeroGradient({bool isDark = true}) =>
       canalHeroGradient(isDark: isDark);
 
-  static LinearGradient azureSheetGradient({bool isDark = false}) =>
+  static LinearGradient azureSheetGradient({bool isDark = true}) =>
       canalHeroGradient(isDark: isDark);
 
   static const LinearGradient cyanButtonGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [navyPrimary, Color(0xFF212B72)],
+    colors: [canalDark, Color(0xFF3E97A0)],
   );
 
   static const LinearGradient amberButtonGradient = cyanButtonGradient;

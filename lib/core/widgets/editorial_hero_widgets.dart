@@ -4,8 +4,8 @@ import '../../app/app_theme.dart';
 import '../../data/models/app_user.dart';
 import '../constants/app_colors.dart';
 
-/// Smooth emerald progress bar matching the clean rounded bars across all
-/// three reference screens.
+/// Segmented canal-cyan pill progress bar matching the dark task-management
+/// reference aesthetic.
 class SegmentedProgressBar extends StatelessWidget {
   const SegmentedProgressBar({
     super.key,
@@ -26,41 +26,76 @@ class SegmentedProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final clamped = progress.clamp(0, 100);
-    final fill = activeColor ?? AppColors.progress(isDark);
-    final track = inactiveColor ?? AppColors.progressTrack(isDark);
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final fill = activeColor ?? AppColors.accent(isDark);
+    final track = inactiveColor ??
+        (isDark ? AppColors.canalDarkTrack : AppColors.canalLightTint);
 
     return Semantics(
       label: '$clamped% complete',
       value: '$clamped%',
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final maxW = constraints.maxWidth.isFinite ? constraints.maxWidth : 120.0;
-          return Container(
-            height: height,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: track,
-              borderRadius: BorderRadius.circular(99),
-            ),
-            alignment: Alignment.centerLeft,
-            child: AnimatedContainer(
-              duration: disableAnimations
-                  ? Duration.zero
-                  : const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-              width: (maxW * (clamped / 100.0)).clamp(clamped > 0 ? height : 0.0, maxW),
-              height: height,
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-          );
-        },
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _SegmentedProgressPainter(
+            progress: clamped / 100.0,
+            segmentCount: segmentCount,
+            activeColor: fill,
+            inactiveColor: track,
+          ),
+        ),
       ),
     );
   }
+}
+
+class _SegmentedProgressPainter extends CustomPainter {
+  const _SegmentedProgressPainter({
+    required this.progress,
+    required this.segmentCount,
+    required this.activeColor,
+    required this.inactiveColor,
+  });
+
+  final double progress;
+  final int segmentCount;
+  final Color activeColor;
+  final Color inactiveColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final count = segmentCount.clamp(4, 30);
+    const gap = 3.0;
+    final totalGap = gap * (count - 1);
+    final segWidth = ((size.width - totalGap) / count).clamp(2.0, size.width);
+    final filledCount = (progress.clamp(0.0, 1.0) * count).round();
+    final radius = Radius.circular(size.height / 2);
+
+    final activePaint = Paint()..color = activeColor;
+    final inactivePaint = Paint()..color = inactiveColor;
+
+    var x = 0.0;
+    for (var i = 0; i < count; i++) {
+      final w = i == count - 1
+          ? (size.width - x).clamp(2.0, size.width)
+          : segWidth;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, 0, w, size.height),
+          radius,
+        ),
+        i < filledCount ? activePaint : inactivePaint,
+      );
+      x += w + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SegmentedProgressPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.segmentCount != segmentCount ||
+      oldDelegate.activeColor != activeColor ||
+      oldDelegate.inactiveColor != inactiveColor;
 }
 
 /// Horizontal workload / status breakdown gauge painted cleanly with CustomPainter
@@ -145,7 +180,9 @@ class WorkloadGauge extends StatelessWidget {
             painter: _WorkloadGaugePainter(
               counts: entries.map((e) => e.$2).toList(),
               colors: entries.map((e) => e.$3).toList(),
-              emptyColor: AppColors.progressTrack(isDark),
+              emptyColor: isDark
+                  ? AppColors.canalDarkTrack
+                  : AppColors.canalLightTint,
             ),
           ),
         ),
@@ -233,8 +270,7 @@ class _WorkloadGaugePainter extends CustomPainter {
       oldDelegate.emptyColor != emptyColor;
 }
 
-/// Overlapping circular avatars with a crisp light-grey `"N+"` circle badge
-/// matching all three screens of the UI reference.
+/// Overlapping circular avatars with a canal-accent `"+N"` overflow badge.
 class UserAvatarStack extends StatelessWidget {
   const UserAvatarStack({
     super.key,
@@ -263,6 +299,8 @@ class UserAvatarStack extends StatelessWidget {
     final step = radius * 1.42;
     final stackWidth = radius * 2 + 4 + (totalCircles - 1) * step;
     final ringBg = backgroundColor ?? theme.colorScheme.surface;
+    final accent = AppColors.accent(isDark);
+    final onAccent = AppColors.onAccent(isDark);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -307,14 +345,12 @@ class UserAvatarStack extends StatelessWidget {
                     ),
                     child: CircleAvatar(
                       radius: radius,
-                      backgroundColor: isDark
-                          ? AppColors.darkElevated
-                          : AppColors.lightSurfaceSubtle,
-                      foregroundColor: AppColors.primaryText(isDark),
+                      backgroundColor: accent,
+                      foregroundColor: onAccent,
                       child: Text(
-                        '$extra+',
+                        '+$extra',
                         style: TextStyle(
-                          fontSize: radius * 0.70,
+                          fontSize: radius * 0.68,
                           fontWeight: FontWeight.w800,
                           fontFeatures: AppTheme.tabularFeatures,
                         ),
@@ -342,8 +378,8 @@ class UserAvatarStack extends StatelessWidget {
   }
 }
 
-/// Top header bar styled after the reference app: clean circular action buttons
-/// with crisp hairline borders and coral notification dot.
+/// Top header bar for WTMG Canal & River design system with avatar, title,
+/// subtitle, optional back/search actions, and notification bell.
 class EditorialTopBar extends StatelessWidget {
   const EditorialTopBar({
     super.key,
@@ -356,7 +392,6 @@ class EditorialTopBar extends StatelessWidget {
     this.onAvatarTap,
     this.onNotificationsTap,
     this.onSearchTap,
-    this.onCreateTap,
     this.onBackTap,
   });
 
@@ -369,7 +404,6 @@ class EditorialTopBar extends StatelessWidget {
   final VoidCallback? onAvatarTap;
   final VoidCallback? onNotificationsTap;
   final VoidCallback? onSearchTap;
-  final VoidCallback? onCreateTap;
   final VoidCallback? onBackTap;
 
   @override
@@ -388,22 +422,32 @@ class EditorialTopBar extends StatelessWidget {
           if (onBackTap != null) ...[
             _CircularHeaderAction(
               tooltip: 'Back',
-              icon: Icons.chevron_left_rounded,
+              icon: Icons.arrow_back_rounded,
               onTap: onBackTap!,
             ),
             const SizedBox(width: 12),
           ] else if (avatarInitials != null) ...[
             GestureDetector(
               onTap: onAvatarTap,
-              child: CircleAvatar(
-                radius: 21,
-                backgroundColor: avatarColor ?? accent,
-                foregroundColor: Colors.white,
-                child: Text(
-                  avatarInitials!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: accent.withAlpha(isDark ? 160 : 90),
+                    width: 1.4,
+                  ),
+                ),
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: avatarColor ?? accent,
+                  foregroundColor: Colors.white,
+                  child: Text(
+                    avatarInitials!,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -461,14 +505,6 @@ class EditorialTopBar extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (onCreateTap != null) ...[
-                _CircularHeaderAction(
-                  tooltip: 'Create new',
-                  icon: Icons.add_rounded,
-                  onTap: onCreateTap!,
-                ),
-                const SizedBox(width: 8),
-              ],
               if (onSearchTap != null) ...[
                 _CircularHeaderAction(
                   tooltip: 'Search workspace',
@@ -511,57 +547,43 @@ class _CircularHeaderAction extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Tooltip(
       message: tooltip,
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: isDark
-              ? null
-              : [
-                  BoxShadow(
-                    color: AppColors.navyPrimary.withAlpha(10),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+      child: Material(
+        color: AppColors.surface(isDark),
+        shape: CircleBorder(
+          side: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
-        child: Material(
-          color: AppColors.surface(isDark),
-          shape: CircleBorder(
-            side: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-              width: 42,
-              height: 42,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: AppColors.primaryText(isDark),
-                  ),
-                  if (badgeCount > 0)
-                    Positioned(
-                      top: 9,
-                      right: 10,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: AppColors.danger(isDark),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: AppColors.surface(isDark),
-                            width: 1.4,
-                          ),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: AppColors.primaryText(isDark),
+                ),
+                if (badgeCount > 0)
+                  Positioned(
+                    top: 9,
+                    right: 10,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: AppColors.danger(isDark),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.surface(isDark),
+                          width: 1.4,
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -570,7 +592,8 @@ class _CircularHeaderAction extends StatelessWidget {
   }
 }
 
-/// Midnight-navy hero progress summary card with crisp emerald completion ring.
+/// Canal & River deep teal-gradient hero summary card with concentric rings
+/// and crisp white/canal-cyan completion ring.
 class TealProgressHeroCard extends StatelessWidget {
   const TealProgressHeroCard({
     super.key,
@@ -594,17 +617,21 @@ class TealProgressHeroCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final clamped = progressPercent.clamp(0, 100);
-    final ringAccent = AppColors.progress(isDark);
+    final ringAccent = isDark ? AppColors.canalDark : Colors.white;
 
     return Container(
       decoration: BoxDecoration(
         gradient: AppColors.canalHeroGradient(isDark: isDark),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.accent(isDark).withAlpha(isDark ? 90 : 40),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navyPrimary.withAlpha(isDark ? 95 : 42),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
+            color: (isDark ? Colors.black : AppColors.canalLight)
+                .withAlpha(isDark ? 90 : 38),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -614,7 +641,7 @@ class TealProgressHeroCard extends StatelessWidget {
           Positioned.fill(
             child: CustomPaint(
               painter: _ConcentricRingsPainter(
-                ringColor: Colors.white.withAlpha(14),
+                ringColor: Colors.white.withAlpha(isDark ? 12 : 18),
               ),
             ),
           ),
@@ -642,7 +669,7 @@ class TealProgressHeroCard extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.white.withAlpha(200),
+                            color: Colors.white.withAlpha(205),
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -650,11 +677,11 @@ class TealProgressHeroCard extends StatelessWidget {
                       ],
                       const SizedBox(height: 14),
                       Material(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(99),
+                        color: isDark ? AppColors.canalDark : Colors.white,
+                        borderRadius: BorderRadius.circular(12),
                         child: InkWell(
                           onTap: onButtonTap,
-                          borderRadius: BorderRadius.circular(99),
+                          borderRadius: BorderRadius.circular(12),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -662,8 +689,10 @@ class TealProgressHeroCard extends StatelessWidget {
                             ),
                             child: Text(
                               buttonLabel,
-                              style: const TextStyle(
-                                color: AppColors.navyPrimary,
+                              style: TextStyle(
+                                color: isDark
+                                    ? AppColors.darkCanvas
+                                    : AppColors.canalLight,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 12.5,
                               ),
@@ -681,7 +710,9 @@ class TealProgressHeroCard extends StatelessWidget {
                   child: CustomPaint(
                     painter: _RingProgressPainter(
                       fraction: clamped / 100.0,
-                      trackColor: Colors.white.withAlpha(38),
+                      trackColor: isDark
+                          ? AppColors.canalDarkTrack
+                          : Colors.white.withAlpha(55),
                       progressColor: ringAccent,
                     ),
                     child: Center(
@@ -720,7 +751,7 @@ class EditorialDayOption {
   final bool hasTasks;
 }
 
-/// Horizontal date-strip selector with rounded midnight-navy active day tile.
+/// Horizontal date-strip selector with canal-cyan active day tile.
 class DayPillSelector extends StatelessWidget {
   const DayPillSelector({
     super.key,
@@ -816,7 +847,7 @@ class _VerticalDayTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7),
         decoration: BoxDecoration(
           color: selected ? accent : unselectedBg,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected ? accent : theme.colorScheme.outlineVariant,
           ),
@@ -861,7 +892,7 @@ class _VerticalDayTile extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: hasTasks
-                    ? (selected ? AppColors.emeraldProgress : accent)
+                    ? (selected ? onAccent : accent)
                     : Colors.transparent,
               ),
             ),
@@ -872,7 +903,7 @@ class _VerticalDayTile extends StatelessWidget {
   }
 }
 
-/// Clean white rounded calendar/day-strip header panel for Home & My Tasks.
+/// Rounded-18 calendar/day-strip header panel for Home & My Tasks.
 class TealCalendarHeaderCard extends StatelessWidget {
   const TealCalendarHeaderCard({
     super.key,
@@ -915,7 +946,7 @@ class TealCalendarHeaderCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: theme.colorScheme.outlineVariant,
         ),
@@ -929,9 +960,9 @@ class TealCalendarHeaderCard extends StatelessWidget {
               ]
             : [
                 BoxShadow(
-                  color: AppColors.navyPrimary.withAlpha(10),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
+                  color: AppColors.lightPrimaryInk.withAlpha(10),
+                  blurRadius: 16,
+                  offset: const Offset(0, 5),
                 ),
               ],
       ),
@@ -1036,7 +1067,7 @@ class TealCalendarHeaderCard extends StatelessWidget {
   }
 }
 
-/// Crisp current-time pill badge + horizontal hairline rule.
+/// Crisp current-time canal-cyan pill badge + horizontal hairline rule.
 class WarmTimeRule extends StatelessWidget {
   const WarmTimeRule({super.key, this.label});
 
@@ -1125,7 +1156,7 @@ class BentoScheduleCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: tone == BentoTone.teal
               ? accent.withAlpha(110)
