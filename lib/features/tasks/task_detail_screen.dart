@@ -313,7 +313,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             ),
                           ),
                           child: Icon(
-                            category?.icon ?? Icons.task_alt_outlined,
+                            category?.iconData ?? Icons.task_alt_outlined,
                             color: accent,
                           ),
                         ),
@@ -344,7 +344,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                     StatusChip(
                                       label: category.name,
                                       color: AppColors.violet(isDark),
-                                      icon: category.icon,
+                                      icon: category.iconData,
                                     ),
                                 ],
                               ),
