@@ -1,170 +1,128 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_strings.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/app_card.dart';
-import '../../../data/models/academic_rank.dart';
-import '../../../data/models/admin_role.dart';
+import '../../../core/widgets/status_chip.dart';
 import '../../../state/app_state.dart';
 
 class DemoRoleBanner extends StatelessWidget {
   const DemoRoleBanner({super.key});
 
-  void _openRoleSwitcherSheet(BuildContext context) {
+  void _openAccountSummarySheet(BuildContext context) {
     final appState = AppStateScope.of(context);
     showModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
       builder: (sheetContext) {
-        return AnimatedBuilder(
-          animation: appState,
-          builder: (context, _) {
-            final theme = Theme.of(context);
-            final isDark = theme.brightness == Brightness.dark;
-            final currentUser = appState.userState.currentUser;
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-              child: SingleChildScrollView(
+        final theme = Theme.of(sheetContext);
+        final isDark = theme.brightness == Brightness.dark;
+        final accent = AppColors.accent(isDark);
+        final currentUser = appState.userState.currentUser;
+        final roles = currentUser.effectiveAdminRoles;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Signed-In Account & Capabilities',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Academic rank and administrative capabilities are enforced by the workspace server and cannot be changed locally.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.mutedText(isDark),
+                ),
+              ),
+              const SizedBox(height: 14),
+              AppCard(
+                padding: const EdgeInsets.all(14),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Switch Active User & Role',
-                            style: theme.textTheme.titleLarge,
-                          ),
-                        ),
-                        TextButton.icon(
-                          onPressed: () {
-                            Navigator.of(sheetContext).pop();
-                            Navigator.of(context).pushNamed(RouteNames.team);
-                          },
-                          icon: const Icon(Icons.groups_outlined, size: 18),
-                          label: const Text('Manage Team'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
                     Text(
-                      AppStrings.simulatedRoleNotice,
+                      currentUser.displayName,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      currentUser.emailPlaceholder.isEmpty
+                          ? 'Local workspace'
+                          : currentUser.emailPlaceholder,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: AppColors.mutedText(isDark),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Workspace Member',
-                      style: theme.textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    ...appState.userState.users.map((u) {
-                      final selected = u.id == currentUser.id;
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: AppCard(
-                          padding: EdgeInsets.zero,
-                          borderRadius: 14,
-                          borderColor: selected
-                              ? AppColors.royalBlue
-                              : theme.colorScheme.outlineVariant,
-                          backgroundColor: selected
-                              ? (isDark
-                                  ? AppColors.darkPeachCard
-                                  : AppColors.iceBlueSoft)
-                              : null,
-                          child: ListTile(
-                            dense: true,
-                            leading: CircleAvatar(
-                              radius: 18,
-                              backgroundColor: u.avatarColor,
-                              foregroundColor: Colors.white,
-                              child: Text(
-                                u.initials,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            title: Text(
-                              u.displayName,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            subtitle: Text(u.academicRank.label),
-                            trailing: selected
-                                ? const Icon(
-                                    Icons.check_circle,
-                                    color: AppColors.royalBlue,
-                                  )
-                                : null,
-                            onTap: () =>
-                                appState.userState.switchCurrentUser(u.id),
-                          ),
-                        ),
-                      );
-                    }),
-                    const SizedBox(height: 14),
-                    DropdownButtonFormField<AcademicRank>(
-                      key: ValueKey(
-                        '${currentUser.id}-${currentUser.academicRank.name}',
-                      ),
-                      initialValue: currentUser.academicRank,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Academic Rank',
-                      ),
-                      items: AcademicRank.values
-                          .map(
-                            (r) => DropdownMenuItem(
-                              value: r,
-                              child: Text(
-                                r.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (r) {
-                        if (r != null) {
-                          appState.userState.setCurrentUserRank(r);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      'Admin Roles (separate from rank)',
-                      style: theme.textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: AdminRole.values.map((role) {
-                        final active = currentUser.hasAdminRole(role);
-                        return FilterChip(
-                          label: Text(role.label),
-                          selected: active,
-                          onSelected: (_) =>
-                              appState.userState.toggleCurrentUserAdminRole(role),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 18),
-                    FilledButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      child: const Text('Done'),
+                      children: [
+                        StatusChip(
+                          label: appState.accountState.label,
+                          color: appState.isOfflineCached
+                              ? AppColors.warning(isDark)
+                              : AppColors.success(isDark),
+                        ),
+                        StatusChip(
+                          label: currentUser.academicRank.label,
+                          color: accent,
+                        ),
+                        if (roles.isEmpty)
+                          StatusChip(
+                            label: 'Standard Member',
+                            color: AppColors.mutedText(isDark),
+                          )
+                        else
+                          ...roles.map(
+                            (r) => StatusChip(
+                              label: r.label,
+                              color: AppColors.violet(isDark),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),
               ),
-            );
-          },
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  if (appState.isServerConfigured)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          appState.refreshSessionStatus();
+                        },
+                        icon: const Icon(Icons.sync_rounded, size: 18),
+                        label: const Text('Refresh Status'),
+                      ),
+                    ),
+                  if (appState.isServerConfigured) const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        Navigator.of(context)
+                            .pushNamed(RouteNames.accountSettings);
+                      },
+                      icon: const Icon(Icons.manage_accounts_outlined, size: 18),
+                      label: const Text('Account Settings'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         );
       },
     );
@@ -176,19 +134,23 @@ class DemoRoleBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final currentUser = appState.userState.currentUser;
     final groupName = appState.userState.groupDetails.groupName.trim();
-    final adminText = currentUser.adminRoles.isEmpty
-        ? 'Member view'
-        : currentUser.adminRoles.map((r) => r.label).join(', ');
+    final roles = currentUser.effectiveAdminRoles;
+    final roleLabel = roles.isEmpty
+        ? 'Member'
+        : roles.map((r) => r.label).join(', ');
 
     final isDark = theme.brightness == Brightness.dark;
-    final blueAccent =
-        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
+    final accent = AppColors.accent(isDark);
+    final statusColor = appState.isOfflineCached
+        ? AppColors.warning(isDark)
+        : accent;
+
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-      borderColor: theme.colorScheme.outlineVariant,
+      backgroundColor: AppColors.surface(isDark),
+      borderColor: AppColors.border(isDark),
       showShadow: true,
-      onTap: () => _openRoleSwitcherSheet(context),
+      onTap: () => _openAccountSummarySheet(context),
       child: Row(
         children: [
           Container(
@@ -196,7 +158,7 @@ class DemoRoleBanner extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: blueAccent,
+                color: statusColor,
                 width: 1.5,
               ),
             ),
@@ -230,11 +192,11 @@ class DemoRoleBanner extends StatelessWidget {
                 Text(
                   [
                     currentUser.academicRank.shortLabel,
-                    adminText,
+                    roleLabel,
                     if (groupName.isNotEmpty) groupName,
                   ].join(' · '),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: AppColors.mutedText(isDark),
                     fontWeight: FontWeight.w500,
                     fontSize: 11.5,
                   ),
@@ -248,25 +210,29 @@ class DemoRoleBanner extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
+              color: AppColors.subtleSurface(isDark),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: blueAccent.withAlpha(isDark ? 100 : 80),
+                color: statusColor.withAlpha(isDark ? 105 : 85),
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.swap_horiz_rounded,
-                  size: 15,
-                  color: blueAccent,
+                  appState.isOfflineCached
+                      ? Icons.cloud_off_rounded
+                      : Icons.verified_user_outlined,
+                  size: 14,
+                  color: statusColor,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 5),
                 Text(
-                  'Switch',
+                  appState.isOfflineCached
+                      ? 'Offline'
+                      : (appState.isLocalWorkspaceMode ? 'Local' : 'Verified'),
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: blueAccent,
+                    color: statusColor,
                     fontWeight: FontWeight.w700,
                     fontSize: 11.5,
                   ),

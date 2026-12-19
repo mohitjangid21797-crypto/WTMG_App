@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
@@ -28,6 +29,7 @@ class _ListsScreenState extends State<ListsScreen> {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
     final currentUser = appState.userState.currentUser;
     final visibleLists = appState.visibleLists;
 
@@ -127,7 +129,7 @@ class _ListsScreenState extends State<ListsScreen> {
                               Text(
                                 'Start a new list pre-seeded with structured research tasks.',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  color: AppColors.mutedText(isDark),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -135,15 +137,13 @@ class _ListsScreenState extends State<ListsScreen> {
                                 appState.listState.templates.length,
                                 (i) {
                                   final tpl = appState.listState.templates[i];
-                                  final usePeach = i.isEven;
+                                  final useSubtle = i.isEven;
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 10),
                                     child: AppCard(
-                                      backgroundColor: usePeach
-                                          ? (isDark
-                                              ? AppColors.darkPeachCard
-                                              : AppColors.peachCard)
-                                          : null,
+                                      backgroundColor: useSubtle
+                                          ? AppColors.subtleSurface(isDark)
+                                          : AppColors.surface(isDark),
                                       showShadow: true,
                                       child: Row(
                                         crossAxisAlignment:
@@ -153,21 +153,21 @@ class _ListsScreenState extends State<ListsScreen> {
                                             width: 44,
                                             height: 44,
                                             decoration: BoxDecoration(
-                                              color: usePeach
-                                                  ? (isDark
-                                                      ? AppColors.darkSurface
-                                                      : Colors.white)
-                                                  : (isDark
-                                                      ? AppColors
-                                                          .darkSurfaceSubtle
-                                                      : AppColors.peachCard),
+                                              color: useSubtle
+                                                  ? AppColors.surface(isDark)
+                                                  : AppColors.subtleSurface(
+                                                      isDark,
+                                                    ),
                                               borderRadius:
                                                   BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: AppColors.border(isDark),
+                                              ),
                                             ),
-                                            child: const Icon(
+                                            child: Icon(
                                               Icons
                                                   .auto_awesome_mosaic_outlined,
-                                              color: AppColors.amberDeep,
+                                              color: accent,
                                               size: 20,
                                             ),
                                           ),
@@ -191,15 +191,20 @@ class _ListsScreenState extends State<ListsScreen> {
                                                   style: theme
                                                       .textTheme.bodySmall
                                                       ?.copyWith(
-                                                    color: theme.colorScheme
-                                                        .onSurfaceVariant,
+                                                    color: AppColors.mutedText(
+                                                      isDark,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(height: 6),
                                                 Text(
                                                   '${tpl.defaultType.label} list · ${tpl.sampleTaskTitles.length} starter tasks',
                                                   style: theme
-                                                      .textTheme.labelSmall,
+                                                      .textTheme.labelSmall
+                                                      ?.copyWith(
+                                                    fontFeatures:
+                                                        AppTheme.tabularFeatures,
+                                                  ),
                                                 ),
                                               ],
                                             ),
@@ -268,8 +273,9 @@ class _ListsScreenState extends State<ListsScreen> {
                                                 cat.description,
                                                 style: theme.textTheme.bodySmall
                                                     ?.copyWith(
-                                                  color: theme.colorScheme
-                                                      .onSurfaceVariant,
+                                                  color: AppColors.mutedText(
+                                                    isDark,
+                                                  ),
                                                 ),
                                               ),
                                             ],

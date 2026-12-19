@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
 import '../../data/models/app_user.dart';
 import '../../data/models/project.dart';
 import '../../data/models/task.dart';
@@ -27,26 +28,30 @@ class TaskStateCue {
   final IconData icon;
   final bool isUrgent;
 
-  static TaskStateCue fromTask(Task task, DateTime today) {
+  static TaskStateCue fromTask(
+    Task task,
+    DateTime today, {
+    bool isDark = true,
+  }) {
     if (task.status == TaskStatus.done) {
-      return const TaskStateCue(
+      return TaskStateCue(
         label: 'Completed',
-        color: AppColors.successGreen,
+        color: AppColors.success(isDark),
         icon: Icons.check_circle_rounded,
       );
     }
     if (task.status == TaskStatus.blocked) {
-      return const TaskStateCue(
+      return TaskStateCue(
         label: 'Blocked',
-        color: AppColors.dangerRed,
+        color: AppColors.danger(isDark),
         icon: Icons.block_rounded,
         isUrgent: true,
       );
     }
     if (task.isOverdue(today)) {
-      return const TaskStateCue(
+      return TaskStateCue(
         label: 'Overdue',
-        color: AppColors.dangerRed,
+        color: AppColors.danger(isDark),
         icon: Icons.warning_amber_rounded,
         isUrgent: true,
       );
@@ -57,29 +62,80 @@ class TaskStateCue {
     if (diffDays <= 2 && diffDays >= 0) {
       return TaskStateCue(
         label: diffDays == 0 ? 'Due Today' : 'Due Soon',
-        color: AppColors.warningAmber,
+        color: AppColors.warning(isDark),
         icon: Icons.schedule_rounded,
         isUrgent: true,
       );
     }
     if (task.status == TaskStatus.inReview) {
-      return const TaskStateCue(
+      return TaskStateCue(
         label: 'In Review',
-        color: AppColors.violetAccent,
+        color: AppColors.warning(isDark),
         icon: Icons.rate_review_outlined,
       );
     }
     if (task.status == TaskStatus.inProgress) {
-      return const TaskStateCue(
+      return TaskStateCue(
         label: 'In Progress',
-        color: AppColors.cyanPrimary,
+        color: AppColors.accent(isDark),
         icon: Icons.play_circle_outline_rounded,
       );
     }
-    return const TaskStateCue(
+    return TaskStateCue(
       label: 'Queued',
-      color: AppColors.slateLabel,
+      color: AppColors.mutedText(isDark),
       icon: Icons.radio_button_unchecked_rounded,
+    );
+  }
+}
+
+/// Interactive accessible circular status toggle button for quick task completion.
+class TaskStatusToggle extends StatelessWidget {
+  const TaskStatusToggle({
+    super.key,
+    required this.isDone,
+    required this.cue,
+    this.onTap,
+  });
+
+  final bool isDone;
+  final TaskStateCue cue;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final fillColor = isDone ? AppColors.success(isDark) : cue.color;
+    final fgColor = isDark ? AppColors.darkCanvas : Colors.white;
+
+    return Tooltip(
+      message: isDone ? 'Mark as active' : 'Mark completed',
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: AnimatedContainer(
+          duration: disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: fillColor.withAlpha(isDone ? 255 : (isDark ? 40 : 28)),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: fillColor,
+              width: 1.5,
+            ),
+          ),
+          child: Icon(
+            isDone ? Icons.check_rounded : cue.icon,
+            size: 16.5,
+            color: isDone ? fgColor : fillColor,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -106,7 +162,8 @@ class CurrentFocusCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final today = DemoConstants.demoReferenceToday;
-    final cue = TaskStateCue.fromTask(task, today);
+    final cue = TaskStateCue.fromTask(task, today, isDark: isDark);
+    final accent = AppColors.accent(isDark);
     final breadcrumb = [
       ?project?.name,
       ?workList?.name,
@@ -114,23 +171,23 @@ class CurrentFocusCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : Colors.white,
+        color: isDark ? AppColors.darkElevated : Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: AppColors.royalBlue.withAlpha(isDark ? 110 : 90),
-          width: 1.1,
+          color: accent.withAlpha(isDark ? 120 : 95),
+          width: 1.15,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(70),
-                  blurRadius: 16,
+                  color: Colors.black.withAlpha(85),
+                  blurRadius: 18,
                   offset: const Offset(0, 6),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(10),
+                  color: AppColors.lightPrimaryInk.withAlpha(10),
                   blurRadius: 16,
                   offset: const Offset(0, 5),
                 ),
@@ -154,12 +211,10 @@ class CurrentFocusCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.darkPeachCard
-                            : AppColors.iceBlueSoft,
+                        color: AppColors.elevatedSurface(isDark),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: AppColors.royalBlue.withAlpha(90),
+                          color: accent.withAlpha(110),
                         ),
                       ),
                       child: Row(
@@ -168,17 +223,13 @@ class CurrentFocusCard extends StatelessWidget {
                           Icon(
                             Icons.center_focus_strong_rounded,
                             size: 13,
-                            color: isDark
-                                ? AppColors.royalBlueBright
-                                : AppColors.royalBlue,
+                            color: accent,
                           ),
                           const SizedBox(width: 5),
                           Text(
                             'CURRENT FOCUS',
                             style: TextStyle(
-                              color: isDark
-                                  ? AppColors.royalBlueBright
-                                  : AppColors.royalBlue,
+                              color: accent,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.5,
@@ -201,9 +252,7 @@ class CurrentFocusCard extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
                           Icons.check_circle_outline_rounded,
-                          color: isDark
-                              ? AppColors.cyanPrimary
-                              : AppColors.cyanDeep,
+                          color: accent,
                         ),
                       ),
                   ],
@@ -220,9 +269,7 @@ class CurrentFocusCard extends StatelessWidget {
                             Text(
                               breadcrumb,
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: isDark
-                                    ? AppColors.cyanPrimary
-                                    : AppColors.cyanDeep,
+                                color: accent,
                                 fontWeight: FontWeight.w700,
                               ),
                               maxLines: 1,
@@ -235,9 +282,7 @@ class CurrentFocusCard extends StatelessWidget {
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
                               fontSize: 17,
-                              color: isDark
-                                  ? Colors.white
-                                  : AppColors.charcoalInk,
+                              color: AppColors.primaryText(isDark),
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -249,6 +294,7 @@ class CurrentFocusCard extends StatelessWidget {
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
+                              fontFeatures: AppTheme.tabularFeatures,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -264,20 +310,17 @@ class CurrentFocusCard extends StatelessWidget {
                         painter: _MiniProgressRingPainter(
                           fraction: task.progress / 100.0,
                           trackColor: isDark
-                              ? AppColors.darkElevated
-                              : AppColors.lightSurfaceSubtle,
-                          progressColor: cue.color == AppColors.dangerRed
-                              ? AppColors.dangerRed
-                              : AppColors.cyanPrimary,
+                              ? AppColors.canalDarkTrack
+                              : AppColors.canalLightTint,
+                          progressColor: cue.isUrgent ? cue.color : accent,
                         ),
                         child: Center(
                           child: Text(
                             '${task.progress}%',
                             style: theme.textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: isDark
-                                  ? Colors.white
-                                  : AppColors.charcoalInk,
+                              fontFeatures: AppTheme.tabularFeatures,
+                              color: AppColors.primaryText(isDark),
                             ),
                           ),
                         ),
@@ -289,16 +332,11 @@ class CurrentFocusCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
-                        child: LinearProgressIndicator(
-                          value: task.progress / 100,
-                          minHeight: 6,
-                          color: AppColors.cyanPrimary,
-                          backgroundColor: isDark
-                              ? AppColors.darkElevated
-                              : AppColors.lightSurfaceSubtle,
-                        ),
+                      child: SegmentedProgressBar(
+                        progress: task.progress,
+                        segmentCount: 14,
+                        height: 6.5,
+                        activeColor: cue.isUrgent ? cue.color : accent,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -312,7 +350,7 @@ class CurrentFocusCard extends StatelessWidget {
                         ),
                         textStyle: const TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       child: const Text('Open Focus'),
@@ -328,10 +366,8 @@ class CurrentFocusCard extends StatelessWidget {
   }
 }
 
-/// Horizontal strip of crisp project cards matching the attached UI kit:
-/// featured card with soft ice-blue fill & blue border, bold title, due date,
-/// "Progress" + "%", smooth royal-blue progress bar, avatar stack + blue "+N",
-/// and task count + remaining days.
+/// Horizontal strip of dark-elevated / mist-light project cards matching Screen 2
+/// of the dark reference: segmented canal-cyan progress bars, avatar stacks, and countdowns.
 class ProjectMomentumStrip extends StatelessWidget {
   const ProjectMomentumStrip({
     super.key,
@@ -351,11 +387,12 @@ class ProjectMomentumStrip extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final today = DemoConstants.demoReferenceToday;
+    final accent = AppColors.accent(isDark);
 
     if (projects.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 196,
+      height: 198,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: projects.length,
@@ -373,10 +410,10 @@ class ProjectMomentumStrip extends StatelessWidget {
               .difference(DateTime(today.year, today.month, today.day))
               .inDays;
           final dueText = daysLeft < 0
-              ? '${daysLeft.abs()}d overdue'
+              ? '${daysLeft.abs()}d late'
               : (daysLeft == 0
                   ? 'Today'
-                  : '$daysLeft Day${daysLeft == 1 ? '' : 's'}');
+                  : '$daysLeft day${daysLeft == 1 ? '' : 's'}');
 
           final members = project.members
               .map((m) => usersById[m.userId])
@@ -385,18 +422,21 @@ class ProjectMomentumStrip extends StatelessWidget {
 
           final isFeatured = index == 0;
           final cardSurface = isFeatured
-              ? (isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft)
-              : (isDark ? AppColors.darkSurface : Colors.white);
+              ? AppColors.elevatedSurface(isDark)
+              : AppColors.surface(isDark);
           final borderCol = isFeatured
-              ? (isDark ? AppColors.royalBlueBright : AppColors.royalBlue)
+              ? accent.withAlpha(isDark ? 140 : 120)
               : theme.colorScheme.outlineVariant;
-          final titleColor = isDark ? Colors.white : AppColors.charcoalInk;
-          final badgeLabel = blockedCount > 0 || overdueCount > 0
+          final titleColor = AppColors.primaryText(isDark);
+          final hasAttention = blockedCount > 0 || overdueCount > 0;
+          final badgeLabel = hasAttention
               ? 'Attention'
-              : (project.visibleToWholeGroup ? 'Medium' : 'Restricted');
-          final badgeColor = blockedCount > 0 || overdueCount > 0
-              ? AppColors.warningAmber
-              : AppColors.royalBlue;
+              : (project.visibleToWholeGroup ? 'Group' : 'Restricted');
+          final badgeColor = hasAttention
+              ? AppColors.warning(isDark)
+              : (project.visibleToWholeGroup
+                  ? accent
+                  : AppColors.violet(isDark));
 
           return SizedBox(
             width: 266,
@@ -406,13 +446,19 @@ class ProjectMomentumStrip extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
                   color: borderCol,
-                  width: isFeatured ? 1.3 : 1,
+                  width: isFeatured ? 1.25 : 1,
                 ),
                 boxShadow: isDark
-                    ? null
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(75),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ]
                     : [
                         BoxShadow(
-                          color: AppColors.charcoalInk.withAlpha(8),
+                          color: AppColors.lightPrimaryInk.withAlpha(8),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -430,43 +476,52 @@ class ProjectMomentumStrip extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            if (!isFeatured)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: badgeColor.withAlpha(isDark ? 36 : 22),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  badgeLabel,
-                                  style: TextStyle(
-                                    color: badgeColor,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              )
-                            else
-                              const Spacer(),
-                            if (!isFeatured) const Spacer(),
-                            if (isFeatured)
-                              Icon(
-                                Icons.bookmark_border_rounded,
-                                size: 18,
-                                color: titleColor,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
                               ),
-                            const SizedBox(width: 4),
+                              decoration: BoxDecoration(
+                                color: badgeColor.withAlpha(isDark ? 36 : 22),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: badgeColor.withAlpha(80),
+                                  width: 0.7,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    hasAttention
+                                        ? Icons.warning_amber_rounded
+                                        : (project.visibleToWholeGroup
+                                            ? Icons.public_outlined
+                                            : Icons.lock_outline),
+                                    size: 11,
+                                    color: badgeColor,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    badgeLabel,
+                                    style: TextStyle(
+                                      color: badgeColor,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Spacer(),
                             Icon(
-                              Icons.more_vert_rounded,
+                              Icons.more_horiz_rounded,
                               size: 18,
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Text(
                           project.name,
                           style: theme.textTheme.titleSmall?.copyWith(
@@ -484,6 +539,7 @@ class ProjectMomentumStrip extends StatelessWidget {
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
+                            fontFeatures: AppTheme.tabularFeatures,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -500,8 +556,9 @@ class ProjectMomentumStrip extends StatelessWidget {
                             Text(
                               '${project.progress}%',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: titleColor,
+                                color: accent,
                                 fontWeight: FontWeight.w800,
+                                fontFeatures: AppTheme.tabularFeatures,
                               ),
                             ),
                           ],
@@ -509,6 +566,7 @@ class ProjectMomentumStrip extends StatelessWidget {
                         const SizedBox(height: 6),
                         SegmentedProgressBar(
                           progress: project.progress,
+                          segmentCount: 12,
                           height: 6.5,
                         ),
                         const Spacer(),
@@ -532,7 +590,7 @@ class ProjectMomentumStrip extends StatelessWidget {
                                     ),
                             ),
                             Icon(
-                              Icons.chat_bubble_outline_rounded,
+                              Icons.task_alt_rounded,
                               size: 13,
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -542,23 +600,25 @@ class ProjectMomentumStrip extends StatelessWidget {
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w700,
+                                fontFeatures: AppTheme.tabularFeatures,
                               ),
                             ),
                             const SizedBox(width: 10),
                             Icon(
-                              Icons.access_time_rounded,
-                              size: 13.5,
+                              Icons.hourglass_bottom_rounded,
+                              size: 13,
                               color: daysLeft < 0
-                                  ? AppColors.dangerRed
+                                  ? AppColors.danger(isDark)
                                   : theme.colorScheme.onSurfaceVariant,
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 3),
                             Text(
                               dueText,
                               style: theme.textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
+                                fontFeatures: AppTheme.tabularFeatures,
                                 color: daysLeft < 0
-                                    ? AppColors.dangerRed
+                                    ? AppColors.danger(isDark)
                                     : theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
@@ -577,9 +637,8 @@ class ProjectMomentumStrip extends StatelessWidget {
   }
 }
 
-/// Chronological research stream cards matching the "Ongoing Task" cards in the reference:
-/// clean white card with 4px royal-blue/status left accent, bold title + subtitle,
-/// circular check/status badge, divider, due time + collaborator avatars.
+/// Chronological research stream cards with left semantic accent edge,
+/// interactive completion toggle, metadata footer, and collaborator avatars.
 class ResearchStreamTimeline extends StatelessWidget {
   const ResearchStreamTimeline({
     super.key,
@@ -588,6 +647,7 @@ class ResearchStreamTimeline extends StatelessWidget {
     required this.listsById,
     required this.usersById,
     required this.onTaskTap,
+    this.onToggleTaskDone,
     this.showDateOnRail = false,
   });
 
@@ -596,6 +656,7 @@ class ResearchStreamTimeline extends StatelessWidget {
   final Map<String, WorkList> listsById;
   final Map<String, AppUser> usersById;
   final ValueChanged<Task> onTaskTap;
+  final ValueChanged<Task>? onToggleTaskDone;
   final bool showDateOnRail;
 
   @override
@@ -603,6 +664,7 @@ class ResearchStreamTimeline extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final today = DemoConstants.demoReferenceToday;
+    final accent = AppColors.accent(isDark);
 
     if (tasks.isEmpty) return const SizedBox.shrink();
 
@@ -612,17 +674,15 @@ class ResearchStreamTimeline extends StatelessWidget {
           Builder(
             builder: (context) {
               final task = tasks[i];
-              final cue = TaskStateCue.fromTask(task, today);
+              final cue = TaskStateCue.fromTask(task, today, isDark: isDark);
               final project =
                   task.projectId != null ? projectsById[task.projectId] : null;
               final list = listsById[task.listId];
               final isDone = task.status == TaskStatus.done;
-              final cardColor = isDark ? AppColors.darkSurface : Colors.white;
+              final cardColor = AppColors.surface(isDark);
               final accentBarColor = cue.isUrgent
                   ? cue.color
-                  : (isDone
-                      ? AppColors.successGreen
-                      : AppColors.royalBlue);
+                  : (isDone ? AppColors.success(isDark) : accent);
 
               final assignees = task.assigneeIds
                   .map((id) => usersById[id])
@@ -637,14 +697,20 @@ class ResearchStreamTimeline extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: cue.isUrgent
-                          ? cue.color.withAlpha(110)
+                          ? cue.color.withAlpha(115)
                           : theme.colorScheme.outlineVariant,
                     ),
                     boxShadow: isDark
-                        ? null
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(65),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4),
+                            ),
+                          ]
                         : [
                             BoxShadow(
-                              color: AppColors.charcoalInk.withAlpha(8),
+                              color: AppColors.lightPrimaryInk.withAlpha(8),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -698,10 +764,10 @@ class ResearchStreamTimeline extends StatelessWidget {
                                                         color: isDone
                                                             ? theme.colorScheme
                                                                 .onSurfaceVariant
-                                                            : (isDark
-                                                                ? Colors.white
-                                                                : AppColors
-                                                                    .charcoalInk),
+                                                            : AppColors
+                                                                .primaryText(
+                                                                isDark,
+                                                              ),
                                                       ),
                                                       maxLines: 2,
                                                       overflow:
@@ -710,15 +776,16 @@ class ResearchStreamTimeline extends StatelessWidget {
                                                   ),
                                                   if (task.restricted) ...[
                                                     const SizedBox(width: 6),
-                                                    const Tooltip(
+                                                    Tooltip(
                                                       message:
                                                           'Restricted task',
                                                       child: Icon(
                                                         Icons
                                                             .lock_outline_rounded,
                                                         size: 15,
-                                                        color: AppColors
-                                                            .warningAmber,
+                                                        color: AppColors.warning(
+                                                          isDark,
+                                                        ),
                                                       ),
                                                     ),
                                                   ],
@@ -748,22 +815,12 @@ class ResearchStreamTimeline extends StatelessWidget {
                                           ),
                                         ),
                                         const SizedBox(width: 10),
-                                        Container(
-                                          width: 30,
-                                          height: 30,
-                                          decoration: BoxDecoration(
-                                            color: isDone
-                                                ? AppColors.successGreen
-                                                : accentBarColor,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Icon(
-                                            isDone
-                                                ? Icons.check_rounded
-                                                : cue.icon,
-                                            size: 16,
-                                            color: Colors.white,
-                                          ),
+                                        TaskStatusToggle(
+                                          isDone: isDone,
+                                          cue: cue,
+                                          onTap: onToggleTaskDone != null
+                                              ? () => onToggleTaskDone!(task)
+                                              : () => onTaskTap(task),
                                         ),
                                       ],
                                     ),
@@ -787,6 +844,8 @@ class ResearchStreamTimeline extends StatelessWidget {
                                                   : theme.colorScheme
                                                       .onSurfaceVariant,
                                               fontWeight: FontWeight.w600,
+                                              fontFeatures:
+                                                  AppTheme.tabularFeatures,
                                             ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
@@ -795,6 +854,7 @@ class ResearchStreamTimeline extends StatelessWidget {
                                         StatusChip(
                                           label: cue.label,
                                           color: cue.color,
+                                          icon: cue.icon,
                                         ),
                                         if (assignees.isNotEmpty) ...[
                                           const SizedBox(width: 8),
@@ -844,13 +904,18 @@ class TaskWorkflowPathCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final cue = TaskStateCue.fromTask(task, DemoConstants.demoReferenceToday);
+    final accent = AppColors.accent(isDark);
+    final cue = TaskStateCue.fromTask(
+      task,
+      DemoConstants.demoReferenceToday,
+      isDark: isDark,
+    );
 
     Widget buildStepNode({
       required IconData icon,
       required String kind,
       required String title,
-      required Color accent,
+      required Color nodeAccent,
       bool isActive = false,
       VoidCallback? onTap,
     }) {
@@ -861,15 +926,11 @@ class TaskWorkflowPathCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: isActive
-                ? (isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft)
-                : (isDark
-                    ? AppColors.darkSurfaceSubtle
-                    : AppColors.lightSurfaceSubtle),
+                ? AppColors.elevatedSurface(isDark)
+                : AppColors.subtleSurface(isDark),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isActive
-                  ? AppColors.royalBlue
-                  : theme.colorScheme.outlineVariant,
+              color: isActive ? accent : theme.colorScheme.outlineVariant,
               width: isActive ? 1.4 : 1,
             ),
           ),
@@ -879,10 +940,10 @@ class TaskWorkflowPathCard extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: accent.withAlpha(28),
+                  color: nodeAccent.withAlpha(32),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 16, color: accent),
+                child: Icon(icon, size: 16, color: nodeAccent),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -901,7 +962,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
                       title,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : AppColors.charcoalInk,
+                        color: AppColors.primaryText(isDark),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -930,7 +991,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
               Icon(
                 Icons.route_outlined,
                 size: 18,
-                color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
+                color: accent,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -954,7 +1015,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
               icon: Icons.workspaces_outline,
               kind: 'PROJECT',
               title: '${project!.name} (${project!.progress}%)',
-              accent: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
+              nodeAccent: accent,
               onTap: () => Navigator.of(context).pushNamed(
                 RouteNames.projectDetail,
                 arguments: project!.id,
@@ -969,7 +1030,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
                   : Icons.list_alt_rounded,
               kind: '${workList!.type.label.toUpperCase()} LIST',
               title: workList!.name,
-              accent: AppColors.violetAccent,
+              nodeAccent: AppColors.violet(isDark),
               onTap: () => Navigator.of(context).pushNamed(
                 RouteNames.listDetail,
                 arguments: workList!.id,
@@ -981,7 +1042,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
             icon: cue.icon,
             kind: 'CURRENT TASK · ${cue.label.toUpperCase()}',
             title: task.title,
-            accent: cue.color,
+            nodeAccent: cue.color,
             isActive: true,
           ),
           if (downstreamCount > 0) ...[
@@ -991,7 +1052,7 @@ class TaskWorkflowPathCard extends StatelessWidget {
               kind: 'UNBLOCKS',
               title:
                   '$downstreamCount downstream ${downstreamCount == 1 ? 'task' : 'tasks'} waiting on this milestone',
-              accent: AppColors.warningAmber,
+              nodeAccent: AppColors.warning(isDark),
             ),
           ],
         ],
@@ -1005,12 +1066,13 @@ class _WorkflowConnectorArrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       height: 18,
       width: 48,
       child: CustomPaint(
         painter: _VerticalPathConnectorPainter(
-          color: AppColors.cyanPrimary,
+          color: AppColors.accent(isDark),
         ),
       ),
     );
@@ -1041,22 +1103,21 @@ class DependencyPathCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final today = DemoConstants.demoReferenceToday;
-    final currentCue = TaskStateCue.fromTask(task, today);
+    final accent = AppColors.accent(isDark);
+    final currentCue = TaskStateCue.fromTask(task, today, isDark: isDark);
 
     Widget buildDepNode(
       Task dep, {
       required bool canUnlink,
       required String relationLabel,
     }) {
-      final cue = TaskStateCue.fromTask(dep, today);
+      final cue = TaskStateCue.fromTask(dep, today, isDark: isDark);
       return Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: isDark
-              ? AppColors.darkSurfaceSubtle
-              : AppColors.lightSurfaceSubtle,
+          color: AppColors.subtleSurface(isDark),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: cue.color.withAlpha(90)),
+          border: Border.all(color: cue.color.withAlpha(95)),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -1151,9 +1212,9 @@ class DependencyPathCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
+              color: AppColors.elevatedSurface(isDark),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.royalBlue, width: 1.3),
+              border: Border.all(color: accent, width: 1.3),
             ),
             child: Row(
               children: [
@@ -1164,7 +1225,7 @@ class DependencyPathCard extends StatelessWidget {
                     'Current: ${task.title}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white : AppColors.charcoalInk,
+                      color: AppColors.primaryText(isDark),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1216,6 +1277,7 @@ class ProjectResearchMap extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
     final today = DemoConstants.demoReferenceToday;
     final orderedTasks = List<Task>.from(tasks)
       ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
@@ -1232,13 +1294,13 @@ class ProjectResearchMap extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
+                  color: AppColors.elevatedSurface(isDark),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
                   Icons.hub_outlined,
                   size: 19,
-                  color: isDark ? AppColors.royalBlueBright : AppColors.royalBlue,
+                  color: accent,
                 ),
               ),
               const SizedBox(width: 10),
@@ -1264,8 +1326,9 @@ class ProjectResearchMap extends StatelessWidget {
               StatusChip(
                 label: '${project.progress}%',
                 color: project.progress >= 100
-                    ? AppColors.successGreen
-                    : AppColors.cyanPrimary,
+                    ? AppColors.success(isDark)
+                    : accent,
+                icon: Icons.track_changes_rounded,
               ),
             ],
           ),
@@ -1279,10 +1342,10 @@ class ProjectResearchMap extends StatelessWidget {
               child: Ink(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  gradient: AppColors.azureHeroGradient(isDark: isDark),
+                  gradient: AppColors.canalHeroGradient(isDark: isDark),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: AppColors.cyanPrimary.withAlpha(80),
+                    color: accent.withAlpha(85),
                   ),
                 ),
                 child: Row(
@@ -1293,8 +1356,10 @@ class ProjectResearchMap extends StatelessWidget {
                       child: CustomPaint(
                         painter: _MiniProgressRingPainter(
                           fraction: project.progress / 100.0,
-                          trackColor: AppColors.tealTrack,
-                          progressColor: AppColors.cyanPrimary,
+                          trackColor: isDark
+                              ? AppColors.canalDarkTrack
+                              : Colors.white.withAlpha(55),
+                          progressColor: isDark ? AppColors.canalDark : Colors.white,
                         ),
                         child: Center(
                           child: Text(
@@ -1303,6 +1368,7 @@ class ProjectResearchMap extends StatelessWidget {
                               color: Colors.white,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
+                              fontFeatures: AppTheme.tabularFeatures,
                             ),
                           ),
                         ),
@@ -1326,7 +1392,7 @@ class ProjectResearchMap extends StatelessWidget {
                           Text(
                             '${project.members.length} members · ${lists.length} lists · ${tasks.length} tasks',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: Colors.white.withAlpha(200),
+                              color: Colors.white.withAlpha(205),
                             ),
                           ),
                         ],
@@ -1347,12 +1413,11 @@ class ProjectResearchMap extends StatelessWidget {
             height: 28,
             child: CustomPaint(
               painter: _BranchSplitPainter(
-                lineColor: AppColors.cyanPrimary.withAlpha(isDark ? 140 : 120),
-                dotColor: AppColors.cyanPrimary,
+                lineColor: accent.withAlpha(isDark ? 150 : 120),
+                dotColor: accent,
               ),
             ),
           ),
-          // Connected People & Workstreams
           LayoutBuilder(
             builder: (context, constraints) {
               final twoCols = constraints.maxWidth >= 460;
@@ -1419,7 +1484,7 @@ class ProjectResearchMap extends StatelessWidget {
                                 ? Icons.lock_outline
                                 : Icons.workspaces_outlined,
                             size: 14,
-                            color: AppColors.cyanPrimary,
+                            color: accent,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -1465,7 +1530,7 @@ class ProjectResearchMap extends StatelessWidget {
               'Connected Milestone Flow',
               style: theme.textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white : AppColors.charcoalInk,
+                color: AppColors.primaryText(isDark),
               ),
             ),
             const SizedBox(height: 8),
@@ -1473,7 +1538,7 @@ class ProjectResearchMap extends StatelessWidget {
               Builder(
                 builder: (context) {
                   final t = visibleFlowTasks[i];
-                  final cue = TaskStateCue.fromTask(t, today);
+                  final cue = TaskStateCue.fromTask(t, today, isDark: isDark);
                   final isLast = i == visibleFlowTasks.length - 1;
                   return IntrinsicHeight(
                     child: Row(
@@ -1488,7 +1553,7 @@ class ProjectResearchMap extends StatelessWidget {
                               nodeColor: cue.color,
                               railColor: isDark
                                   ? AppColors.darkBorder
-                                  : AppColors.tealDeep.withAlpha(60),
+                                  : AppColors.canalLight.withAlpha(65),
                               isDone: t.status == TaskStatus.done,
                               isHighlight: t.status == TaskStatus.inProgress,
                             ),
@@ -1507,9 +1572,7 @@ class ProjectResearchMap extends StatelessWidget {
                                   vertical: 9,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.darkSurfaceSubtle
-                                      : AppColors.lightSurfaceSubtle,
+                                  color: AppColors.subtleSurface(isDark),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: cue.isUrgent
@@ -1590,9 +1653,7 @@ class _MapBranchBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.darkSurfaceSubtle
-            : AppColors.lightSurfaceSubtle,
+        color: AppColors.subtleSurface(isDark),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
@@ -1604,7 +1665,7 @@ class _MapBranchBox extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
+                color: AppColors.accent(isDark),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -1612,7 +1673,7 @@ class _MapBranchBox extends StatelessWidget {
                   title,
                   style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : AppColors.charcoalInk,
+                    color: AppColors.primaryText(isDark),
                   ),
                 ),
               ),
@@ -1848,6 +1909,7 @@ class TimelineGanttTrack extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
     return SizedBox(
       height: 22,
       child: CustomPaint(
@@ -1856,12 +1918,11 @@ class TimelineGanttTrack extends StatelessWidget {
           widthFraction: widthFraction,
           progressFraction: progressFraction,
           todayFraction: todayFraction,
-          trackColor: isDark
-              ? AppColors.darkSurfaceSubtle
-              : AppColors.lightSurfaceSubtle,
-          spanColor: AppColors.cyanDeep.withAlpha(isDark ? 95 : 50),
-          progressColor: isDark ? AppColors.cyanPrimary : AppColors.cyanDeep,
-          todayColor: AppColors.cyanGlow,
+          trackColor:
+              isDark ? AppColors.darkSurfaceSubtle : AppColors.lightSurfaceSubtle,
+          spanColor: accent.withAlpha(isDark ? 72 : 55),
+          progressColor: accent,
+          todayColor: AppColors.warning(isDark),
         ),
       ),
     );
@@ -1920,10 +1981,10 @@ class _TimelineSpanTrackPainter extends CustomPainter {
         Offset(tx, size.height - 1),
         Paint()
           ..color = todayColor
-          ..strokeWidth = 2
+          ..strokeWidth = 2.2
           ..strokeCap = StrokeCap.round,
       );
-      canvas.drawCircle(Offset(tx, 3), 2.5, Paint()..color = todayColor);
+      canvas.drawCircle(Offset(tx, 3), 2.8, Paint()..color = todayColor);
     }
   }
 

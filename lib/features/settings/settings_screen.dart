@@ -22,8 +22,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.didChangeDependencies();
     if (!_initialized) {
       final appState = AppStateScope.of(context);
-      _serverController =
-          TextEditingController(text: appState.placeholderServerUrl);
+      _serverController = TextEditingController(text: appState.serverUrl);
       _initialized = true;
     }
   }
@@ -43,9 +42,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Clear All Workspace Data?'),
+        title: const Text('Clear Local Workspace Cache?'),
         content: const Text(
-          'This removes all members, projects, lists, tasks, and settings from this workspace and returns to onboarding.',
+          'This removes cached workspace data and saved session credentials from this device and returns to setup.',
         ),
         actions: [
           TextButton(
@@ -54,18 +53,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Clear Workspace'),
+            child: const Text('Clear Device Data'),
           ),
         ],
       ),
     );
     if (confirmed == true) {
       appState.resetAllDemoData();
-      _serverController.text = appState.placeholderServerUrl;
+      _serverController.text = appState.serverUrl;
       navigator.popUntil((route) => route.isFirst);
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Workspace cleared.'),
+          content: Text('Device workspace cache cleared.'),
         ),
       );
     }
@@ -75,6 +74,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final success = AppColors.success(isDark);
+    final violet = AppColors.violet(isDark);
+    final danger = AppColors.danger(isDark);
     final user = appState.userState.currentUser;
 
     return Scaffold(
@@ -105,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text(
-                        '${user.academicRank.label}${user.hasAnyAdminRole ? ' · ${user.adminRoles.map((r) => r.label).join(', ')}' : ''}',
+                        '${user.academicRank.label}${user.hasAnyAdminRole ? ' · ${user.effectiveAdminRoles.map((r) => r.label).join(', ')}' : ''}',
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context)
@@ -114,14 +118,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Divider(
                       height: 1,
                       indent: 68,
-                      color: theme.colorScheme.outlineVariant,
+                      color: AppColors.border(isDark),
+                    ),
+                    ListTile(
+                      leading: _SettingsIconBadge(
+                        icon: Icons.manage_accounts_outlined,
+                        color: accent,
+                      ),
+                      title: const Text(
+                        'Account',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text(
+                        'Verified session, password, email & sign out',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context)
+                          .pushNamed(RouteNames.accountSettings),
+                    ),
+                    Divider(
+                      height: 1,
+                      indent: 68,
+                      color: AppColors.border(isDark),
                     ),
                     ListTile(
                       leading: _SettingsIconBadge(
                         icon: Icons.notifications_outlined,
-                        color: theme.brightness == Brightness.dark
-                            ? AppColors.amberAccent
-                            : AppColors.tealDeep,
+                        color: accent,
                       ),
                       title: const Text(
                         'Notification Preferences',
@@ -135,12 +158,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Divider(
                       height: 1,
                       indent: 68,
-                      color: theme.colorScheme.outlineVariant,
+                      color: AppColors.border(isDark),
                     ),
                     ListTile(
                       leading: _SettingsIconBadge(
                         icon: Icons.backup_outlined,
-                        color: AppColors.secondaryTeal,
+                        color: success,
                       ),
                       title: const Text(
                         'Backup & Data Portability',
@@ -217,8 +240,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 20),
               const AppSectionHeader(
-                title: 'Workspace Endpoint',
-                subtitle: 'Local storage active; configure server endpoint when connected',
+                title: 'Workspace Server Endpoint',
+                subtitle: 'Persisted across restarts for your group workspace',
               ),
               AppCard(
                 child: Column(
@@ -228,6 +251,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       controller: _serverController,
                       decoration: const InputDecoration(
                         labelText: 'WTMG Server URL',
+                        hintText: 'https://wtmg.example.edu',
                         prefixIcon: Icon(Icons.dns_outlined),
                       ),
                     ),
@@ -235,9 +259,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: FilledButton.tonal(
-                        onPressed: () {
-                          appState
-                              .setPlaceholderServerUrl(_serverController.text);
+                        onPressed: () async {
+                          await appState
+                              .saveServerEndpoint(_serverController.text);
+                          if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Saved server URL preference.'),
@@ -256,64 +281,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: _SettingsIconBadge(
-                        icon: Icons.admin_panel_settings_outlined,
-                        color: AppColors.indigoAccent,
+                    if (appState.canAccessGroupAdmin) ...[
+                      ListTile(
+                        leading: _SettingsIconBadge(
+                          icon: Icons.admin_panel_settings_outlined,
+                          color: violet,
+                        ),
+                        title: const Text(
+                          'Group Admin',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: const Text(
+                          'Approvals, roles, categories & audit logs',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () =>
+                            Navigator.of(context).pushNamed(RouteNames.admin),
                       ),
-                      title: const Text(
-                        'Group Admin',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      Divider(
+                        height: 1,
+                        indent: 68,
+                        color: AppColors.border(isDark),
                       ),
-                      subtitle: const Text(
-                        'Approvals, roles, categories, and group backups',
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () =>
-                          Navigator.of(context).pushNamed(RouteNames.admin),
-                    ),
-                    Divider(
-                      height: 1,
-                      indent: 68,
-                      color: theme.colorScheme.outlineVariant,
-                    ),
-                    ListTile(
-                      leading: _SettingsIconBadge(
-                        icon: Icons.login_outlined,
-                        color: theme.brightness == Brightness.dark
-                            ? AppColors.amberAccent
-                            : AppColors.tealDeep,
-                      ),
-                      title: const Text(
-                        'Account & Access',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: const Text(
-                        'Sign in, request group access, or update password',
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.of(context)
-                          .pushNamed(RouteNames.authSignIn),
-                    ),
-                    Divider(
-                      height: 1,
-                      indent: 68,
-                      color: theme.colorScheme.outlineVariant,
-                    ),
+                    ],
                     ListTile(
                       leading: _SettingsIconBadge(
                         icon: Icons.delete_forever_outlined,
-                        color: theme.colorScheme.error,
+                        color: danger,
+                        isDanger: true,
                       ),
                       title: Text(
-                        'Clear All Workspace Data',
+                        'Clear Device Workspace Data',
                         style: TextStyle(
-                          color: theme.colorScheme.error,
+                          color: danger,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       subtitle: const Text(
-                        'Erase all tasks, lists, members, and return to onboarding',
+                        'Erase local cached data & credentials from this device',
                       ),
                       onTap: () => _confirmClearWorkspace(context, appState),
                     ),
@@ -333,23 +338,23 @@ class _SettingsIconBadge extends StatelessWidget {
   const _SettingsIconBadge({
     required this.icon,
     required this.color,
+    this.isDanger = false,
   });
 
   final IconData icon;
   final Color color;
+  final bool isDanger;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isDanger = color == Theme.of(context).colorScheme.error;
     return Container(
       width: 42,
       height: 42,
       decoration: BoxDecoration(
-        color: isDanger
-            ? color.withAlpha(24)
-            : (isDark ? AppColors.darkSurfaceSubtle : AppColors.peachCard),
+        color: isDanger ? color.withAlpha(24) : AppColors.subtleSurface(isDark),
         borderRadius: BorderRadius.circular(13),
+        border: isDanger ? null : Border.all(color: AppColors.border(isDark)),
       ),
       child: Icon(icon, size: 20, color: color),
     );

@@ -10,7 +10,7 @@ class AppCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.backgroundColor,
     this.borderColor,
-    this.borderRadius = 18,
+    this.borderRadius = 20,
     this.showShadow = true,
   });
 
@@ -29,6 +29,7 @@ class AppCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final radius = BorderRadius.circular(borderRadius);
     final content = Padding(padding: padding, child: child);
+    final accent = AppColors.accent(isDark);
 
     return Container(
       margin: margin,
@@ -43,16 +44,16 @@ class AppCard extends StatelessWidget {
             ? (isDark
                 ? [
                     BoxShadow(
-                      color: Colors.black.withAlpha(65),
-                      blurRadius: 16,
+                      color: Colors.black.withAlpha(75),
+                      blurRadius: 18,
                       offset: const Offset(0, 6),
                     ),
                   ]
                 : [
                     BoxShadow(
-                      color: AppColors.charcoalInk.withAlpha(10),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
+                      color: AppColors.navyPrimary.withAlpha(10),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
                     ),
                   ])
             : null,
@@ -64,8 +65,8 @@ class AppCard extends StatelessWidget {
             ? InkWell(
                 onTap: onTap,
                 borderRadius: radius,
-                hoverColor: AppColors.royalBlue.withAlpha(10),
-                splashColor: AppColors.royalBlue.withAlpha(18),
+                hoverColor: accent.withAlpha(12),
+                splashColor: accent.withAlpha(20),
                 child: content,
               )
             : content,

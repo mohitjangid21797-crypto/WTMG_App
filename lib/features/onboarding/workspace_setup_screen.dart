@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/layout/content_width.dart';
@@ -15,18 +16,23 @@ class WorkspaceSetupScreen extends StatefulWidget {
 class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _formSectionKey = GlobalKey();
-  final _nameFocusNode = FocusNode();
+  final _serverFocusNode = FocusNode();
+  final _serverController = TextEditingController();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _focusController = TextEditingController();
   final _groupNameController = TextEditingController();
   final _institutionController = TextEditingController();
   final _departmentController = TextEditingController();
-  AcademicRank _rank = AcademicRank.professor;
+
+  bool _useLocalOfflineMode = false;
+  bool _submitting = false;
+  AcademicRank _rank = AcademicRank.mtech;
 
   @override
   void dispose() {
-    _nameFocusNode.dispose();
+    _serverFocusNode.dispose();
+    _serverController.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _focusController.dispose();
@@ -41,17 +47,28 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
     if (targetContext != null) {
       Scrollable.ensureVisible(
         targetContext,
-        duration: const Duration(milliseconds: 340),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 340),
         curve: Curves.easeOutCubic,
       );
     }
-    _nameFocusNode.requestFocus();
+    _serverFocusNode.requestFocus();
   }
 
-  void _submit() {
+  Future<void> _submitServerConnect() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _submitting = true);
     final appState = AppStateScope.of(context);
-    appState.userState.initializeWorkspace(
+    await appState.connectToServer(_serverController.text);
+    if (mounted) setState(() => _submitting = false);
+  }
+
+  Future<void> _submitLocalOffline() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _submitting = true);
+    final appState = AppStateScope.of(context);
+    await appState.createLocalOfflineWorkspace(
       displayName: _nameController.text,
       email: _emailController.text,
       academicRank: _rank,
@@ -60,6 +77,7 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
       institution: _institutionController.text,
       department: _departmentController.text,
     );
+    if (mounted) setState(() => _submitting = false);
   }
 
   Future<void> _openRestoreDialog() async {
@@ -116,15 +134,39 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
 
   Widget _buildOverviewPanel(ThemeData theme, {required bool isWide}) {
     final isDark = theme.brightness == Brightness.dark;
+    final ctaBg = AppColors.canalDark;
+    final ctaInk = AppColors.darkCanvas;
+
     return Container(
       decoration: BoxDecoration(
-        gradient: AppColors.azureHeroGradient(isDark: isDark),
-        borderRadius: BorderRadius.circular(22),
+        gradient: isDark
+            ? const LinearGradient(
+                colors: [
+                  Color(0xFF0E1E24),
+                  Color(0xFF142D35),
+                  Color(0xFF183942),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomRight,
+              )
+            : const LinearGradient(
+                colors: [
+                  Color(0xFF0A4D56),
+                  Color(0xFF0C616B),
+                  Color(0xFF117681),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.canalDark.withAlpha(isDark ? 65 : 90),
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.royalBlue.withAlpha(isDark ? 65 : 52),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
+            color: AppColors.canalDark.withAlpha(isDark ? 36 : 42),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
@@ -133,7 +175,7 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: isWide ? 200 : 168,
+            height: isWide ? 228 : 196,
             child: Stack(
               children: [
                 Positioned.fill(
@@ -151,12 +193,19 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                         height: 40,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: ctaBg,
                           borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: ctaBg.withAlpha(90),
+                              blurRadius: 12,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.workspaces_rounded,
-                          color: AppColors.royalBlue,
+                          color: ctaInk,
                           size: 20,
                         ),
                       ),
@@ -169,13 +218,13 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                             style: theme.textTheme.titleSmall?.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
-                              letterSpacing: 0.6,
+                              letterSpacing: 0.7,
                             ),
                           ),
                           Text(
                             'Research Group Workspace',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: Colors.white.withAlpha(220),
+                              color: Colors.white.withAlpha(210),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -190,9 +239,9 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
           Padding(
             padding: EdgeInsets.fromLTRB(
               isWide ? 28 : 22,
-              14,
+              10,
               isWide ? 28 : 22,
-              isWide ? 28 : 22,
+              isWide ? 28 : 24,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,21 +256,21 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Coordinate research tasks, laboratory milestones, and peer reviews with clear academic hierarchy and privacy controls.',
+                  'Connect once to your research group server or set up a persistent offline workspace. Your signed-in session stays saved across restarts.',
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withAlpha(225),
+                    color: Colors.white.withAlpha(210),
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 Material(
-                  color: Colors.white,
+                  color: ctaBg,
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     onTap: _scrollToForm,
                     borderRadius: BorderRadius.circular(14),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 22,
                         vertical: 13,
                       ),
@@ -231,15 +280,15 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                           Text(
                             'Continue',
                             style: TextStyle(
-                              color: AppColors.royalBlue,
+                              color: ctaInk,
                               fontWeight: FontWeight.w800,
                               fontSize: 14.5,
                             ),
                           ),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 10),
                           Icon(
                             Icons.arrow_forward_rounded,
-                            color: AppColors.royalBlue,
+                            color: ctaInk,
                             size: 18,
                           ),
                         ],
@@ -249,27 +298,27 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
                 ),
                 if (isWide) ...[
                   const SizedBox(height: 24),
-                  Container(height: 1, color: Colors.white.withAlpha(42)),
+                  Container(height: 1, color: Colors.white.withAlpha(38)),
                   const SizedBox(height: 18),
                   const _SetupHighlight(
-                    icon: Icons.visibility_outlined,
-                    title: 'Personal & Work Visibility',
+                    icon: Icons.verified_user_outlined,
+                    title: 'Persistent Verified Sessions',
                     subtitle:
-                        'Keep personal lists private while sharing group work lists by academic rank.',
+                        'Tokens stay in secure device storage so you reopen directly into your workspace.',
                   ),
                   const SizedBox(height: 14),
                   const _SetupHighlight(
-                    icon: Icons.rate_review_outlined,
-                    title: 'Structured Peer Reviews',
+                    icon: Icons.how_to_reg_outlined,
+                    title: 'Approval & Server Roles',
                     subtitle:
-                        'Track assignees, collaborators, reviewers, and approvals in one view.',
+                        'Owner, Developer, and Category Admin privileges are verified strictly by the server.',
                   ),
                   const SizedBox(height: 14),
                   const _SetupHighlight(
-                    icon: Icons.import_export_rounded,
-                    title: 'Portable JSON Backups',
+                    icon: Icons.cloud_off_rounded,
+                    title: 'Offline Cached Resilience',
                     subtitle:
-                        'Export and restore your entire research workspace anytime.',
+                        'View your permitted cached workspace when the server is temporarily unreachable.',
                   ),
                 ],
               ],
@@ -282,8 +331,8 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
 
   Widget _buildSetupForm(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
-    final blueAccent =
-        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
+    final accent = AppColors.accent(isDark);
+
     return AppCard(
       key: _formSectionKey,
       padding: const EdgeInsets.all(24),
@@ -292,170 +341,273 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
-                  borderRadius: BorderRadius.circular(11),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppColors.subtleSurface(isDark),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border(isDark)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _ModeTab(
+                    label: 'Connect to Server',
+                    selected: !_useLocalOfflineMode,
+                    onTap: () => setState(() => _useLocalOfflineMode = false),
+                  ),
                 ),
-                child: Icon(
-                  Icons.person_outline_rounded,
-                  size: 19,
-                  color: blueAccent,
+                Expanded(
+                  child: _ModeTab(
+                    label: 'Local Offline',
+                    selected: _useLocalOfflineMode,
+                    onTap: () => setState(() => _useLocalOfflineMode = true),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Researcher Profile',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      'Primary workspace owner details.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 20),
-          TextFormField(
-            controller: _nameController,
-            focusNode: _nameFocusNode,
-            textInputAction: TextInputAction.next,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-            decoration: const InputDecoration(
-              labelText: 'Full Name',
-              hintText: 'e.g. Dr. Aditi Rao',
-            ),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Enter your full name' : null,
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Institutional Email',
-              hintText: 'name@university.edu',
-            ),
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'Enter your institutional email'
-                : null,
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<AcademicRank>(
-            initialValue: _rank,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Academic Rank',
-            ),
-            items: AcademicRank.values
-                .map(
-                  (r) => DropdownMenuItem(
-                    value: r,
-                    child: Text(
-                      r.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+          if (!_useLocalOfflineMode) ...[
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.subtleSurface(isDark),
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                )
-                .toList(),
-            onChanged: (r) {
-              if (r != null) setState(() => _rank = r);
-            },
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _focusController,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Research Focus',
-              hintText: 'e.g. Catchment hydrology & sediment modeling',
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Research Group Details (Optional)',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: isDark ? Colors.white : AppColors.charcoalInk,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _groupNameController,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Group / Lab Name',
-              hintText: 'e.g. Catchment Hydrology Lab',
-            ),
-          ),
-          const SizedBox(height: 16),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final instField = TextFormField(
-                controller: _institutionController,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Institution',
-                  hintText: 'University',
+                  child: Icon(Icons.dns_outlined, size: 19, color: accent),
                 ),
-              );
-              final deptField = TextFormField(
-                controller: _departmentController,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'Department',
-                  hintText: 'Civil Eng.',
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Research Group Server',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'Save your group backend endpoint to sign in or request membership.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.mutedText(isDark),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              );
+              ],
+            ),
+            const SizedBox(height: 18),
+            TextFormField(
+              controller: _serverController,
+              focusNode: _serverFocusNode,
+              keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                labelText: 'Server URL',
+                hintText: 'https://wtmg.example.edu or http://10.0.2.2:4000',
+                prefixIcon: Icon(Icons.link_rounded),
+              ),
+              validator: (v) {
+                if (_useLocalOfflineMode) return null;
+                final text = (v ?? '').trim();
+                if (text.isEmpty) return 'Enter your workspace server URL';
+                final uri = Uri.tryParse(text);
+                if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+                  return 'Enter a valid http:// or https:// server address';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: _submitting ? null : _submitServerConnect,
+              icon: const Icon(Icons.login_rounded),
+              label: const Text('Connect to Workspace Server'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _openRestoreDialog,
+              icon: const Icon(Icons.upload_file_outlined, size: 18),
+              label: const Text('Restore from JSON Backup'),
+            ),
+          ] else ...[
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.subtleSurface(isDark),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    Icons.person_outline_rounded,
+                    size: 19,
+                    color: accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Local Offline Workspace',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'Stored on this device only. Admin group roles require a verified server connection.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.mutedText(isDark),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            TextFormField(
+              controller: _nameController,
+              textInputAction: TextInputAction.next,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Full Name',
+                hintText: 'e.g. Dr. Aditi Rao',
+              ),
+              validator: (v) {
+                if (!_useLocalOfflineMode) return null;
+                return (v == null || v.trim().isEmpty)
+                    ? 'Enter your full name'
+                    : null;
+              },
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Institutional Email',
+                hintText: 'name@university.edu',
+              ),
+              validator: (v) {
+                if (!_useLocalOfflineMode) return null;
+                return (v == null || v.trim().isEmpty)
+                    ? 'Enter your institutional email'
+                    : null;
+              },
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<AcademicRank>(
+              initialValue: _rank,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Academic Rank',
+              ),
+              items: AcademicRank.values
+                  .map(
+                    (r) => DropdownMenuItem(
+                      value: r,
+                      child: Text(
+                        r.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (r) {
+                if (r != null) setState(() => _rank = r);
+              },
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _focusController,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Research Focus',
+                hintText: 'e.g. Catchment hydrology & sediment modeling',
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Research Group Details (Optional)',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryText(isDark),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _groupNameController,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Group / Lab Name',
+                hintText: 'e.g. Catchment Hydrology Lab',
+              ),
+            ),
+            const SizedBox(height: 16),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final instField = TextFormField(
+                  controller: _institutionController,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Institution',
+                    hintText: 'University',
+                  ),
+                );
+                final deptField = TextFormField(
+                  controller: _departmentController,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'Department',
+                    hintText: 'Civil Eng.',
+                  ),
+                );
 
-              if (constraints.maxWidth < 320) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                if (constraints.maxWidth < 320) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      instField,
+                      const SizedBox(height: 16),
+                      deptField,
+                    ],
+                  );
+                }
+                return Row(
                   children: [
-                    instField,
-                    const SizedBox(height: 16),
-                    deptField,
+                    Expanded(child: instField),
+                    const SizedBox(width: 16),
+                    Expanded(child: deptField),
                   ],
                 );
-              }
-              return Row(
-                children: [
-                  Expanded(child: instField),
-                  const SizedBox(width: 16),
-                  Expanded(child: deptField),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 26),
-          FilledButton(
-            onPressed: _submit,
-            child: const Text('Create Workspace'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: _openRestoreDialog,
-            icon: const Icon(Icons.upload_file_outlined, size: 18),
-            label: const Text('Restore from JSON Backup'),
-          ),
+              },
+            ),
+            const SizedBox(height: 26),
+            FilledButton(
+              onPressed: _submitting ? null : _submitLocalOffline,
+              child: const Text('Create Workspace'),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _openRestoreDialog,
+              icon: const Icon(Icons.upload_file_outlined, size: 18),
+              label: const Text('Restore from JSON Backup'),
+            ),
+          ],
         ],
       ),
     );
@@ -514,6 +666,45 @@ class _WorkspaceSetupScreenState extends State<WorkspaceSetupScreen> {
   }
 }
 
+class _ModeTab extends StatelessWidget {
+  const _ModeTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Material(
+      color: selected ? AppColors.accent(isDark) : Colors.transparent,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: selected
+                  ? AppColors.onAccent(isDark)
+                  : AppColors.mutedText(isDark),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SetupHighlight extends StatelessWidget {
   const _SetupHighlight({
     required this.icon,
@@ -535,10 +726,11 @@ class _SetupHighlight extends StatelessWidget {
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: Colors.white.withAlpha(32),
+            color: AppColors.canalDark.withAlpha(42),
             borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.canalDark.withAlpha(80)),
           ),
-          child: Icon(icon, size: 18, color: Colors.white),
+          child: Icon(icon, size: 18, color: AppColors.canalDark),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -556,7 +748,7 @@ class _SetupHighlight extends StatelessWidget {
               Text(
                 subtitle,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withAlpha(210),
+                  color: Colors.white.withAlpha(205),
                 ),
               ),
             ],
@@ -567,7 +759,6 @@ class _SetupHighlight extends StatelessWidget {
   }
 }
 
-/// Crisp white-on-royal-blue blueprint grid & milestone orbital illustration.
 class _WtmgResearchHeroPainter extends CustomPainter {
   const _WtmgResearchHeroPainter({required this.isDark});
 
@@ -577,9 +768,11 @@ class _WtmgResearchHeroPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    final cyan = AppColors.canalDark;
+    const paleCyan = Color(0xFFA6E5EC);
 
     final gridPaint = Paint()
-      ..color = Colors.white.withAlpha(isDark ? 16 : 22)
+      ..color = cyan.withAlpha(isDark ? 18 : 22)
       ..strokeWidth = 1;
     for (double x = 28; x < w; x += 32) {
       canvas.drawLine(Offset(x, 0), Offset(x, h), gridPaint);
@@ -588,79 +781,131 @@ class _WtmgResearchHeroPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(w, y), gridPaint);
     }
 
-    final centerGlow = Offset(w * 0.66, h * 0.44);
+    final center = Offset(w * 0.68, h * 0.43);
+    final radius = math.min(w, h) * 0.29;
+
     canvas.drawCircle(
-      centerGlow,
-      h * 0.44,
-      Paint()..color = Colors.white.withAlpha(24),
+      center,
+      radius * 1.48,
+      Paint()..color = cyan.withAlpha(24),
     );
     canvas.drawCircle(
-      centerGlow,
-      h * 0.28,
-      Paint()..color = Colors.white.withAlpha(30),
+      center,
+      radius * 1.14,
+      Paint()..color = cyan.withAlpha(32),
     );
 
-    final ringPaint = Paint()
-      ..color = Colors.white.withAlpha(90)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    canvas.drawCircle(centerGlow, h * 0.30, ringPaint);
-    canvas.drawCircle(
-      centerGlow,
-      h * 0.18,
-      Paint()
-        ..color = Colors.white.withAlpha(140)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8,
-    );
-
-    final nodePositions = [
-      Offset(centerGlow.dx - h * 0.30, centerGlow.dy),
-      Offset(centerGlow.dx + h * 0.20, centerGlow.dy - h * 0.21),
-      Offset(centerGlow.dx + h * 0.18, centerGlow.dy + h * 0.23),
-    ];
-    for (final pos in nodePositions) {
-      canvas.drawCircle(
-        pos,
-        6,
-        Paint()..color = Colors.white.withAlpha(80),
-      );
-      canvas.drawCircle(
-        pos,
-        3.2,
-        Paint()..color = Colors.white,
-      );
-    }
-
-    final emblemPaint = Paint()
-      ..color = Colors.white
+    final bellPaint = Paint()
+      ..color = cyan.withAlpha(170)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      Rect.fromCircle(
+        center: Offset(center.dx - radius * 0.82, center.dy - radius * 0.82),
+        radius: radius * 0.28,
+      ),
+      math.pi * 0.9,
+      math.pi * 0.9,
+      false,
+      bellPaint,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(
+        center: Offset(center.dx + radius * 0.82, center.dy - radius * 0.82),
+        radius: radius * 0.28,
+      ),
+      math.pi * 1.2,
+      math.pi * 0.9,
+      false,
+      bellPaint,
+    );
 
-    final checkWave = Path()
-      ..moveTo(centerGlow.dx - 13, centerGlow.dy + 2)
-      ..lineTo(centerGlow.dx - 3, centerGlow.dy + 11)
-      ..lineTo(centerGlow.dx + 15, centerGlow.dy - 9);
-    canvas.drawPath(checkWave, emblemPaint);
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = const Color(0xFF0F262D)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = cyan
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.2,
+    );
+    canvas.drawCircle(
+      center,
+      radius * 0.82,
+      Paint()
+        ..color = paleCyan.withAlpha(90)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+
+    final tickPaint = Paint()
+      ..color = paleCyan.withAlpha(180)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    for (int i = 0; i < 12; i++) {
+      final angle = (i * math.pi * 2) / 12 - math.pi / 2;
+      final outer = Offset(
+        center.dx + math.cos(angle) * radius * 0.74,
+        center.dy + math.sin(angle) * radius * 0.74,
+      );
+      final inner = Offset(
+        center.dx + math.cos(angle) * radius * 0.62,
+        center.dy + math.sin(angle) * radius * 0.62,
+      );
+      canvas.drawLine(inner, outer, tickPaint);
+    }
+
+    final handPaint = Paint()
+      ..color = paleCyan
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      center,
+      Offset(center.dx - radius * 0.34, center.dy - radius * 0.22),
+      handPaint,
+    );
+    canvas.drawLine(
+      center,
+      Offset(center.dx + radius * 0.46, center.dy - radius * 0.34),
+      Paint()
+        ..color = cyan
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(center, 4, Paint()..color = paleCyan);
+
+    final nodePositions = [
+      Offset(center.dx - radius * 1.15, center.dy + radius * 0.2),
+      Offset(center.dx + radius * 1.08, center.dy + radius * 0.38),
+    ];
+    for (final pos in nodePositions) {
+      canvas.drawCircle(pos, 5.5, Paint()..color = cyan.withAlpha(80));
+      canvas.drawCircle(pos, 3.0, Paint()..color = paleCyan);
+    }
 
     final stepPath = Path()
-      ..moveTo(0, h * 0.66)
-      ..lineTo(w * 0.24, h * 0.66)
-      ..lineTo(w * 0.24, h * 0.76)
-      ..lineTo(w * 0.50, h * 0.76)
-      ..lineTo(w * 0.50, h * 0.87)
-      ..lineTo(w * 0.76, h * 0.87)
-      ..lineTo(w * 0.76, h * 0.95)
-      ..lineTo(w, h * 0.95);
+      ..moveTo(0, h * 0.68)
+      ..lineTo(w * 0.24, h * 0.68)
+      ..lineTo(w * 0.24, h * 0.79)
+      ..lineTo(w * 0.50, h * 0.79)
+      ..lineTo(w * 0.50, h * 0.89)
+      ..lineTo(w * 0.76, h * 0.89)
+      ..lineTo(w * 0.76, h * 0.96)
+      ..lineTo(w, h * 0.96);
 
     canvas.drawPath(
       stepPath,
       Paint()
-        ..color = Colors.white.withAlpha(90)
+        ..color = cyan.withAlpha(170)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
+        ..strokeWidth = 1.9
         ..strokeJoin = StrokeJoin.miter,
     );
   }

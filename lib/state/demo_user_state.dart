@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/demo/demo_data.dart';
 import '../data/demo/demo_users.dart';
 import '../data/models/academic_rank.dart';
+import '../data/models/account_status.dart';
 import '../data/models/admin_role.dart';
 import '../data/models/app_user.dart';
 
@@ -19,12 +20,15 @@ class DemoUserState extends ChangeNotifier {
 
   static const AppUser _emptyFallbackUser = AppUser(
     id: '',
-    displayName: 'New User',
+    displayName: 'Guest',
     emailPlaceholder: '',
     academicRank: AcademicRank.other,
     adminRoles: [],
     avatarColor: Color(0xFF1D4ED8),
     supervisorIds: [],
+    accountStatus: AccountState.signedOut,
+    approvalStatus: ApprovalDecisionStatus.pending,
+    emailVerified: false,
   );
 
   List<AppUser> _users = List<AppUser>.from(DemoUsers.initialUsers);
@@ -43,6 +47,7 @@ class DemoUserState extends ChangeNotifier {
 
   AppUser? get currentUserOrNull {
     if (_users.isEmpty) return null;
+    if (_currentUserId.isEmpty) return _users.first;
     return usersById[_currentUserId] ?? _users.first;
   }
 
@@ -53,7 +58,10 @@ class DemoUserState extends ChangeNotifier {
 
   DemoGroupDetails get groupDetails => _groupDetails;
 
-  void initializeWorkspace({
+  /// Initializes an offline device-only workspace.
+  /// Never grants Owner or Developer roles locally; those remain strictly
+  /// server-allowlisted and server-verified.
+  void initializeLocalWorkspace({
     required String displayName,
     required String email,
     required AcademicRank academicRank,
@@ -62,22 +70,30 @@ class DemoUserState extends ChangeNotifier {
     required String institution,
     required String department,
   }) {
-    final id = 'usr-${DateTime.now().millisecondsSinceEpoch}';
-    final owner = AppUser(
+    final id = 'usr-local-${DateTime.now().millisecondsSinceEpoch}';
+    final member = AppUser(
       id: id,
       displayName: displayName.trim(),
-      emailPlaceholder: email.trim(),
+      emailPlaceholder: email.trim().toLowerCase(),
       academicRank: academicRank,
-      adminRoles: const [AdminRole.owner],
+      requestedAcademicRank: academicRank,
+      adminRoles: const [],
       avatarColor: avatarPalette.first,
       supervisorIds: const [],
       researchFocus: researchFocus.trim(),
+      accountStatus: AccountState.approved,
+      approvalStatus: ApprovalDecisionStatus.approved,
+      emailVerified: false,
+      isOwner: false,
+      isDeveloper: false,
+      isCategoryAdmin: false,
     );
-    _users = [owner];
+    _users = [member];
     _currentUserId = id;
+    _approvals = const [];
     _groupDetails = _groupDetails.copyWith(
       groupName: groupName.trim().isEmpty
-          ? '${owner.displayName}\'s Research Group'
+          ? '${member.displayName}\'s Research Workspace'
           : groupName.trim(),
       institution: institution.trim(),
       department: department.trim(),
@@ -85,11 +101,39 @@ class DemoUserState extends ChangeNotifier {
     notifyListeners();
   }
 
-  AppUser addMember({
+  /// Applies the authenticated server user and active directory snapshot.
+  void applyServerUserSession({
+    required AppUser currentUser,
+    List<AppUser>? directoryUsers,
+    DemoGroupDetails? groupDetails,
+  }) {
+    if (directoryUsers != null && directoryUsers.isNotEmpty) {
+      final map = <String, AppUser>{
+        for (final u in directoryUsers) u.id: u,
+      };
+      map[currentUser.id] = currentUser;
+      _users = map.values.toList();
+    } else {
+      final existingIdx = _users.indexWhere((u) => u.id == currentUser.id);
+      if (existingIdx >= 0) {
+        final next = List<AppUser>.from(_users);
+        next[existingIdx] = currentUser;
+        _users = next;
+      } else {
+        _users = [currentUser, ..._users];
+      }
+    }
+    _currentUserId = currentUser.id;
+    if (groupDetails != null) {
+      _groupDetails = groupDetails;
+    }
+    notifyListeners();
+  }
+
+  AppUser addLocalDirectoryMember({
     required String displayName,
     required String email,
     required AcademicRank academicRank,
-    required List<AdminRole> adminRoles,
     String researchFocus = '',
     List<String> supervisorIds = const [],
     List<String> coSupervisorIds = const [],
@@ -100,14 +144,18 @@ class DemoUserState extends ChangeNotifier {
     final member = AppUser(
       id: id,
       displayName: displayName.trim(),
-      emailPlaceholder: email.trim(),
+      emailPlaceholder: email.trim().toLowerCase(),
       academicRank: academicRank,
-      adminRoles: adminRoles,
+      requestedAcademicRank: academicRank,
+      adminRoles: const [],
       avatarColor: color,
       supervisorIds: supervisorIds,
       coSupervisorIds: coSupervisorIds,
       mentorIds: mentorIds,
       researchFocus: researchFocus.trim(),
+      isOwner: false,
+      isDeveloper: false,
+      isCategoryAdmin: false,
     );
     _users = [..._users, member];
     if (_currentUserId.isEmpty) {
@@ -115,55 +163,6 @@ class DemoUserState extends ChangeNotifier {
     }
     notifyListeners();
     return member;
-  }
-
-  void removeMember(String userId) {
-    if (_users.length <= 1) return;
-    _users = _users.where((u) => u.id != userId).toList();
-    if (_currentUserId == userId && _users.isNotEmpty) {
-      _currentUserId = _users.first.id;
-    }
-    notifyListeners();
-  }
-
-  bool signInByEmail(String email) {
-    final normalized = email.trim().toLowerCase();
-    for (final u in _users) {
-      if (u.emailPlaceholder.trim().toLowerCase() == normalized) {
-        _currentUserId = u.id;
-        notifyListeners();
-        return true;
-      }
-    }
-    return false;
-  }
-
-  void switchCurrentUser(String userId) {
-    if (_users.any((u) => u.id == userId)) {
-      _currentUserId = userId;
-      notifyListeners();
-    }
-  }
-
-  void setCurrentUserRank(AcademicRank rank) {
-    _users = _users
-        .map((u) => u.id == _currentUserId ? u.copyWith(academicRank: rank) : u)
-        .toList();
-    notifyListeners();
-  }
-
-  void toggleCurrentUserAdminRole(AdminRole role) {
-    _users = _users.map((u) {
-      if (u.id != _currentUserId) return u;
-      final next = List<AdminRole>.from(u.adminRoles);
-      if (next.contains(role)) {
-        next.remove(role);
-      } else {
-        next.add(role);
-      }
-      return u.copyWith(adminRoles: next);
-    }).toList();
-    notifyListeners();
   }
 
   void updateCurrentUserProfile({String? displayName, String? researchFocus}) {
@@ -177,74 +176,64 @@ class DemoUserState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateMemberRoleAndRank(
+  void upsertUserFromServer(AppUser updated) {
+    final idx = _users.indexWhere((u) => u.id == updated.id);
+    if (idx >= 0) {
+      final next = List<AppUser>.from(_users);
+      next[idx] = updated;
+      _users = next;
+    } else {
+      _users = [..._users, updated];
+    }
+    notifyListeners();
+  }
+
+  void setUsersFromServer(List<AppUser> serverUsers) {
+    final map = <String, AppUser>{
+      for (final u in serverUsers) u.id: u,
+    };
+    final active = currentUserOrNull;
+    if (active != null && active.id.isNotEmpty && !map.containsKey(active.id)) {
+      map[active.id] = active;
+    }
+    _users = map.values.toList();
+    notifyListeners();
+  }
+
+  void setApprovals(List<DemoPendingApproval> nextApprovals) {
+    _approvals = List<DemoPendingApproval>.from(nextApprovals);
+    notifyListeners();
+  }
+
+  void updateMemberApprovedRankLocally(
     String userId, {
     required AcademicRank rank,
-    required List<AdminRole> adminRoles,
+    List<String>? supervisorIds,
+    List<String>? coSupervisorIds,
+    List<String>? mentorIds,
   }) {
     _users = _users.map((u) {
       if (u.id != userId) return u;
-      return u.copyWith(academicRank: rank, adminRoles: adminRoles);
-    }).toList();
-    notifyListeners();
-  }
-
-  DemoPendingApproval submitApprovalRequest({
-    required String displayName,
-    required String email,
-    required AcademicRank requestedRank,
-    String requestedSupervisorId = '',
-    String note = '',
-  }) {
-    final now = DateTime.now();
-    final label =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
-        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-    final request = DemoPendingApproval(
-      id: 'apr-${now.millisecondsSinceEpoch}',
-      displayName: displayName.trim(),
-      emailPlaceholder: email.trim(),
-      requestedRank: requestedRank,
-      requestedSupervisorId: requestedSupervisorId,
-      submittedAtLabel: label,
-      note: note.trim(),
-      status: 'pending',
-    );
-    _approvals = [request, ..._approvals];
-    notifyListeners();
-    return request;
-  }
-
-  void resolveApproval(String approvalId, String status) {
-    DemoPendingApproval? target;
-    _approvals = _approvals.map((a) {
-      if (a.id == approvalId) {
-        target = a;
-        return a.copyWith(status: status);
-      }
-      return a;
-    }).toList();
-
-    if (status == 'approved' && target != null) {
-      final exists = _users.any(
-        (u) =>
-            u.emailPlaceholder.trim().toLowerCase() ==
-            target!.emailPlaceholder.trim().toLowerCase(),
+      // Preserve existing Owner/Developer flags; never escalate them client-side.
+      final nextCatAdmin = u.isOwner ||
+          u.isDeveloper ||
+          (rank == AcademicRank.phd &&
+              u.emailVerified &&
+              u.accountStatus == AccountState.approved);
+      final roles = <AdminRole>{
+        if (u.isOwner) AdminRole.owner,
+        if (u.isDeveloper) AdminRole.developer,
+        if (nextCatAdmin) AdminRole.categoryAdmin,
+      }.toList();
+      return u.copyWith(
+        academicRank: rank,
+        adminRoles: roles,
+        isCategoryAdmin: nextCatAdmin,
+        supervisorIds: supervisorIds ?? u.supervisorIds,
+        coSupervisorIds: coSupervisorIds ?? u.coSupervisorIds,
+        mentorIds: mentorIds ?? u.mentorIds,
       );
-      if (!exists) {
-        addMember(
-          displayName: target!.displayName,
-          email: target!.emailPlaceholder,
-          academicRank: target!.requestedRank,
-          adminRoles: const [],
-          researchFocus: target!.note,
-          supervisorIds: target!.requestedSupervisorId.isEmpty
-              ? const []
-              : [target!.requestedSupervisorId],
-        );
-        return;
-      }
-    }
+    }).toList();
     notifyListeners();
   }
 
@@ -263,6 +252,13 @@ class DemoUserState extends ChangeNotifier {
     _currentUserId = currentUserId;
     _approvals = approvals;
     _groupDetails = groupDetails;
+    notifyListeners();
+  }
+
+  void clearSessionUsers() {
+    _users = const [];
+    _currentUserId = '';
+    _approvals = const [];
     notifyListeners();
   }
 

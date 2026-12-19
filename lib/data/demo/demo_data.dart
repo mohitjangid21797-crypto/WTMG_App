@@ -14,6 +14,9 @@ class DemoPendingApproval {
     required this.submittedAtLabel,
     required this.note,
     required this.status,
+    this.userId = '',
+    this.approvedRank,
+    this.decidedBy,
   });
 
   final String id;
@@ -24,8 +27,15 @@ class DemoPendingApproval {
   final String submittedAtLabel;
   final String note;
   final String status;
+  final String userId;
+  final AcademicRank? approvedRank;
+  final String? decidedBy;
 
-  DemoPendingApproval copyWith({String? status}) {
+  DemoPendingApproval copyWith({
+    String? status,
+    AcademicRank? approvedRank,
+    String? decidedBy,
+  }) {
     return DemoPendingApproval(
       id: id,
       displayName: displayName,
@@ -35,6 +45,9 @@ class DemoPendingApproval {
       submittedAtLabel: submittedAtLabel,
       note: note,
       status: status ?? this.status,
+      userId: userId,
+      approvedRank: approvedRank ?? this.approvedRank,
+      decidedBy: decidedBy ?? this.decidedBy,
     );
   }
 }

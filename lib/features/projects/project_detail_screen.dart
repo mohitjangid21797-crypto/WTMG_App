@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
@@ -11,6 +12,7 @@ import '../../core/widgets/research_flow_widgets.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/demo/demo_data.dart';
 import '../../data/models/project.dart';
+import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
 import '../lists/widgets/list_card.dart';
 import '../tasks/widgets/task_tile.dart';
@@ -23,14 +25,14 @@ class ProjectDetailScreen extends StatelessWidget {
 
   final String projectId;
 
-  Color _roleColor(ProjectMemberRole role, ThemeData theme) {
+  Color _roleColor(ProjectMemberRole role, bool isDark) {
     switch (role) {
       case ProjectMemberRole.manager:
-        return theme.colorScheme.primary;
+        return AppColors.accent(isDark);
       case ProjectMemberRole.member:
-        return theme.colorScheme.secondary;
+        return AppColors.success(isDark);
       case ProjectMemberRole.viewer:
-        return theme.colorScheme.onSurfaceVariant;
+        return AppColors.mutedText(isDark);
     }
   }
 
@@ -87,7 +89,9 @@ class ProjectDetailScreen extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       'Progress: $progress%',
-                      style: Theme.of(ctx).textTheme.labelMedium,
+                      style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
+                            fontFeatures: AppTheme.tabularFeatures,
+                          ),
                     ),
                     Slider(
                       value: progress.toDouble(),
@@ -244,8 +248,12 @@ class ProjectDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final violet = AppColors.violet(isDark);
     final project = appState.listState.projectsById[projectId];
     final currentUser = appState.userState.currentUser;
+    final today = DemoConstants.demoReferenceToday;
 
     if (project == null || !DemoData.canViewProject(project, currentUser)) {
       return Scaffold(
@@ -267,6 +275,26 @@ class ProjectDetailScreen extends StatelessWidget {
         appState.visibleLists.where((l) => l.projectId == project.id).toList();
     final relatedTasks =
         appState.visibleTasks.where((t) => t.projectId == project.id).toList();
+
+    final doneCount =
+        relatedTasks.where((t) => t.status == TaskStatus.done).length;
+    final overdueOrBlockedCount = relatedTasks
+        .where((t) => t.isOverdue(today) || t.status == TaskStatus.blocked)
+        .length;
+    final reviewOrDueCount = relatedTasks
+        .where(
+          (t) =>
+              t.status != TaskStatus.done &&
+              !t.isOverdue(today) &&
+              t.status != TaskStatus.blocked &&
+              (t.status == TaskStatus.inReview || t.isDueToday(today)),
+        )
+        .length;
+    final activeSteadyCount = (relatedTasks.length -
+            doneCount -
+            overdueOrBlockedCount -
+            reviewOrDueCount)
+        .clamp(0, relatedTasks.length);
 
     return Scaffold(
       appBar: AppBar(
@@ -302,20 +330,18 @@ class ProjectDetailScreen extends StatelessWidget {
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            color: theme.brightness == Brightness.dark
-                                ? AppColors.darkPeachCard
-                                : AppColors.iceBlueSoft,
+                            color: AppColors.subtleSurface(isDark),
                             borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.border(isDark),
+                            ),
                           ),
                           child: Icon(
                             project.visibleToWholeGroup
                                 ? Icons.public_outlined
                                 : Icons.lock_outline,
-                            color: project.visibleToWholeGroup
-                                ? (theme.brightness == Brightness.dark
-                                    ? AppColors.royalBlueBright
-                                    : AppColors.royalBlue)
-                                : AppColors.violetAccent,
+                            color:
+                                project.visibleToWholeGroup ? accent : violet,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -335,8 +361,8 @@ class ProjectDetailScreen extends StatelessWidget {
                                     ? 'Visible to whole group'
                                     : 'Restricted to project members',
                                 color: project.visibleToWholeGroup
-                                    ? theme.colorScheme.primary
-                                    : theme.colorScheme.tertiary,
+                                    ? accent
+                                    : violet,
                                 icon: project.visibleToWholeGroup
                                     ? Icons.public_outlined
                                     : Icons.lock_outline,
@@ -352,7 +378,7 @@ class ProjectDetailScreen extends StatelessWidget {
                           ? 'No description provided.'
                           : project.description,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: AppColors.mutedText(isDark),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -368,8 +394,9 @@ class ProjectDetailScreen extends StatelessWidget {
                         Text(
                           '${project.progress}%',
                           style: theme.textTheme.titleSmall?.copyWith(
-                            color: theme.colorScheme.primary,
+                            color: accent,
                             fontWeight: FontWeight.w800,
+                            fontFeatures: AppTheme.tabularFeatures,
                           ),
                         ),
                       ],
@@ -380,6 +407,15 @@ class ProjectDetailScreen extends StatelessWidget {
                       segmentCount: 20,
                       height: 10,
                     ),
+                    if (relatedTasks.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      WorkloadGauge(
+                        doneCount: doneCount,
+                        activeCount: activeSteadyCount,
+                        reviewCount: reviewOrDueCount,
+                        overdueCount: overdueOrBlockedCount,
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     Wrap(
                       spacing: 16,
@@ -437,7 +473,7 @@ class ProjectDetailScreen extends StatelessWidget {
                         child: Text(
                           'No members assigned yet. Tap Edit to assign team members.',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: AppColors.mutedText(isDark),
                           ),
                         ),
                       )
@@ -448,7 +484,7 @@ class ProjectDetailScreen extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 indent: 64,
-                                color: theme.colorScheme.outlineVariant,
+                                color: AppColors.border(isDark),
                               ),
                             Builder(
                               builder: (context) {
@@ -457,8 +493,8 @@ class ProjectDetailScreen extends StatelessWidget {
                                     appState.userState.usersById[member.userId];
                                 return ListTile(
                                   leading: CircleAvatar(
-                                    backgroundColor: user?.avatarColor ??
-                                        theme.colorScheme.primary,
+                                    backgroundColor:
+                                        user?.avatarColor ?? accent,
                                     foregroundColor: Colors.white,
                                     child: Text(user?.initials ?? 'U'),
                                   ),
@@ -473,7 +509,7 @@ class ProjectDetailScreen extends StatelessWidget {
                                   ),
                                   trailing: StatusChip(
                                     label: member.role.label,
-                                    color: _roleColor(member.role, theme),
+                                    color: _roleColor(member.role, isDark),
                                   ),
                                   onTap: user == null
                                       ? null
@@ -561,16 +597,18 @@ class _MetaItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: theme.colorScheme.onSurfaceVariant),
+        Icon(icon, size: 15, color: AppColors.mutedText(isDark)),
         const SizedBox(width: 5),
         Flexible(
           child: Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: AppColors.mutedText(isDark),
+              fontFeatures: AppTheme.tabularFeatures,
             ),
           ),
         ),

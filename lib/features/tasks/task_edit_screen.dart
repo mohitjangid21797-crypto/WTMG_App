@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
@@ -120,7 +121,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
           id: id,
           name: catName.isEmpty ? 'General Research' : catName,
           iconLabel: 'modeling',
-          displayColor: AppColors.tealDeep,
+          displayColor: AppColors.canalLight,
           description: 'Workspace task category',
         ),
       );
@@ -203,6 +204,9 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
     final isNew = widget.existingTask == null;
 
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final onAccent = AppColors.onAccent(isDark);
+    final muted = AppColors.mutedText(isDark);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -228,14 +232,15 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.darkPeachCard
-                              : AppColors.peachCard,
+                          color: AppColors.subtleSurface(isDark),
                           borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.border(isDark),
+                          ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.assignment_outlined,
-                          color: AppColors.amberDeep,
+                          color: accent,
                           size: 22,
                         ),
                       ),
@@ -267,7 +272,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                   Text(
                     'Select Category',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.slateLabel,
+                      color: muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -314,6 +319,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                               DemoConstants.formatDate(_dueDate),
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
+                                fontFeatures: AppTheme.tabularFeatures,
                               ),
                             ),
                           ),
@@ -321,18 +327,18 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                       ),
                       const SizedBox(width: 14),
                       Material(
-                        color: AppColors.amberAccent,
+                        color: accent,
                         borderRadius: BorderRadius.circular(14),
                         elevation: 0,
                         child: InkWell(
                           onTap: _pickDueDate,
                           borderRadius: BorderRadius.circular(14),
-                          child: const SizedBox(
+                          child: SizedBox(
                             width: 46,
                             height: 46,
                             child: Icon(
                               Icons.calendar_today_outlined,
-                              color: Colors.white,
+                              color: onAccent,
                               size: 20,
                             ),
                           ),
@@ -347,6 +353,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                         controller: _dueTimeController,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
+                          fontFeatures: AppTheme.tabularFeatures,
                         ),
                         decoration: const InputDecoration(
                           labelText: 'Due time',
@@ -525,7 +532,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                   Text(
                     'Assignees',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.slateLabel,
+                      color: muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -555,7 +562,7 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
                   Text(
                     'Reviewers',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.slateLabel,
+                      color: muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

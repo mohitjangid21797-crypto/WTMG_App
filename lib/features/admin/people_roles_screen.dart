@@ -1,24 +1,58 @@
 import 'package:material_ui/material_ui.dart';
-import '../../core/constants/app_strings.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/academic_rank.dart';
-import '../../data/models/admin_role.dart';
+import '../../data/models/account_status.dart';
 import '../../data/models/app_user.dart';
 import '../../state/app_state.dart';
+import 'widgets/admin_access_denied.dart';
 
-class PeopleRolesScreen extends StatelessWidget {
+class PeopleRolesScreen extends StatefulWidget {
   const PeopleRolesScreen({super.key});
 
-  Future<void> _editMember(
+  @override
+  State<PeopleRolesScreen> createState() => _PeopleRolesScreenState();
+}
+
+class _PeopleRolesScreenState extends State<PeopleRolesScreen> {
+  bool _loading = false;
+  String? _error;
+  bool _loadedOnce = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadedOnce) {
+      _loadedOnce = true;
+      final appState = AppStateScope.of(context);
+      if (appState.canManageUsersOrApprovals) {
+        _refresh(appState);
+      }
+    }
+  }
+
+  Future<void> _refresh(AppState appState) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final err = await appState.loadAdminUsers();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _error = err;
+    });
+  }
+
+  Future<void> _editMemberRank(
     BuildContext context,
     AppState appState,
     AppUser user,
   ) async {
     var selectedRank = user.academicRank;
-    final selectedAdminRoles = Set<AdminRole>.from(user.adminRoles);
     final messenger = ScaffoldMessenger.of(context);
 
     await showDialog<void>(
@@ -27,7 +61,7 @@ class PeopleRolesScreen extends StatelessWidget {
         builder: (context, setDialogState) => AlertDialog(
           insetPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          title: Text('Edit ${user.displayName}'),
+          title: Text('Update ${user.displayName}'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: SizedBox(
@@ -38,7 +72,7 @@ class PeopleRolesScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Academic Rank',
+                      'Approved Academic Rank',
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
                     const SizedBox(height: 8),
@@ -61,29 +95,10 @@ class PeopleRolesScreen extends StatelessWidget {
                         if (v != null) setDialogState(() => selectedRank = v);
                       },
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     Text(
-                      'Admin Roles (Separate from rank)',
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    ...AdminRole.values.map(
-                      (role) => CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(role.label),
-                        subtitle: Text(role.description),
-                        value: selectedAdminRoles.contains(role),
-                        onChanged: (checked) {
-                          setDialogState(() {
-                            if (checked == true) {
-                              selectedAdminRoles.add(role);
-                            } else {
-                              selectedAdminRoles.remove(role);
-                            }
-                          });
-                        },
-                      ),
+                      'Owner & Developer roles are strictly allowlist-enforced by the server. Verified approved PhD Scholars automatically receive Category Admin.',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 ),
@@ -96,22 +111,17 @@ class PeopleRolesScreen extends StatelessWidget {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () {
-                appState.userState.updateMemberRoleAndRank(
-                  user.id,
-                  rank: selectedRank,
-                  adminRoles: selectedAdminRoles.toList(),
-                );
+              onPressed: () async {
                 Navigator.of(dialogContext).pop();
+                final res = await appState.updateMemberApprovedRank(
+                  userId: user.id,
+                  approvedRank: selectedRank,
+                );
                 messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Updated ${user.displayName}.',
-                    ),
-                  ),
+                  SnackBar(content: Text(res.message)),
                 );
               },
-              child: const Text('Save'),
+              child: const Text('Save Rank'),
             ),
           ],
         ),
@@ -119,109 +129,163 @@ class PeopleRolesScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmDeactivate(
+    BuildContext context,
+    AppState appState,
+    AppUser user,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text('Deactivate ${user.displayName}?'),
+        content: const Text(
+          'This immediately revokes all active sessions for this user and blocks workspace access. The server prevents deactivating the last active Owner.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Deactivate'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      final res = await appState.deactivateMember(user.id);
+      messenger.showSnackBar(SnackBar(content: Text(res.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
-    final hasOwner = appState.userState.currentUser.hasAdminRole(AdminRole.owner);
+    final isDark = theme.brightness == Brightness.dark;
+    final danger = AppColors.danger(isDark);
+    final isOwner = appState.userState.currentUser.isOwner;
+
+    if (!appState.canManageUsersOrApprovals) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('People & Roles')),
+        body: const AdminAccessDenied(
+          requiredRole: 'Verified Owner or Developer',
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('People & Roles'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh directory',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _loading ? null : () => _refresh(appState),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         child: ContentWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!hasOwner)
+              if (_loading) const LinearProgressIndicator(),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
                 AppCard(
-                  backgroundColor:
-                      theme.colorScheme.tertiaryContainer.withAlpha(65),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Owner Admin Role Required',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        AppStrings.simulatedRoleNotice,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton.tonal(
-                        onPressed: () => appState.userState
-                            .toggleCurrentUserAdminRole(AdminRole.owner),
-                        child: const Text('Grant Owner Role'),
-                      ),
-                    ],
-                  ),
-                )
-              else ...[
-                const AppSectionHeader(
-                  title: 'Group Directory & Role Matrix',
-                  subtitle:
-                      'Academic rank and admin permissions are managed separately.',
-                ),
-                ...appState.userState.users.map(
-                  (user) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: AppCard(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: user.avatarColor,
-                            foregroundColor: Colors.white,
-                            child: Text(user.initials),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  user.displayName,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: [
-                                    StatusChip(
-                                      label: user.academicRank.label,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                    ...user.adminRoles.map(
-                                      (r) => StatusChip(
-                                        label: 'Admin: ${r.label}',
-                                        color: theme.colorScheme.tertiary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Edit rank & admin roles',
-                            icon: const Icon(Icons.edit_outlined),
-                            onPressed: () =>
-                                _editMember(context, appState, user),
-                          ),
-                        ],
-                      ),
-                    ),
+                  backgroundColor: danger.withAlpha(24),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(color: danger, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
+              const AppSectionHeader(
+                title: 'Group Directory & Server Role Policy',
+                subtitle:
+                    'Owners can adjust approved academic rank or deactivate accounts. Allowlist & Category Admin rules are enforced server-side.',
+              ),
+              ...appState.userState.users.map(
+                (user) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: AppCard(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: user.avatarColor,
+                          foregroundColor: Colors.white,
+                          child: Text(user.initials),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.displayName,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                user.emailPlaceholder,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: AppColors.mutedText(isDark),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  StatusChip(
+                                    label: user.academicRank.label,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                  StatusChip(
+                                    label: user.accountStatus.label,
+                                    color: user.accountStatus ==
+                                            AccountState.approved
+                                        ? AppColors.success(isDark)
+                                        : AppColors.warning(isDark),
+                                  ),
+                                  ...user.effectiveAdminRoles.map(
+                                    (r) => StatusChip(
+                                      label: 'Admin: ${r.label}',
+                                      color: theme.colorScheme.tertiary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (isOwner) ...[
+                          IconButton(
+                            tooltip: 'Update approved academic rank',
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () =>
+                                _editMemberRank(context, appState, user),
+                          ),
+                          if (user.id != appState.userState.currentUser.id &&
+                              user.accountStatus != AccountState.deactivated)
+                            IconButton(
+                              tooltip: 'Deactivate account',
+                              icon: Icon(Icons.block_outlined, color: danger),
+                              onPressed: () =>
+                                  _confirmDeactivate(context, appState, user),
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

@@ -19,14 +19,22 @@ class AppSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
         boxShadow: isDark
-            ? null
+            ? [
+                BoxShadow(
+                  color: Colors.black.withAlpha(55),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
             : [
                 BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(8),
+                  color: AppColors.lightPrimaryInk.withAlpha(8),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -55,12 +63,10 @@ class AppSearchField extends StatelessWidget {
               : Icon(
                   Icons.tune_rounded,
                   size: 19,
-                  color: isDark
-                      ? AppColors.royalBlueBright
-                      : AppColors.royalBlue,
+                  color: accent,
                 ),
           filled: true,
-          fillColor: isDark ? AppColors.darkSurface : Colors.white,
+          fillColor: AppColors.surface(isDark),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide(color: theme.colorScheme.outlineVariant),
@@ -72,8 +78,7 @@ class AppSearchField extends StatelessWidget {
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide(
-              color:
-                  isDark ? AppColors.royalBlueBright : AppColors.royalBlue,
+              color: accent,
               width: 1.5,
             ),
           ),

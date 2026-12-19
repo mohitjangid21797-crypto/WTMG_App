@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../app/app_theme.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/demo_constants.dart';
 import '../../../core/navigation/route_names.dart';
@@ -30,15 +31,13 @@ class ProjectCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final today = DemoConstants.demoReferenceToday;
-    final cardBg = usePeachTone
-        ? (isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft)
-        : (isDark ? AppColors.darkSurface : Colors.white);
-    final borderColor = usePeachTone
-        ? (isDark ? AppColors.royalBlueBright : AppColors.royalBlue)
-        : theme.colorScheme.outlineVariant;
-    final titleColor = isDark ? Colors.white : AppColors.charcoalInk;
-    final blueAccent =
-        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
+    final accent = AppColors.accent(isDark);
+    final violet = AppColors.violet(isDark);
+    final danger = AppColors.danger(isDark);
+
+    final cardBg = AppColors.surface(isDark);
+    final titleColor = AppColors.primaryText(isDark);
+    final muted = AppColors.mutedText(isDark);
 
     final daysLeft = project.dueDate
         .difference(DateTime(today.year, today.month, today.day))
@@ -50,26 +49,19 @@ class ProjectCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: borderColor,
-          width: usePeachTone ? 1.25 : 1,
+          color: AppColors.border(isDark),
+          width: 1,
         ),
-        boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.black.withAlpha(60),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(8),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? Colors.black : AppColors.navyPrimary)
+                .withAlpha(isDark ? 65 : 10),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -84,63 +76,72 @@ class ProjectCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            project.name,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16.5,
+                              color: titleColor,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (project.description.trim().isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              project.description,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.more_vert_rounded,
+                      size: 19,
+                      color: titleColor,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: members.isNotEmpty
+                          ? UserAvatarStack(
+                              users: members,
+                              maxVisible: 3,
+                              radius: 12,
+                              backgroundColor: cardBg,
+                            )
+                          : Text(
+                              '${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: muted,
+                                fontFeatures: AppTheme.tabularFeatures,
+                              ),
+                            ),
+                    ),
                     StatusChip(
                       label: project.visibleToWholeGroup
                           ? 'Group Visible'
                           : 'Restricted',
-                      color: project.visibleToWholeGroup
-                          ? blueAccent
-                          : AppColors.violetAccent,
-                      icon: project.visibleToWholeGroup
-                          ? Icons.public_outlined
-                          : Icons.lock_outline,
-                    ),
-                    const Spacer(),
-                    if (usePeachTone)
-                      Icon(
-                        Icons.bookmark_border_rounded,
-                        size: 18,
-                        color: titleColor,
-                      ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.more_vert_rounded,
-                      size: 18,
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: project.visibleToWholeGroup ? accent : violet,
+                      useDot: true,
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  project.name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: titleColor,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  DemoConstants.formatDate(project.dueDate),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                if (project.description.trim().isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    project.description,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -148,7 +149,7 @@ class ProjectCard extends StatelessWidget {
                     Text(
                       'Progress',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: muted,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -157,6 +158,7 @@ class ProjectCard extends StatelessWidget {
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: titleColor,
                         fontWeight: FontWeight.w800,
+                        fontFeatures: AppTheme.tabularFeatures,
                       ),
                     ),
                   ],
@@ -169,35 +171,27 @@ class ProjectCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(
-                      child: members.isNotEmpty
-                          ? UserAvatarStack(
-                              users: members,
-                              maxVisible: 3,
-                              radius: 11,
-                              backgroundColor: cardBg,
-                            )
-                          : Text(
-                              '${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                    Text(
+                      DemoConstants.formatDate(project.dueDate),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: muted,
+                        fontFeatures: AppTheme.tabularFeatures,
+                      ),
                     ),
+                    const Spacer(),
                     if (taskCount != null) ...[
                       Icon(
                         Icons.chat_bubble_outline_rounded,
                         size: 13.5,
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: muted,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         '$taskCount',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: muted,
                           fontWeight: FontWeight.w700,
+                          fontFeatures: AppTheme.tabularFeatures,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -205,18 +199,15 @@ class ProjectCard extends StatelessWidget {
                     Icon(
                       Icons.access_time_rounded,
                       size: 14,
-                      color: daysLeft < 0
-                          ? AppColors.dangerRed
-                          : theme.colorScheme.onSurfaceVariant,
+                      color: daysLeft < 0 ? danger : muted,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       dueCountdown,
                       style: theme.textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: daysLeft < 0
-                            ? AppColors.dangerRed
-                            : theme.colorScheme.onSurfaceVariant,
+                        color: daysLeft < 0 ? danger : muted,
+                        fontFeatures: AppTheme.tabularFeatures,
                       ),
                     ),
                   ],
@@ -231,14 +222,14 @@ class ProjectCard extends StatelessWidget {
                         StatusChip(
                           label:
                               '$listCount ${listCount == 1 ? 'list' : 'lists'}',
-                          color: AppColors.violetAccent,
-                          icon: Icons.list_alt_rounded,
+                          color: violet,
+                          useDot: true,
                         ),
                       if (urgentCount > 0)
                         StatusChip(
                           label: '$urgentCount attention',
-                          color: AppColors.dangerRed,
-                          icon: Icons.warning_amber_rounded,
+                          color: danger,
+                          useDot: true,
                         ),
                     ],
                   ),

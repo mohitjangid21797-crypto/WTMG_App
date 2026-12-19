@@ -18,6 +18,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
   late TextEditingController _nameController;
   late TextEditingController _focusController;
   bool _initialized = false;
+  bool _saving = false;
 
   @override
   void didChangeDependencies() {
@@ -97,7 +98,7 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                             label: user.academicRank.label,
                             color: theme.colorScheme.primary,
                           ),
-                          ...user.adminRoles.map(
+                          ...user.effectiveAdminRoles.map(
                             (r) => StatusChip(
                               label: 'Admin: ${r.label}',
                               color: theme.colorScheme.tertiary,
@@ -141,20 +142,23 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
                       ),
                       const SizedBox(height: 16),
                       FilledButton.icon(
-                        onPressed: () {
-                          if (!_formKey.currentState!.validate()) return;
-                          appState.userState.updateCurrentUserProfile(
-                            displayName: _nameController.text.trim(),
-                            researchFocus: _focusController.text.trim(),
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Profile updated.'),
-                            ),
-                          );
-                        },
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                if (!_formKey.currentState!.validate()) return;
+                                setState(() => _saving = true);
+                                final res = await appState.updateOwnProfile(
+                                  displayName: _nameController.text.trim(),
+                                  researchFocus: _focusController.text.trim(),
+                                );
+                                if (!context.mounted) return;
+                                setState(() => _saving = false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(res.message)),
+                                );
+                              },
                         icon: const Icon(Icons.save_outlined, size: 18),
-                        label: const Text('Save Changes'),
+                        label: Text(_saving ? 'Saving...' : 'Save Changes'),
                       ),
                     ],
                   ),

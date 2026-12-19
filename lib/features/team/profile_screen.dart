@@ -21,6 +21,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final profileUser = appState.userState.usersById[userId];
 
     if (profileUser == null) {
@@ -70,7 +71,7 @@ class ProfileScreen extends StatelessWidget {
               return ActionChip(
                 avatar: CircleAvatar(
                   backgroundColor:
-                      person?.avatarColor ?? theme.colorScheme.primary,
+                      person?.avatarColor ?? AppColors.accent(isDark),
                   foregroundColor: Colors.white,
                   child: Text(
                     person?.initials ?? 'U',
@@ -91,8 +92,6 @@ class ProfileScreen extends StatelessWidget {
       );
     }
 
-    final isDark = theme.brightness == Brightness.dark;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Member Profile'),
@@ -106,16 +105,18 @@ class ProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: AppColors.azureHeroGradient(isDark: isDark),
-                  borderRadius: BorderRadius.circular(26),
-                  boxShadow: isDark
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: AppColors.tealDeep.withAlpha(46),
-                            blurRadius: 20,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: AppColors.canalDark.withAlpha(isDark ? 65 : 0),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.accent(isDark)
+                          .withAlpha(isDark ? 28 : 44),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

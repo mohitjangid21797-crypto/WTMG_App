@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
@@ -6,14 +7,13 @@ import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/academic_rank.dart';
-import '../../data/models/admin_role.dart';
 import '../../data/models/app_user.dart';
 import '../../state/app_state.dart';
 
 class TeamScreen extends StatelessWidget {
   const TeamScreen({super.key});
 
-  Future<void> _showAddMemberDialog(
+  Future<void> _showAddLocalMemberDialog(
     BuildContext context,
     AppState appState,
   ) async {
@@ -21,7 +21,6 @@ class TeamScreen extends StatelessWidget {
     final emailController = TextEditingController();
     final focusController = TextEditingController();
     var rank = AcademicRank.phd;
-    final selectedAdminRoles = <AdminRole>{};
     String? supervisorId;
 
     final created = await showDialog<bool>(
@@ -30,7 +29,7 @@ class TeamScreen extends StatelessWidget {
         builder: (ctx, setDialogState) => AlertDialog(
           insetPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          title: const Text('Add Team Member'),
+          title: const Text('Add Local Directory Member'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: SizedBox(
@@ -118,32 +117,6 @@ class TeamScreen extends StatelessWidget {
                             setDialogState(() => supervisorId = v),
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    Text(
-                      'Admin Roles',
-                      style: Theme.of(ctx).textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: AdminRole.values.map((role) {
-                        final active = selectedAdminRoles.contains(role);
-                        return FilterChip(
-                          label: Text(role.label),
-                          selected: active,
-                          onSelected: (selected) {
-                            setDialogState(() {
-                              if (selected) {
-                                selectedAdminRoles.add(role);
-                              } else {
-                                selectedAdminRoles.remove(role);
-                              }
-                            });
-                          },
-                        );
-                      }).toList(),
-                    ),
                   ],
                 ),
               ),
@@ -164,13 +137,10 @@ class TeamScreen extends StatelessWidget {
     );
 
     if (created == true && nameController.text.trim().isNotEmpty) {
-      appState.userState.addMember(
+      appState.userState.addLocalDirectoryMember(
         displayName: nameController.text.trim(),
-        email: emailController.text.trim().isEmpty
-            ? '${nameController.text.trim().toLowerCase().replaceAll(' ', '.')}@wtmg.org'
-            : emailController.text.trim(),
+        email: emailController.text.trim(),
         academicRank: rank,
-        adminRoles: selectedAdminRoles.toList(),
         researchFocus: focusController.text.trim(),
         supervisorIds: supervisorId == null ? const [] : [supervisorId!],
       );
@@ -185,9 +155,11 @@ class TeamScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final warning = AppColors.warning(isDark);
     final users = appState.userState.users;
     final usersById = appState.userState.usersById;
-    final currentUserId = appState.userState.currentUser.id;
 
     String mentorSummary(AppUser user) {
       final links = <String>[];
@@ -218,43 +190,42 @@ class TeamScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Research Team'),
         actions: [
-          IconButton(
-            tooltip: 'Add member',
-            icon: const Icon(Icons.person_add_outlined),
-            onPressed: () => _showAddMemberDialog(context, appState),
-          ),
+          if (appState.isLocalWorkspaceMode)
+            IconButton(
+              tooltip: 'Add local member',
+              icon: const Icon(Icons.person_add_outlined),
+              onPressed: () => _showAddLocalMemberDialog(context, appState),
+            ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddMemberDialog(context, appState),
-        icon: const Icon(Icons.person_add_outlined),
-        label: const Text('Add Member'),
-      ),
+      floatingActionButton: appState.isLocalWorkspaceMode
+          ? FloatingActionButton.extended(
+              onPressed: () => _showAddLocalMemberDialog(context, appState),
+              icon: const Icon(Icons.person_add_outlined),
+              label: const Text('Add Member'),
+            )
+          : null,
       body: SingleChildScrollView(
         child: ContentWidth(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppCard(
-                backgroundColor: theme.brightness == Brightness.dark
-                    ? AppColors.darkPeachCard
-                    : AppColors.peachCard,
-                borderColor: theme.brightness == Brightness.dark
-                    ? AppColors.darkBorder
-                    : AppColors.peachRingTint,
+                backgroundColor: AppColors.subtleSurface(isDark),
+                borderColor: accent.withAlpha(isDark ? 105 : 85),
                 showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline,
                       size: 18,
-                      color: AppColors.amberDeep,
+                      color: accent,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Academic ranks determine senior list visibility; admin roles grant workspace management permissions. Personal lists and restricted tasks stay hidden when viewing teammates.',
+                        'Verified members enter after email verification and Owner/Developer approval. Academic ranks determine senior list visibility; personal lists and restricted tasks stay private.',
                         style: theme.textTheme.bodySmall,
                       ),
                     ),
@@ -293,7 +264,7 @@ class TeamScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: AppColors.amberAccent,
+                              color: accent,
                               width: 1.8,
                             ),
                           ),
@@ -313,38 +284,20 @@ class TeamScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      user.displayName,
-                                      style:
-                                          theme.textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  if (users.length > 1 &&
-                                      user.id != currentUserId)
-                                    IconButton(
-                                      tooltip: 'Remove member',
-                                      visualDensity: VisualDensity.compact,
-                                      icon: const Icon(
-                                        Icons.person_remove_outlined,
-                                        size: 18,
-                                      ),
-                                      onPressed: () =>
-                                          appState.userState.removeMember(user.id),
-                                    ),
-                                ],
+                              Text(
+                                user.displayName,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                               Text(
                                 '$visibleAssignedCount visible ${visibleAssignedCount == 1 ? 'task' : 'tasks'}',
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.primary,
+                                  color: accent,
                                   fontWeight: FontWeight.w600,
+                                  fontFeatures: AppTheme.tabularFeatures,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -355,19 +308,19 @@ class TeamScreen extends StatelessWidget {
                                   StatusChip(
                                     label: user.academicRank.label,
                                     color: user.academicRank.isSeniorRole
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.secondary,
+                                        ? accent
+                                        : AppColors.success(isDark),
                                   ),
-                                  ...user.adminRoles.map(
+                                  ...user.effectiveAdminRoles.map(
                                     (role) => StatusChip(
                                       label: 'Admin: ${role.label}',
-                                      color: theme.colorScheme.tertiary,
+                                      color: AppColors.violet(isDark),
                                     ),
                                   ),
                                   if (menteeCount > 0)
                                     StatusChip(
                                       label: 'Supervises $menteeCount',
-                                      color: AppColors.amberDeep,
+                                      color: warning,
                                       icon: Icons.supervisor_account_outlined,
                                     ),
                                 ],
@@ -383,7 +336,7 @@ class TeamScreen extends StatelessWidget {
                               Text(
                                 mentorSummary(user),
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  color: AppColors.mutedText(isDark),
                                 ),
                               ),
                             ],
@@ -407,17 +360,18 @@ class TeamScreen extends StatelessWidget {
                       if (i > 0)
                         Divider(
                           height: 1,
-                          color: theme.colorScheme.outlineVariant,
+                          color: AppColors.border(isDark),
                         ),
                       ListTile(
                         dense: true,
                         leading: CircleAvatar(
                           radius: 13,
-                          backgroundColor: theme.colorScheme.surfaceContainerLow,
+                          backgroundColor: AppColors.subtleSurface(isDark),
                           child: Text(
                             '${i + 1}',
                             style: theme.textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.w700,
+                              fontFeatures: AppTheme.tabularFeatures,
                             ),
                           ),
                         ),
@@ -428,8 +382,8 @@ class TeamScreen extends StatelessWidget {
                               : 'Standard tier',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: AcademicRank.values[i].isSeniorRole
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurfaceVariant,
+                                ? accent
+                                : AppColors.mutedText(isDark),
                           ),
                         ),
                       ),

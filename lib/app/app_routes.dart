@@ -5,6 +5,7 @@ import '../data/models/work_list.dart';
 import '../features/admin/admin_screen.dart';
 import '../features/admin/app_releases_screen.dart';
 import '../features/admin/approvals_screen.dart';
+import '../features/admin/audit_logs_screen.dart';
 import '../features/admin/categories_screen.dart';
 import '../features/admin/group_backups_screen.dart';
 import '../features/admin/group_details_screen.dart';
@@ -26,6 +27,7 @@ import '../features/projects/project_detail_screen.dart';
 import '../features/projects/projects_screen.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/search/search_screen.dart';
+import '../features/settings/account_settings_screen.dart';
 import '../features/settings/backup_screen.dart';
 import '../features/settings/profile_settings_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -98,6 +100,8 @@ class AppRoutes {
         );
       case RouteNames.settings:
         return MaterialPageRoute(builder: (_) => const SettingsScreen());
+      case RouteNames.accountSettings:
+        return MaterialPageRoute(builder: (_) => const AccountSettingsScreen());
       case RouteNames.profileSettings:
         return MaterialPageRoute(
           builder: (_) => const ProfileSettingsScreen(),
@@ -120,6 +124,8 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const AppReleasesScreen());
       case RouteNames.adminSystemStatus:
         return MaterialPageRoute(builder: (_) => const SystemStatusScreen());
+      case RouteNames.adminAuditLogs:
+        return MaterialPageRoute(builder: (_) => const AuditLogsScreen());
       case RouteNames.authSignIn:
         return MaterialPageRoute(builder: (_) => const SignInScreen());
       case RouteNames.authSignUp:

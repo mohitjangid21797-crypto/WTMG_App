@@ -7,12 +7,23 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc -b && vite build",
     "lint": "tsc --noEmit",
-    "preview": "vite preview --host 0.0.0.0 --port 3000"
+    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "server:dev": "tsx watch server/src/index.ts",
+    "server:start": "tsx server/src/index.ts",
+    "server:migrate": "tsx server/src/migrate.ts",
+    "server:test": "tsx --test server/test/*.test.ts"
   },
   "dependencies": {
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "fastify": "^5.12.10",
     "lucide-react": "^0.469.0",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",

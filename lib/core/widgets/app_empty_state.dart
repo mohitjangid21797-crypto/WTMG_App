@@ -19,6 +19,7 @@ class AppEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
@@ -31,16 +32,16 @@ class AppEmptyState extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
+                  color: AppColors.elevatedSurface(isDark),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColors.royalBlue.withAlpha(isDark ? 110 : 70),
+                    color: accent.withAlpha(isDark ? 120 : 80),
                   ),
                 ),
                 child: Icon(
                   icon,
                   size: 26,
-                  color: isDark ? AppColors.royalBlueBright : AppColors.royalBlue,
+                  color: accent,
                 ),
               ),
               const SizedBox(height: 16),

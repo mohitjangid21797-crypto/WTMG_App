@@ -17,6 +17,7 @@ class RouteNames {
   static const String notifications = '/notifications';
   static const String notificationSettings = '/notification-settings';
   static const String settings = '/settings';
+  static const String accountSettings = '/settings/account';
   static const String profileSettings = '/profile-settings';
   static const String backup = '/backup';
   static const String admin = '/admin';
@@ -27,6 +28,7 @@ class RouteNames {
   static const String adminGroupBackups = '/admin/group-backups';
   static const String adminAppReleases = '/admin/app-releases';
   static const String adminSystemStatus = '/admin/system-status';
+  static const String adminAuditLogs = '/admin/audit-logs';
   static const String authSignIn = '/auth/sign-in';
   static const String authSignUp = '/auth/sign-up';
   static const String authConfirmEmail = '/auth/confirm-email';

@@ -32,6 +32,7 @@ class NotificationsScreen extends StatelessWidget {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
     final items = appState.notificationState.notifications;
     final unread = appState.notificationState.unreadCount;
 
@@ -58,9 +59,8 @@ class NotificationsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppCard(
-                backgroundColor:
-                    isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
-                borderColor: AppColors.royalBlue.withAlpha(isDark ? 110 : 85),
+                backgroundColor: AppColors.subtleSurface(isDark),
+                borderColor: accent.withAlpha(isDark ? 105 : 85),
                 showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
@@ -68,9 +68,7 @@ class NotificationsScreen extends StatelessWidget {
                     Icon(
                       Icons.notifications_none_rounded,
                       size: 18,
-                      color: isDark
-                          ? AppColors.royalBlueBright
-                          : AppColors.royalBlue,
+                      color: accent,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -97,14 +95,11 @@ class NotificationsScreen extends StatelessWidget {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: AppCard(
-                      backgroundColor: item.read
-                          ? null
-                          : (isDark
-                              ? AppColors.darkPeachCard
-                              : AppColors.iceBlueSoft),
+                      backgroundColor:
+                          item.read ? null : AppColors.subtleSurface(isDark),
                       borderColor: item.read
                           ? null
-                          : AppColors.royalBlue.withAlpha(isDark ? 120 : 95),
+                          : accent.withAlpha(isDark ? 120 : 95),
                       onTap: () {
                         appState.notificationState.markRead(item.id);
                         if (item.targetTaskId != null) {
@@ -122,22 +117,19 @@ class NotificationsScreen extends StatelessWidget {
                             height: 40,
                             decoration: BoxDecoration(
                               color: item.read
-                                  ? (isDark
-                                      ? AppColors.darkSurfaceSubtle
-                                      : AppColors.lightSurfaceSubtle)
-                                  : (isDark
-                                      ? AppColors.darkSurface
-                                      : Colors.white),
+                                  ? AppColors.subtleSurface(isDark)
+                                  : AppColors.surface(isDark),
                               borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppColors.border(isDark),
+                              ),
                             ),
                             child: Icon(
                               _iconForType(item.type),
                               size: 20,
                               color: item.read
-                                  ? theme.colorScheme.onSurfaceVariant
-                                  : (isDark
-                                      ? AppColors.royalBlueBright
-                                      : AppColors.royalBlue),
+                                  ? AppColors.mutedText(isDark)
+                                  : accent,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -162,8 +154,8 @@ class NotificationsScreen extends StatelessWidget {
                                       Container(
                                         width: 8,
                                         height: 8,
-                                        decoration: const BoxDecoration(
-                                          color: AppColors.royalBlue,
+                                        decoration: BoxDecoration(
+                                          color: accent,
                                           shape: BoxShape.circle,
                                         ),
                                       ),
@@ -173,7 +165,7 @@ class NotificationsScreen extends StatelessWidget {
                                 Text(
                                   item.message,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                                    color: AppColors.mutedText(isDark),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -184,9 +176,7 @@ class NotificationsScreen extends StatelessWidget {
                                   children: [
                                     StatusChip(
                                       label: item.type.label,
-                                      color: isDark
-                                          ? AppColors.royalBlueBright
-                                          : AppColors.royalBlue,
+                                      color: accent,
                                     ),
                                     Text(
                                       DemoConstants.formatDateTime(
@@ -194,8 +184,7 @@ class NotificationsScreen extends StatelessWidget {
                                       ),
                                       style:
                                           theme.textTheme.labelSmall?.copyWith(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
+                                        color: AppColors.mutedText(isDark),
                                       ),
                                     ),
                                   ],

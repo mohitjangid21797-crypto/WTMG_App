@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
@@ -235,12 +237,30 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final today = DemoConstants.demoReferenceToday;
     final currentUser = appState.userState.currentUser;
     final filtered = _filterTasks(appState);
     final groups = _buildGroups(appState, filtered);
+
+    final doneCount =
+        filtered.where((t) => t.status == TaskStatus.done).length;
+    final overdueOrBlockedCount = filtered
+        .where((t) => t.isOverdue(today) || t.status == TaskStatus.blocked)
+        .length;
+    final reviewOrDueCount = filtered
+        .where(
+          (t) =>
+              t.status != TaskStatus.done &&
+              !t.isOverdue(today) &&
+              t.status != TaskStatus.blocked &&
+              (t.status == TaskStatus.inReview || t.isDueToday(today)),
+        )
+        .length;
+    final activeSteadyCount = (filtered.length -
+            doneCount -
+            overdueOrBlockedCount -
+            reviewOrDueCount)
+        .clamp(0, filtered.length);
 
     return Scaffold(
       body: SafeArea(
@@ -388,6 +408,22 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                             ],
                           ),
                         ),
+                        if (filtered.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          AppCard(
+                            showShadow: false,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            child: WorkloadGauge(
+                              doneCount: doneCount,
+                              activeCount: activeSteadyCount,
+                              reviewCount: reviewOrDueCount,
+                              overdueCount: overdueOrBlockedCount,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 18),
                         if (filtered.isEmpty)
                           AppCard(
@@ -441,6 +477,16 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                                   RouteNames.taskDetail,
                                   arguments: t.id,
                                 ),
+                                onToggleTaskDone: (t) {
+                                  final nextStatus = t.status == TaskStatus.done
+                                      ? TaskStatus.todo
+                                      : TaskStatus.done;
+                                  appState.taskState.updateTaskStatus(
+                                    t.id,
+                                    nextStatus,
+                                    actorId: currentUser.id,
+                                  );
+                                },
                               ),
                             ],
                           )
@@ -471,7 +517,6 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                               ],
                             ],
                           ),
-                        if (isDark) const SizedBox(height: 4),
                       ],
                     ),
                   ),
@@ -499,20 +544,23 @@ class _FilterDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        color: AppColors.subtleSurface(isDark),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border(isDark)),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: value,
           isDense: true,
+          dropdownColor: AppColors.surface(isDark),
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurface,
+            color: AppColors.primaryText(isDark),
             fontWeight: FontWeight.w700,
+            fontFeatures: AppTheme.tabularFeatures,
           ),
           items: items,
           onChanged: onChanged,

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
+import '../core/storage/session_storage.dart';
 import '../data/demo/demo_data.dart';
 import '../data/models/academic_rank.dart';
+import '../data/models/account_status.dart';
 import '../data/models/admin_role.dart';
 import '../data/models/app_user.dart';
 import '../data/models/category.dart';
@@ -11,18 +13,28 @@ import '../data/models/task_comment.dart';
 import '../data/models/task_priority.dart';
 import '../data/models/task_status.dart';
 import '../data/models/work_list.dart';
+import '../data/services/wtmg_api_client.dart';
 import 'demo_user_state.dart';
 import 'list_state.dart';
 import 'notification_state.dart';
 import 'task_state.dart';
 
 class AppState extends ChangeNotifier {
-  AppState() {
+  AppState({
+    SessionStorage? sessionStorage,
+    WtmgApiClient? apiClient,
+  })  : _storage = sessionStorage ?? PlatformSessionStorage(),
+        _api = apiClient ?? WtmgApiClient() {
     userState.addListener(_relay);
     taskState.addListener(_relay);
     listState.addListener(_relay);
     notificationState.addListener(_relay);
   }
+
+  static const String localModeServerMarker = '__wtmg_local_workspace__';
+
+  final SessionStorage _storage;
+  final WtmgApiClient _api;
 
   final DemoUserState userState = DemoUserState();
   final TaskState taskState = TaskState();
@@ -30,12 +42,71 @@ class AppState extends ChangeNotifier {
   final NotificationState notificationState = NotificationState();
 
   ThemeMode _themeMode = ThemeMode.light;
-  String _placeholderServerUrl = '';
+  String _serverUrl = '';
+  String? _sessionToken;
+  AccountState _accountState = AccountState.signedOut;
+  bool _isBootstrapping = false;
+  bool _isSyncing = false;
+  bool _isLocalWorkspaceMode = false;
+  String? _statusMessage;
+  String? _pendingEmail;
+  AcademicRank? _pendingRequestedRank;
+  DateTime? _lastSyncedAt;
   List<DemoAppRelease> _releases = List<DemoAppRelease>.from(DemoData.releases);
+  List<Map<String, dynamic>> _auditLogs = const [];
+  Map<String, dynamic> _systemStatus = const {};
 
   ThemeMode get themeMode => _themeMode;
-  String get placeholderServerUrl => _placeholderServerUrl;
+  String get serverUrl => _serverUrl;
+  String get placeholderServerUrl => _serverUrl;
+  String? get sessionToken => _sessionToken;
+  AccountState get accountState => _accountState;
+  bool get isBootstrapping => _isBootstrapping;
+  bool get isSyncing => _isSyncing;
+  bool get isLocalWorkspaceMode => _isLocalWorkspaceMode;
+  bool get isServerConfigured =>
+      _serverUrl.trim().isNotEmpty && _serverUrl != localModeServerMarker;
+  bool get hasWorkspaceConfigured =>
+      isServerConfigured || _isLocalWorkspaceMode;
+  bool get isOfflineCached => _accountState == AccountState.offlineCached;
+  String? get statusMessage => _statusMessage;
+  String? get pendingEmail => _pendingEmail;
+  AcademicRank? get pendingRequestedRank => _pendingRequestedRank;
+  DateTime? get lastSyncedAt => _lastSyncedAt;
   List<DemoAppRelease> get releases => List<DemoAppRelease>.unmodifiable(_releases);
+  List<Map<String, dynamic>> get auditLogs =>
+      List<Map<String, dynamic>>.unmodifiable(_auditLogs);
+  Map<String, dynamic> get systemStatus => Map<String, dynamic>.unmodifiable(_systemStatus);
+
+  bool get isWorkspaceUnlocked =>
+      userState.hasUsers &&
+      (_accountState == AccountState.approved ||
+          _accountState == AccountState.offlineCached);
+
+  /// Only server-verified accounts with an authorized admin role (Owner,
+  /// Developer, or server-derived PhD Category Admin) may access Group Admin.
+  bool get canAccessGroupAdmin {
+    if (!isWorkspaceUnlocked || _isLocalWorkspaceMode || !isServerConfigured) {
+      return false;
+    }
+    return userState.currentUser.hasAnyAdminRole;
+  }
+
+  bool get canManageCategories {
+    if (!isWorkspaceUnlocked) return false;
+    if (_isLocalWorkspaceMode) return true;
+    return userState.currentUser.hasAdminRole(AdminRole.categoryAdmin);
+  }
+
+  bool get canManageUsersOrApprovals =>
+      canAccessGroupAdmin &&
+      (userState.currentUser.isOwner || userState.currentUser.isDeveloper);
+
+  bool get canEditGroupPolicy =>
+      canAccessGroupAdmin && userState.currentUser.isOwner;
+
+  bool get canViewSystemStatus =>
+      canAccessGroupAdmin && userState.currentUser.isDeveloper;
 
   void _relay() => notifyListeners();
 
@@ -44,8 +115,911 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void clearStatusMessage() {
+    if (_statusMessage == null) return;
+    _statusMessage = null;
+    notifyListeners();
+  }
+
+  /// Restores persisted workspace URL and secure session token on startup,
+  /// validates with `/api/auth/me`, and falls back to cached permitted offline
+  /// mode only when a valid cached session exists and the server is unreachable.
+  Future<void> bootstrapSession() async {
+    if (_isBootstrapping) return;
+    _isBootstrapping = true;
+    notifyListeners();
+
+    try {
+      final savedUrl = await _storage.readServerUrl();
+      final savedToken = await _storage.readSessionToken();
+      final cachedJson = await _storage.readCachedWorkspaceJson();
+
+      if (savedUrl == localModeServerMarker) {
+        if (cachedJson != null && cachedJson.isNotEmpty) {
+          final restored = importWorkspaceJson(cachedJson);
+          if (restored && userState.hasUsers) {
+            _isLocalWorkspaceMode = true;
+            _serverUrl = '';
+            _sessionToken = null;
+            _accountState = AccountState.approved;
+            _statusMessage = null;
+            return;
+          }
+        }
+        _isLocalWorkspaceMode = false;
+        _serverUrl = '';
+        _accountState = AccountState.signedOut;
+        return;
+      }
+
+      if (savedUrl != null && savedUrl.trim().isNotEmpty) {
+        _serverUrl = savedUrl.trim();
+        _isLocalWorkspaceMode = false;
+      } else {
+        _serverUrl = '';
+        _accountState = AccountState.signedOut;
+        return;
+      }
+
+      if (savedToken == null || savedToken.trim().isEmpty) {
+        _sessionToken = null;
+        _accountState = AccountState.signedOut;
+        return;
+      }
+
+      _sessionToken = savedToken.trim();
+      await _validateAndHydrateSession(cachedJson: cachedJson);
+    } finally {
+      _isBootstrapping = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _validateAndHydrateSession({String? cachedJson}) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      _accountState = AccountState.signedOut;
+      return;
+    }
+
+    try {
+      final me = await _api.fetchMe(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+      );
+      _applyGroupDetailsMap(me.groupDetails);
+      userState.applyServerUserSession(
+        currentUser: me.user,
+        groupDetails: _groupDetailsFromMap(me.groupDetails),
+      );
+      _accountState = AccountState.approved;
+      _statusMessage = null;
+      _pendingEmail = me.user.emailPlaceholder;
+      _lastSyncedAt = DateTime.now();
+
+      await refreshWorkspaceSync(silent: true);
+      await _persistWorkspaceCache();
+    } on WtmgApiException catch (e) {
+      if (e.isNetworkError) {
+        final jsonToLoad = cachedJson ?? await _storage.readCachedWorkspaceJson();
+        if (jsonToLoad != null &&
+            jsonToLoad.isNotEmpty &&
+            importWorkspaceJson(jsonToLoad) &&
+            userState.hasUsers) {
+          final offlineUser = userState.currentUser.copyWith(
+            accountStatus: AccountState.offlineCached,
+          );
+          userState.applyServerUserSession(currentUser: offlineUser);
+          _accountState = AccountState.offlineCached;
+          _statusMessage =
+              'Server is temporarily unreachable. Showing your cached workspace.';
+          return;
+        }
+        _accountState = AccountState.signedOut;
+        _statusMessage =
+            'Unable to reach workspace server and no offline cache is saved.';
+        return;
+      }
+
+      await _handleAuthRejection(e);
+    }
+  }
+
+  Future<void> _handleAuthRejection(WtmgApiException e) async {
+    final code = e.code.toUpperCase();
+    await _storage.clearSessionAndCache(clearServerUrl: false);
+    _sessionToken = null;
+    userState.clearSessionUsers();
+    taskState.replaceState(tasks: const [], comments: const []);
+    listState.replaceState(lists: const [], categories: const [], projects: const []);
+    _auditLogs = const [];
+    _systemStatus = const {};
+
+    if (code == 'EMAIL_UNVERIFIED') {
+      _accountState = AccountState.emailUnverified;
+      _pendingEmail = e.user?.emailPlaceholder ?? _pendingEmail;
+      _pendingRequestedRank =
+          e.user?.requestedAcademicRank ?? _pendingRequestedRank;
+    } else if (code == 'APPROVAL_PENDING') {
+      _accountState = AccountState.approvalPending;
+      _pendingEmail = e.user?.emailPlaceholder ?? _pendingEmail;
+      _pendingRequestedRank =
+          e.user?.requestedAcademicRank ?? _pendingRequestedRank;
+    } else if (code == 'ACCOUNT_REJECTED') {
+      _accountState = AccountState.rejected;
+      _pendingEmail = e.user?.emailPlaceholder ?? _pendingEmail;
+    } else if (code == 'ACCOUNT_DEACTIVATED') {
+      _accountState = AccountState.deactivated;
+      _pendingEmail = e.user?.emailPlaceholder ?? _pendingEmail;
+    } else {
+      _accountState = AccountState.sessionExpired;
+    }
+    _statusMessage = e.message;
+  }
+
+  Future<void> saveServerEndpoint(String rawUrl) async {
+    final cleaned = rawUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    _serverUrl = cleaned;
+    _isLocalWorkspaceMode = false;
+    await _storage.writeServerUrl(cleaned);
+    notifyListeners();
+  }
+
+  Future<void> connectToServer(String rawUrl) async {
+    final cleaned = rawUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    _serverUrl = cleaned;
+    _isLocalWorkspaceMode = false;
+    _statusMessage = null;
+    if (_sessionToken == null) {
+      _accountState = AccountState.signedOut;
+    }
+    await _storage.writeServerUrl(cleaned);
+    notifyListeners();
+  }
+
+  Future<void> createLocalOfflineWorkspace({
+    required String displayName,
+    required String email,
+    required AcademicRank academicRank,
+    required String researchFocus,
+    required String groupName,
+    required String institution,
+    required String department,
+  }) async {
+    _isLocalWorkspaceMode = true;
+    _serverUrl = '';
+    _sessionToken = null;
+    _statusMessage = null;
+    _accountState = AccountState.approved;
+    userState.initializeLocalWorkspace(
+      displayName: displayName,
+      email: email,
+      academicRank: academicRank,
+      researchFocus: researchFocus,
+      groupName: groupName,
+      institution: institution,
+      department: department,
+    );
+    await _storage.writeServerUrl(localModeServerMarker);
+    await _storage.deleteSessionToken();
+    await _persistWorkspaceCache();
+    notifyListeners();
+  }
+
+  Future<({bool ok, String? errorMessage, AccountState nextState})> signIn({
+    required String email,
+    required String password,
+    String? overrideServerUrl,
+  }) async {
+    final targetServer =
+        (overrideServerUrl ?? _serverUrl).trim().replaceAll(RegExp(r'/+$'), '');
+    if (targetServer.isEmpty) {
+      return (
+        ok: false,
+        errorMessage: 'Configure your workspace server URL first.',
+        nextState: AccountState.signedOut,
+      );
+    }
+
+    _serverUrl = targetServer;
+    _isLocalWorkspaceMode = false;
+    await _storage.writeServerUrl(targetServer);
+
+    try {
+      final session = await _api.login(
+        serverUrl: targetServer,
+        email: email,
+        password: password,
+      );
+      _sessionToken = session.token;
+      _pendingEmail = session.user.emailPlaceholder;
+      await _storage.writeSessionToken(session.token);
+
+      final gd = _groupDetailsFromMap(session.groupDetails);
+      userState.applyServerUserSession(
+        currentUser: session.user,
+        groupDetails: gd,
+      );
+      _accountState = AccountState.approved;
+      _statusMessage = null;
+      _lastSyncedAt = DateTime.now();
+
+      await refreshWorkspaceSync(silent: true);
+      await _persistWorkspaceCache();
+      notifyListeners();
+      return (ok: true, errorMessage: null, nextState: AccountState.approved);
+    } on WtmgApiException catch (e) {
+      final code = e.code.toUpperCase();
+      _pendingEmail = e.user?.emailPlaceholder ?? email.trim().toLowerCase();
+      _pendingRequestedRank = e.user?.requestedAcademicRank;
+
+      if (code == 'EMAIL_UNVERIFIED') {
+        _accountState = AccountState.emailUnverified;
+      } else if (code == 'APPROVAL_PENDING') {
+        _accountState = AccountState.approvalPending;
+      } else if (code == 'ACCOUNT_REJECTED') {
+        _accountState = AccountState.rejected;
+      } else if (code == 'ACCOUNT_DEACTIVATED') {
+        _accountState = AccountState.deactivated;
+      } else {
+        _accountState = AccountState.signedOut;
+      }
+      _statusMessage = e.message;
+      notifyListeners();
+      return (ok: false, errorMessage: e.message, nextState: _accountState);
+    }
+  }
+
+  Future<({bool ok, String message, bool mailConfigured})> registerAccount({
+    required String displayName,
+    required String email,
+    required String password,
+    required AcademicRank requestedAcademicRank,
+    String requestedSupervisorId = '',
+    String note = '',
+  }) async {
+    if (!isServerConfigured) {
+      return (
+        ok: false,
+        message: 'Connect to your WTMG server before submitting a registration.',
+        mailConfigured: false,
+      );
+    }
+    try {
+      final res = await _api.register(
+        serverUrl: _serverUrl,
+        displayName: displayName,
+        email: email,
+        password: password,
+        requestedAcademicRank: requestedAcademicRank,
+        requestedSupervisorId: requestedSupervisorId,
+        note: note,
+      );
+      _pendingEmail = email.trim().toLowerCase();
+      _pendingRequestedRank = requestedAcademicRank;
+      _accountState = AccountState.emailUnverified;
+      _statusMessage = res.message;
+      notifyListeners();
+      return (ok: true, message: res.message, mailConfigured: res.mailConfigured);
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message, mailConfigured: false);
+    }
+  }
+
+  Future<({bool ok, String message, AccountState nextState})> verifyEmailToken(
+    String token,
+  ) async {
+    if (!isServerConfigured) {
+      return (
+        ok: false,
+        message: 'No server configured.',
+        nextState: _accountState,
+      );
+    }
+    try {
+      final res = await _api.verifyEmail(serverUrl: _serverUrl, token: token);
+      final user = res.user;
+      if (user != null) {
+        _pendingEmail = user.emailPlaceholder;
+        _pendingRequestedRank = user.requestedAcademicRank;
+        _accountState = user.accountStatus;
+        if (user.accountStatus == AccountState.approved &&
+            _sessionToken != null &&
+            userState.hasUsers) {
+          userState.applyServerUserSession(currentUser: user);
+          await _persistWorkspaceCache();
+        }
+      } else {
+        _accountState = AccountState.approvalPending;
+      }
+      _statusMessage = res.message;
+      notifyListeners();
+      return (ok: true, message: res.message, nextState: _accountState);
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message, nextState: _accountState);
+    }
+  }
+
+  Future<String> resendVerification(String email) async {
+    if (!isServerConfigured) return 'No server configured.';
+    try {
+      return await _api.resendVerification(serverUrl: _serverUrl, email: email);
+    } on WtmgApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<void> refreshSessionStatus() async {
+    if (!isServerConfigured || _sessionToken == null) return;
+    await _validateAndHydrateSession();
+    notifyListeners();
+  }
+
+  Future<void> refreshWorkspaceSync({bool silent = false}) async {
+    if (!isServerConfigured || _sessionToken == null) return;
+    _isSyncing = true;
+    if (!silent) notifyListeners();
+    try {
+      final payload = await _api.fetchWorkspaceSync(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+      );
+      _applyServerSyncPayload(payload);
+      _accountState = AccountState.approved;
+      _statusMessage = null;
+      _lastSyncedAt = DateTime.now();
+      await _persistWorkspaceCache();
+    } on WtmgApiException catch (e) {
+      if (e.isNetworkError) {
+        if (userState.hasUsers) {
+          _accountState = AccountState.offlineCached;
+          _statusMessage = 'Offline — synced changes will wait for reconnection.';
+        }
+      } else {
+        await _handleAuthRejection(e);
+      }
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
+    }
+  }
+
+  void _applyServerSyncPayload(Map<String, dynamic> payload) {
+    final rawCurrent = payload['currentUser'];
+    final rawUsers = payload['users'] as List<dynamic>? ?? const [];
+    final parsedUsers = rawUsers
+        .map((e) => AppUser.fromServerJson(e as Map<String, dynamic>))
+        .toList();
+    final gdMap = payload['groupDetails'] as Map<String, dynamic>?;
+    final gd = _groupDetailsFromMap(gdMap);
+
+    if (rawCurrent is Map<String, dynamic>) {
+      final current = AppUser.fromServerJson(rawCurrent);
+      userState.applyServerUserSession(
+        currentUser: current,
+        directoryUsers: parsedUsers,
+        groupDetails: gd,
+      );
+    } else if (parsedUsers.isNotEmpty) {
+      userState.setUsersFromServer(parsedUsers);
+      if (gd != null) userState.updateGroupDetails(gd);
+    }
+
+    final parsedCats = (payload['categories'] as List<dynamic>? ?? const []).map((c) {
+      final m = c as Map<String, dynamic>;
+      return Category(
+        id: m['id'] as String? ?? '',
+        name: m['name'] as String? ?? 'Category',
+        iconLabel:
+            (m['iconLabel'] as String?) ?? (m['icon_label'] as String?) ?? 'folder',
+        displayColor: Color(
+          ((m['displayColor'] ?? m['display_color']) as num?)?.toInt() ?? 0xFF0A6670,
+        ),
+        description: m['description'] as String? ?? '',
+      );
+    }).toList();
+
+    final parsedProjects =
+        (payload['projects'] as List<dynamic>? ?? const []).map((item) {
+      final m = item as Map<String, dynamic>;
+      final members = (m['members'] as List<dynamic>? ?? const []).map((mm) {
+        final mem = mm as Map<String, dynamic>;
+        final role = ProjectMemberRole.values.firstWhere(
+          (r) => r.name == (mem['role'] as String? ?? 'member'),
+          orElse: () => ProjectMemberRole.member,
+        );
+        return ProjectMemberAssignment(
+          userId: mem['userId'] as String? ?? '',
+          role: role,
+        );
+      }).toList();
+      return Project(
+        id: m['id'] as String? ?? '',
+        name: m['name'] as String? ?? 'Project',
+        description: m['description'] as String? ?? '',
+        ownerId: m['ownerId'] as String? ?? '',
+        startDate: DateTime.tryParse(m['startDate'] as String? ?? '') ?? DateTime.now(),
+        dueDate: DateTime.tryParse(m['dueDate'] as String? ?? '') ?? DateTime.now(),
+        progress: (m['progress'] as num?)?.toInt() ?? 0,
+        visibleToWholeGroup: m['visibleToWholeGroup'] as bool? ?? true,
+        visibilityLabel: m['visibilityLabel'] as String? ?? '',
+        members: members,
+      );
+    }).toList();
+
+    final parsedLists = (payload['lists'] as List<dynamic>? ?? const []).map((item) {
+      final m = item as Map<String, dynamic>;
+      final type = (m['type'] as String?) == 'personal'
+          ? WorkListType.personal
+          : WorkListType.work;
+      return WorkList(
+        id: m['id'] as String? ?? '',
+        name: m['name'] as String? ?? 'List',
+        description: m['description'] as String? ?? '',
+        type: type,
+        ownerId: m['ownerId'] as String? ?? '',
+        categoryId: m['categoryId'] as String? ?? '',
+        projectId: m['projectId'] as String?,
+        visibilityLabel: m['visibilityLabel'] as String? ?? '',
+        sharedWithUserIds:
+            (m['sharedWithUserIds'] as List<dynamic>? ?? const []).cast<String>(),
+        seniorVisibilityEnabled: m['seniorVisibilityEnabled'] as bool? ?? false,
+      );
+    }).toList();
+
+    final parsedTasks = (payload['tasks'] as List<dynamic>? ?? const []).map((item) {
+      final m = item as Map<String, dynamic>;
+      final status = TaskStatus.values.firstWhere(
+        (s) => s.name == (m['status'] as String? ?? 'todo'),
+        orElse: () => TaskStatus.todo,
+      );
+      final priority = TaskPriority.values.firstWhere(
+        (p) => p.name == (m['priority'] as String? ?? 'medium'),
+        orElse: () => TaskPriority.medium,
+      );
+      final decision = ReviewDecision.values.firstWhere(
+        (d) => d.name == (m['reviewDecision'] as String? ?? 'pending'),
+        orElse: () => ReviewDecision.pending,
+      );
+      return Task(
+        id: m['id'] as String? ?? '',
+        title: m['title'] as String? ?? 'Task',
+        description: m['description'] as String? ?? '',
+        listId: m['listId'] as String? ?? '',
+        projectId: m['projectId'] as String?,
+        ownerId: m['ownerId'] as String? ?? '',
+        status: status,
+        priority: priority,
+        categoryId: m['categoryId'] as String? ?? '',
+        startDate: DateTime.tryParse(m['startDate'] as String? ?? '') ?? DateTime.now(),
+        dueDate: DateTime.tryParse(m['dueDate'] as String? ?? '') ?? DateTime.now(),
+        dueTimeLabel: m['dueTimeLabel'] as String? ?? '17:00',
+        assigneeIds: (m['assigneeIds'] as List<dynamic>? ?? const []).cast<String>(),
+        collaboratorIds:
+            (m['collaboratorIds'] as List<dynamic>? ?? const []).cast<String>(),
+        reviewerIds: (m['reviewerIds'] as List<dynamic>? ?? const []).cast<String>(),
+        watcherIds: (m['watcherIds'] as List<dynamic>? ?? const []).cast<String>(),
+        dependencyIds:
+            (m['dependencyIds'] as List<dynamic>? ?? const []).cast<String>(),
+        restricted: m['restricted'] as bool? ?? false,
+        progress: (m['progress'] as num?)?.toInt() ?? 0,
+        reviewDecision: decision,
+        reviewNotes: m['reviewNotes'] as String?,
+      );
+    }).toList();
+
+    listState.replaceState(
+      lists: parsedLists,
+      categories: parsedCats,
+      projects: parsedProjects,
+    );
+    taskState.replaceState(
+      tasks: parsedTasks,
+      comments: taskState.allTasks.isEmpty ? const [] : const <TaskComment>[],
+    );
+  }
+
+  DemoGroupDetails? _groupDetailsFromMap(Map<String, dynamic>? gd) {
+    if (gd == null || gd.isEmpty) return null;
+    return userState.groupDetails.copyWith(
+      groupName: gd['groupName'] as String?,
+      institution: gd['institution'] as String?,
+      department: gd['department'] as String?,
+      policySummary: gd['policySummary'] as String?,
+      seniorVisibilityDefault: gd['seniorVisibilityDefault'] as bool?,
+      requireApprovalForNewMembers: gd['requireApprovalForNewMembers'] as bool?,
+    );
+  }
+
+  void _applyGroupDetailsMap(Map<String, dynamic>? gd) {
+    final parsed = _groupDetailsFromMap(gd);
+    if (parsed != null) {
+      userState.updateGroupDetails(parsed);
+    }
+  }
+
+  /// Signs out cleanly, clearing secure token and user-scoped cached data while
+  /// keeping the saved server URL intact unless [clearServerUrl] is requested.
+  Future<void> signOut({
+    bool allDevices = false,
+    bool clearServerUrl = false,
+  }) async {
+    final token = _sessionToken;
+    final srv = _serverUrl;
+    if (isServerConfigured && token != null && token.isNotEmpty) {
+      try {
+        await _api.logout(serverUrl: srv, token: token, allDevices: allDevices);
+      } catch (_) {
+        // Best effort server revocation; always clear local credentials.
+      }
+    }
+
+    await _storage.clearSessionAndCache(
+      clearServerUrl: clearServerUrl || _isLocalWorkspaceMode,
+    );
+
+    _sessionToken = null;
+    if (clearServerUrl || _isLocalWorkspaceMode) {
+      _serverUrl = '';
+    }
+    _isLocalWorkspaceMode = false;
+    _accountState = AccountState.signedOut;
+    _statusMessage = null;
+    _auditLogs = const [];
+    _systemStatus = const {};
+    userState.clearSessionUsers();
+    taskState.replaceState(tasks: const [], comments: const []);
+    listState.replaceState(lists: const [], categories: const [], projects: const []);
+    notificationState.reset();
+    notifyListeners();
+  }
+
+  Future<({bool ok, String message})> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      return (ok: false, message: 'Active server session required.');
+    }
+    try {
+      final msg = await _api.changePassword(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      return (ok: true, message: msg);
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<({bool ok, String message})> changeEmail({
+    required String currentPassword,
+    required String newEmail,
+  }) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      return (ok: false, message: 'Active server session required.');
+    }
+    try {
+      final msg = await _api.changeEmail(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        currentPassword: currentPassword,
+        newEmail: newEmail,
+      );
+      return (ok: true, message: msg);
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<({bool ok, String message})> requestPasswordReset(String email) async {
+    if (!isServerConfigured) {
+      return (ok: false, message: 'Configure your workspace server first.');
+    }
+    try {
+      final msg = await _api.requestPasswordReset(
+        serverUrl: _serverUrl,
+        email: email,
+      );
+      return (ok: true, message: msg);
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<({bool ok, String message})> resetPasswordWithToken({
+    required String token,
+    required String newPassword,
+  }) async {
+    if (!isServerConfigured) {
+      return (ok: false, message: 'Configure your workspace server first.');
+    }
+    try {
+      final msg = await _api.resetPassword(
+        serverUrl: _serverUrl,
+        token: token,
+        newPassword: newPassword,
+      );
+      return (ok: true, message: msg);
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<({bool ok, String message})> updateOwnProfile({
+    required String displayName,
+    required String researchFocus,
+  }) async {
+    if (_isLocalWorkspaceMode || !isServerConfigured || _sessionToken == null) {
+      userState.updateCurrentUserProfile(
+        displayName: displayName,
+        researchFocus: researchFocus,
+      );
+      await _persistWorkspaceCache();
+      return (ok: true, message: 'Profile saved locally.');
+    }
+    try {
+      final updated = await _api.updateOwnProfile(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        displayName: displayName,
+        researchFocus: researchFocus,
+      );
+      userState.upsertUserFromServer(updated);
+      await _persistWorkspaceCache();
+      return (ok: true, message: 'Profile updated on server.');
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  // --- Server-enforced Admin Methods ---
+
+  Future<String?> loadAdminApprovals() async {
+    if (!isServerConfigured || _sessionToken == null) return null;
+    try {
+      final rows = await _api.fetchApprovals(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+      );
+      final parsed = rows.map((r) {
+        final approvedRaw = r['approved_academic_rank'] as String?;
+        return DemoPendingApproval(
+          id: r['id'] as String? ?? '',
+          userId: r['user_id'] as String? ?? '',
+          displayName: r['display_name'] as String? ?? 'Applicant',
+          emailPlaceholder: r['normalized_email'] as String? ?? '',
+          requestedRank:
+              parseAcademicRankWire(r['requested_academic_rank'] as String?),
+          approvedRank: approvedRaw == null || approvedRaw.isEmpty
+              ? null
+              : parseAcademicRankWire(approvedRaw),
+          requestedSupervisorId:
+              r['requested_supervisor_id'] as String? ?? '',
+          submittedAtLabel: r['created_at'] as String? ?? '',
+          note: r['note'] as String? ?? '',
+          status: r['status'] as String? ?? 'pending',
+          decidedBy: r['decided_by'] as String?,
+        );
+      }).toList();
+      userState.setApprovals(parsed);
+      return null;
+    } on WtmgApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<({bool ok, String message})> decideApproval({
+    required String approvalId,
+    required String decision,
+    AcademicRank? approvedRank,
+  }) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      return (ok: false, message: 'Server connection required.');
+    }
+    try {
+      await _api.decideApproval(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        approvalId: approvalId,
+        decision: decision,
+        approvedRank: approvedRank,
+      );
+      await loadAdminApprovals();
+      await loadAdminUsers();
+      return (
+        ok: true,
+        message: decision == 'approve'
+            ? 'Member approved and activated.'
+            : 'Registration request rejected.',
+      );
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<String?> loadAdminUsers() async {
+    if (!isServerConfigured || _sessionToken == null) return null;
+    try {
+      final serverUsers = await _api.fetchAdminUsers(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+      );
+      userState.setUsersFromServer(serverUsers);
+      return null;
+    } on WtmgApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<({bool ok, String message})> updateMemberApprovedRank({
+    required String userId,
+    required AcademicRank approvedRank,
+  }) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      return (ok: false, message: 'Server connection required.');
+    }
+    try {
+      final updated = await _api.updateMemberRank(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        userId: userId,
+        approvedRank: approvedRank,
+      );
+      userState.upsertUserFromServer(updated);
+      await _persistWorkspaceCache();
+      return (
+        ok: true,
+        message:
+            'Updated ${updated.displayName} to ${updated.academicRank.label}.',
+      );
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<({bool ok, String message})> deactivateMember(String userId) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      return (ok: false, message: 'Server connection required.');
+    }
+    try {
+      final updated = await _api.deactivateMember(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        userId: userId,
+      );
+      userState.upsertUserFromServer(updated);
+      return (ok: true, message: '${updated.displayName} has been deactivated.');
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<({bool ok, String message})> createServerCategory(Category category) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      listState.addCategory(category);
+      await _persistWorkspaceCache();
+      return (ok: true, message: 'Category added locally.');
+    }
+    try {
+      final res = await _api.createCategory(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        name: category.name,
+        iconLabel: category.iconLabel,
+        description: category.description,
+        displayColor: category.displayColor.toARGB32(),
+      );
+      final raw = res['category'] as Map<String, dynamic>?;
+      final created = raw == null
+          ? category
+          : Category(
+              id: raw['id'] as String? ?? category.id,
+              name: raw['name'] as String? ?? category.name,
+              iconLabel: raw['iconLabel'] as String? ?? category.iconLabel,
+              displayColor: Color(
+                (raw['displayColor'] as num?)?.toInt() ??
+                    category.displayColor.toARGB32(),
+              ),
+              description: raw['description'] as String? ?? category.description,
+            );
+      listState.addCategory(created);
+      await _persistWorkspaceCache();
+      return (ok: true, message: 'Category "${created.name}" created.');
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<({bool ok, String message})> deleteServerCategory(String categoryId) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      listState.deleteCategory(categoryId);
+      await _persistWorkspaceCache();
+      return (ok: true, message: 'Category removed.');
+    }
+    try {
+      await _api.deleteCategory(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        categoryId: categoryId,
+      );
+      listState.deleteCategory(categoryId);
+      await _persistWorkspaceCache();
+      return (ok: true, message: 'Category removed.');
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<({bool ok, String message})> saveGroupDetails(
+    DemoGroupDetails next,
+  ) async {
+    if (!isServerConfigured || _sessionToken == null) {
+      userState.updateGroupDetails(next);
+      await _persistWorkspaceCache();
+      return (ok: true, message: 'Group details updated locally.');
+    }
+    try {
+      await _api.updateGroupDetails(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+        details: {
+          'groupName': next.groupName,
+          'institution': next.institution,
+          'department': next.department,
+          'policySummary': next.policySummary,
+          'seniorVisibilityDefault': next.seniorVisibilityDefault,
+          'requireApprovalForNewMembers': next.requireApprovalForNewMembers,
+        },
+      );
+      userState.updateGroupDetails(next);
+      await _persistWorkspaceCache();
+      return (ok: true, message: 'Group policy and identity saved.');
+    } on WtmgApiException catch (e) {
+      return (ok: false, message: e.message);
+    }
+  }
+
+  Future<String?> loadAuditLogs() async {
+    if (!isServerConfigured || _sessionToken == null) return null;
+    try {
+      _auditLogs = await _api.fetchAuditLogs(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+      );
+      notifyListeners();
+      return null;
+    } on WtmgApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<String?> loadSystemStatus() async {
+    if (!isServerConfigured || _sessionToken == null) return null;
+    try {
+      _systemStatus = await _api.fetchSystemStatus(
+        serverUrl: _serverUrl,
+        token: _sessionToken!,
+      );
+      notifyListeners();
+      return null;
+    } on WtmgApiException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<void> _persistWorkspaceCache() async {
+    try {
+      if (!userState.hasUsers) return;
+      await _storage.writeCachedWorkspaceJson(exportWorkspaceJson());
+    } catch (_) {
+      // Cache persistence is best-effort.
+    }
+  }
+
   void setPlaceholderServerUrl(String url) {
-    _placeholderServerUrl = url;
+    _serverUrl = url.trim();
     notifyListeners();
   }
 
@@ -96,11 +1070,13 @@ class AppState extends ChangeNotifier {
   void deleteListAndTasks(String listId) {
     taskState.deleteTasksForList(listId);
     listState.deleteList(listId);
+    _persistWorkspaceCache();
   }
 
   void deleteProjectAndUnlink(String projectId) {
     taskState.clearProjectFromTasks(projectId);
     listState.deleteProject(projectId);
+    _persistWorkspaceCache();
   }
 
   WorkList createListFromTemplate(ListTemplate template, {String? customName}) {
@@ -159,6 +1135,7 @@ class AppState extends ChangeNotifier {
         restricted: false,
       );
     }
+    _persistWorkspaceCache();
     return created;
   }
 
@@ -174,20 +1151,7 @@ class AppState extends ChangeNotifier {
             userState.groupDetails.requireApprovalForNewMembers,
       },
       'currentUserId': userState.currentUser.id,
-      'users': userState.users
-          .map((u) => {
-                'id': u.id,
-                'displayName': u.displayName,
-                'emailPlaceholder': u.emailPlaceholder,
-                'academicRank': u.academicRank.name,
-                'adminRoles': u.adminRoles.map((r) => r.name).toList(),
-                'avatarColor': u.avatarColor.toARGB32(),
-                'supervisorIds': u.supervisorIds,
-                'coSupervisorIds': u.coSupervisorIds,
-                'mentorIds': u.mentorIds,
-                'researchFocus': u.researchFocus,
-              })
-          .toList(),
+      'users': userState.users.map((u) => u.toJson()).toList(),
       'categories': listState.categories
           .map((c) => {
                 'id': c.id,
@@ -262,40 +1226,21 @@ class AppState extends ChangeNotifier {
       final rawUsers = (data['users'] as List<dynamic>? ?? []);
       if (rawUsers.isEmpty) return false;
 
-      final parsedUsers = rawUsers.map((item) {
-        final m = item as Map<String, dynamic>;
-        final rankName = m['academicRank'] as String? ?? 'other';
-        final rank = AcademicRank.values.firstWhere(
-          (e) => e.name == rankName,
-          orElse: () => AcademicRank.other,
-        );
-        final roleNames = (m['adminRoles'] as List<dynamic>? ?? []).cast<String>();
-        final roles = roleNames
-            .map((rn) => AdminRole.values.where((r) => r.name == rn))
-            .expand((e) => e)
-            .toList();
-        return AppUser(
-          id: m['id'] as String,
-          displayName: m['displayName'] as String? ?? 'Member',
-          emailPlaceholder: m['emailPlaceholder'] as String? ?? '',
-          academicRank: rank,
-          adminRoles: roles,
-          avatarColor: Color((m['avatarColor'] as int?) ?? 0xFF1D4ED8),
-          supervisorIds: (m['supervisorIds'] as List<dynamic>? ?? []).cast<String>(),
-          coSupervisorIds: (m['coSupervisorIds'] as List<dynamic>? ?? []).cast<String>(),
-          mentorIds: (m['mentorIds'] as List<dynamic>? ?? []).cast<String>(),
-          researchFocus: m['researchFocus'] as String? ?? '',
-        );
-      }).toList();
+      final parsedUsers = rawUsers
+          .map((item) => AppUser.fromServerJson(item as Map<String, dynamic>))
+          .toList();
 
       final rawCats = (data['categories'] as List<dynamic>? ?? []);
       final parsedCats = rawCats.map((item) {
         final m = item as Map<String, dynamic>;
         return Category(
-          id: m['id'] as String,
+          id: m['id'] as String? ?? '',
           name: m['name'] as String? ?? 'Category',
-          iconLabel: m['iconLabel'] as String? ?? 'folder',
-          displayColor: Color((m['displayColor'] as int?) ?? 0xFF1D4ED8),
+          iconLabel:
+              (m['iconLabel'] as String?) ?? (m['icon_label'] as String?) ?? 'folder',
+          displayColor: Color(
+            ((m['displayColor'] ?? m['display_color']) as num?)?.toInt() ?? 0xFF1D4ED8,
+          ),
           description: m['description'] as String? ?? '',
         );
       }).toList();
@@ -310,20 +1255,23 @@ class AppState extends ChangeNotifier {
             orElse: () => ProjectMemberRole.member,
           );
           return ProjectMemberAssignment(
-            userId: mem['userId'] as String,
+            userId: mem['userId'] as String? ?? '',
             role: role,
           );
         }).toList();
         return Project(
-          id: m['id'] as String,
+          id: m['id'] as String? ?? '',
           name: m['name'] as String? ?? 'Project',
           description: m['description'] as String? ?? '',
           ownerId: m['ownerId'] as String? ?? parsedUsers.first.id,
-          startDate: DateTime.tryParse(m['startDate'] as String? ?? '') ?? DateTime.now(),
-          dueDate: DateTime.tryParse(m['dueDate'] as String? ?? '') ?? DateTime.now(),
+          startDate:
+              DateTime.tryParse(m['startDate'] as String? ?? '') ?? DateTime.now(),
+          dueDate:
+              DateTime.tryParse(m['dueDate'] as String? ?? '') ?? DateTime.now(),
           progress: (m['progress'] as num?)?.toInt() ?? 0,
           visibleToWholeGroup: m['visibleToWholeGroup'] as bool? ?? true,
-          visibilityLabel: m['visibilityLabel'] as String? ?? 'Visible to whole group',
+          visibilityLabel:
+              m['visibilityLabel'] as String? ?? 'Visible to whole group',
           members: members,
         );
       }).toList();
@@ -335,7 +1283,7 @@ class AppState extends ChangeNotifier {
             ? WorkListType.personal
             : WorkListType.work;
         return WorkList(
-          id: m['id'] as String,
+          id: m['id'] as String? ?? '',
           name: m['name'] as String? ?? 'List',
           description: m['description'] as String? ?? '',
           type: type,
@@ -365,7 +1313,7 @@ class AppState extends ChangeNotifier {
           orElse: () => ReviewDecision.pending,
         );
         return Task(
-          id: m['id'] as String,
+          id: m['id'] as String? ?? '',
           title: m['title'] as String? ?? 'Task',
           description: m['description'] as String? ?? '',
           listId: m['listId'] as String? ?? '',
@@ -374,8 +1322,10 @@ class AppState extends ChangeNotifier {
           status: status,
           priority: priority,
           categoryId: m['categoryId'] as String? ?? '',
-          startDate: DateTime.tryParse(m['startDate'] as String? ?? '') ?? DateTime.now(),
-          dueDate: DateTime.tryParse(m['dueDate'] as String? ?? '') ?? DateTime.now(),
+          startDate:
+              DateTime.tryParse(m['startDate'] as String? ?? '') ?? DateTime.now(),
+          dueDate:
+              DateTime.tryParse(m['dueDate'] as String? ?? '') ?? DateTime.now(),
           dueTimeLabel: m['dueTimeLabel'] as String? ?? '17:00',
           assigneeIds: (m['assigneeIds'] as List<dynamic>? ?? []).cast<String>(),
           collaboratorIds:
@@ -432,7 +1382,14 @@ class AppState extends ChangeNotifier {
     listState.reset();
     notificationState.reset();
     _releases = List<DemoAppRelease>.from(DemoData.releases);
-    _placeholderServerUrl = '';
+    _serverUrl = '';
+    _sessionToken = null;
+    _isLocalWorkspaceMode = false;
+    _accountState = AccountState.signedOut;
+    _statusMessage = null;
+    _auditLogs = const [];
+    _systemStatus = const {};
+    _storage.clearSessionAndCache(clearServerUrl: true);
     notifyListeners();
   }
 
@@ -446,6 +1403,7 @@ class AppState extends ChangeNotifier {
     taskState.dispose();
     listState.dispose();
     notificationState.dispose();
+    _api.dispose();
     super.dispose();
   }
 }

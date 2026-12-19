@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../../app/app_theme.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
@@ -49,6 +50,21 @@ class ReportsScreen extends StatelessWidget {
         .where((t) => t.reviewDecision == ReviewDecision.pending)
         .length;
 
+    final overdueOrBlocked = tasks
+        .where((t) => t.isOverdue(today) || t.status == TaskStatus.blocked)
+        .length;
+    final reviewOrDue = tasks
+        .where(
+          (t) =>
+              t.status != TaskStatus.done &&
+              !t.isOverdue(today) &&
+              t.status != TaskStatus.blocked &&
+              (t.status == TaskStatus.inReview || t.isDueToday(today)),
+        )
+        .length;
+    final activeSteady =
+        (total - done - overdueOrBlocked - reviewOrDue).clamp(0, total);
+
     final completionRate = total == 0 ? 0 : ((done / total) * 100).round();
     final avgProgress = total == 0
         ? 0
@@ -70,7 +86,10 @@ class ReportsScreen extends StatelessWidget {
     return _ProductivityMetrics(
       totalTasks: total,
       doneTasks: done,
+      activeSteadyTasks: activeSteady,
+      reviewOrDueTasks: reviewOrDue,
       overdueTasks: overdue,
+      overdueOrBlockedTasks: overdueOrBlocked,
       inReviewTasks: inReview,
       pendingReviews: pendingReviews,
       completionRate: completionRate,
@@ -217,225 +236,228 @@ class ReportsScreen extends StatelessWidget {
               width: double.maxFinite,
               child: SingleChildScrollView(
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Formatted summary generated from your visible tasks, subtasks, and projects.',
-                    style: dTheme.textTheme.bodySmall?.copyWith(
-                      color: dTheme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
-                    ),
-                    child: DefaultTextStyle(
-                      style: const TextStyle(
-                        color: Color(0xFF0F172A),
-                        fontSize: 12,
-                        height: 1.4,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Formatted summary generated from your visible tasks, subtasks, and projects.',
+                      style: dTheme.textTheme.bodySmall?.copyWith(
+                        color: dTheme.colorScheme.onSurfaceVariant,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      'RESEARCH PRODUCTIVITY REPORT',
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF1D4ED8),
-                                        letterSpacing: 0.4,
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFD6DEDC)),
+                      ),
+                      child: DefaultTextStyle(
+                        style: const TextStyle(
+                          color: Color(0xFF122B33),
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'RESEARCH PRODUCTIVITY REPORT',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF0A6670),
+                                          letterSpacing: 0.4,
+                                        ),
                                       ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        group.groupName,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF395259),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEAF4F4),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: const Color(0xFF0A6670),
                                     ),
-                                    const SizedBox(height: 2),
+                                  ),
+                                  child: const Text(
+                                    'REPORT',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF0A6670),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Prepared for: ${user.displayName} (${user.academicRank.label})  ·  Date: $todayStr',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF58707A),
+                              ),
+                            ),
+                            const Divider(height: 20, color: Color(0xFFD6DEDC)),
+                            const Text(
+                              '1. Productivity Metrics Summary',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF122B33),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            LayoutBuilder(
+                              builder: (context, boxConstraints) {
+                                final twoCol = boxConstraints.maxWidth >= 340;
+                                final itemWidth = twoCol
+                                    ? (boxConstraints.maxWidth - 12) / 2
+                                    : boxConstraints.maxWidth;
+                                return Wrap(
+                                  spacing: 12,
+                                  runSpacing: 8,
+                                  children: [
+                                    _PdfMetricBox(
+                                      width: itemWidth,
+                                      label: 'Completion Rate',
+                                      value:
+                                          '${metrics.completionRate}% (${metrics.doneTasks}/${metrics.totalTasks})',
+                                    ),
+                                    _PdfMetricBox(
+                                      width: itemWidth,
+                                      label: 'Avg Task Progress',
+                                      value: '${metrics.avgTaskProgress}%',
+                                    ),
+                                    _PdfMetricBox(
+                                      width: itemWidth,
+                                      label: 'Subtasks Done',
+                                      value:
+                                          '${metrics.doneSubtasks}/${metrics.totalSubtasks}',
+                                    ),
+                                    _PdfMetricBox(
+                                      width: itemWidth,
+                                      label: 'Overdue / Reviews',
+                                      value:
+                                          '${metrics.overdueTasks} overdue · ${metrics.pendingReviews} reviews',
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            const Text(
+                              '2. Priority & Status Distribution',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF122B33),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            ...TaskPriority.values.map((p) {
+                              final count = appState.visibleTasks
+                                  .where((t) => t.priority == p)
+                                  .length;
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 2),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(child: Text('${p.label} priority')),
                                     Text(
-                                      group.groupName,
+                                      '$count tasks',
                                       style: const TextStyle(
-                                        fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF334155),
                                       ),
                                     ),
                                   ],
                                 ),
+                              );
+                            }),
+                            const SizedBox(height: 14),
+                            const Text(
+                              '3. Category Completion & Projects',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF122B33),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
+                            ),
+                            const SizedBox(height: 6),
+                            ...appState.listState.categories.map((cat) {
+                              final catTasks = appState.visibleTasks
+                                  .where((t) => t.categoryId == cat.id)
+                                  .toList();
+                              final catDone = catTasks
+                                  .where((t) => t.status == TaskStatus.done)
+                                  .length;
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 2),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(child: Text(cat.name)),
+                                    Text(
+                                      '$catDone / ${catTasks.length} done',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: const Color(0xFF2563EB),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'REPORT',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF1D4ED8),
-                                  ),
+                              );
+                            }),
+                            if (appState.visibleProjects.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'Visible Projects Avg Progress: ${metrics.avgProjectProgress}% across ${metrics.visibleProjectCount} project(s)',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF58707A),
                                 ),
                               ),
                             ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Prepared for: ${user.displayName} (${user.academicRank.label})  ·  Date: $todayStr',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF475569),
-                            ),
-                          ),
-                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
-                          const Text(
-                            '1. Productivity Metrics Summary',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          LayoutBuilder(
-                            builder: (context, boxConstraints) {
-                              final twoCol = boxConstraints.maxWidth >= 340;
-                              final itemWidth = twoCol
-                                  ? (boxConstraints.maxWidth - 12) / 2
-                                  : boxConstraints.maxWidth;
-                              return Wrap(
-                                spacing: 12,
-                                runSpacing: 8,
-                                children: [
-                                  _PdfMetricBox(
-                                    width: itemWidth,
-                                    label: 'Completion Rate',
-                                    value:
-                                        '${metrics.completionRate}% (${metrics.doneTasks}/${metrics.totalTasks})',
-                                  ),
-                                  _PdfMetricBox(
-                                    width: itemWidth,
-                                    label: 'Avg Task Progress',
-                                    value: '${metrics.avgTaskProgress}%',
-                                  ),
-                                  _PdfMetricBox(
-                                    width: itemWidth,
-                                    label: 'Subtasks Done',
-                                    value:
-                                        '${metrics.doneSubtasks}/${metrics.totalSubtasks}',
-                                  ),
-                                  _PdfMetricBox(
-                                    width: itemWidth,
-                                    label: 'Overdue / Reviews',
-                                    value:
-                                        '${metrics.overdueTasks} overdue · ${metrics.pendingReviews} reviews',
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                          const Text(
-                            '2. Priority & Status Distribution',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          ...TaskPriority.values.map((p) {
-                            final count = appState.visibleTasks
-                                .where((t) => t.priority == p)
-                                .length;
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(child: Text('${p.label} priority')),
-                                  Text(
-                                    '$count tasks',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                          const SizedBox(height: 14),
-                          const Text(
-                            '3. Category Completion & Projects',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          ...appState.listState.categories.map((cat) {
-                            final catTasks = appState.visibleTasks
-                                .where((t) => t.categoryId == cat.id)
-                                .toList();
-                            final catDone = catTasks
-                                .where((t) => t.status == TaskStatus.done)
-                                .length;
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(child: Text(cat.name)),
-                                  Text(
-                                    '$catDone / ${catTasks.length} done',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                          if (appState.visibleProjects.isNotEmpty) ...[
-                            const SizedBox(height: 8),
+                            const Divider(height: 20, color: Color(0xFFD6DEDC)),
                             Text(
-                              'Visible Projects Avg Progress: ${metrics.avgProjectProgress}% across ${metrics.visibleProjectCount} project(s)',
+                              'Filename: $fileName · Confidential/restricted items hidden by active role.',
                               style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF475569),
+                                fontSize: 10,
+                                color: Color(0xFF58707A),
                               ),
                             ),
                           ],
-                          const Divider(height: 20, color: Color(0xFFE2E8F0)),
-                          Text(
-                            'Filename: $fileName · Confidential/restricted items hidden by active role.',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              color: Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
                   ],
                 ),
               ),
@@ -480,6 +502,11 @@ class ReportsScreen extends StatelessWidget {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final success = AppColors.success(isDark);
+    final warning = AppColors.warning(isDark);
+    final danger = AppColors.danger(isDark);
+    final violet = AppColors.violet(isDark);
     final visibleTasks = appState.visibleTasks;
     final metrics = _computeMetrics(appState);
 
@@ -503,18 +530,15 @@ class ReportsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               AppCard(
-                backgroundColor:
-                    isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
-                borderColor: AppColors.royalBlue.withAlpha(isDark ? 110 : 85),
+                backgroundColor: AppColors.subtleSurface(isDark),
+                borderColor: accent.withAlpha(isDark ? 110 : 85),
                 showShadow: false,
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
                     Icon(
                       Icons.analytics_outlined,
-                      color: isDark
-                          ? AppColors.royalBlueBright
-                          : AppColors.royalBlue,
+                      color: accent,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -536,29 +560,25 @@ class ReportsScreen extends StatelessWidget {
                       label: 'Visible Tasks',
                       value: '${metrics.totalTasks}',
                       icon: Icons.task_alt_rounded,
-                      color: isDark
-                          ? AppColors.royalBlueBright
-                          : AppColors.royalBlue,
+                      color: accent,
                     ),
                     _ReportMetric(
                       label: 'Completion Rate',
                       value: '${metrics.completionRate}%',
                       icon: Icons.verified_outlined,
-                      color: AppColors.successGreen,
+                      color: success,
                     ),
                     _ReportMetric(
                       label: 'Overdue',
                       value: '${metrics.overdueTasks}',
                       icon: Icons.schedule_rounded,
-                      color: metrics.overdueTasks > 0
-                          ? theme.colorScheme.error
-                          : AppColors.successGreen,
+                      color: metrics.overdueTasks > 0 ? danger : success,
                     ),
                     _ReportMetric(
                       label: 'Avg Progress',
                       value: '${metrics.avgTaskProgress}%',
                       icon: Icons.trending_up_rounded,
-                      color: AppColors.violetAccent,
+                      color: violet,
                     ),
                   ];
 
@@ -603,6 +623,23 @@ class ReportsScreen extends StatelessWidget {
                   );
                 },
               ),
+              if (metrics.totalTasks > 0) ...[
+                const SizedBox(height: 16),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppSectionHeader(title: 'Workload Health'),
+                      WorkloadGauge(
+                        doneCount: metrics.doneTasks,
+                        activeCount: metrics.activeSteadyTasks,
+                        reviewCount: metrics.reviewOrDueTasks,
+                        overdueCount: metrics.overdueOrBlockedTasks,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               const AppSectionHeader(
                 title: 'Status Breakdown',
@@ -610,7 +647,8 @@ class ReportsScreen extends StatelessWidget {
               Text(
                 '${metrics.inReviewTasks} in review · ${metrics.doneSubtasks}/${metrics.totalSubtasks} subtasks complete',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: AppColors.mutedText(isDark),
+                  fontFeatures: AppTheme.tabularFeatures,
                 ),
               ),
               const SizedBox(height: 10),
@@ -640,11 +678,11 @@ class ReportsScreen extends StatelessWidget {
                         ? 0
                         : ((count / metrics.totalTasks) * 100).round();
                     final barColor = switch (status) {
-                      TaskStatus.done => AppColors.successGreen,
-                      TaskStatus.blocked => AppColors.dangerRed,
-                      TaskStatus.inReview => AppColors.violetAccent,
-                      TaskStatus.inProgress => AppColors.royalBlue,
-                      TaskStatus.todo => AppColors.warningAmber,
+                      TaskStatus.done => success,
+                      TaskStatus.blocked => danger,
+                      TaskStatus.inReview => violet,
+                      TaskStatus.inProgress => accent,
+                      TaskStatus.todo => warning,
                     };
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
@@ -663,7 +701,8 @@ class ReportsScreen extends StatelessWidget {
                               Text(
                                 '$count / ${metrics.totalTasks}',
                                 style: theme.textTheme.labelMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  color: AppColors.mutedText(isDark),
+                                  fontFeatures: AppTheme.tabularFeatures,
                                 ),
                               ),
                             ],
@@ -695,7 +734,7 @@ class ReportsScreen extends StatelessWidget {
                       if (i > 0)
                         Divider(
                           height: 1,
-                          color: theme.colorScheme.outlineVariant,
+                          color: AppColors.border(isDark),
                         ),
                       Builder(
                         builder: (context) {
@@ -727,6 +766,7 @@ class ReportsScreen extends StatelessWidget {
                               '${catTasks.length}',
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
+                                fontFeatures: AppTheme.tabularFeatures,
                               ),
                             ),
                           );
@@ -748,7 +788,10 @@ class _ProductivityMetrics {
   const _ProductivityMetrics({
     required this.totalTasks,
     required this.doneTasks,
+    required this.activeSteadyTasks,
+    required this.reviewOrDueTasks,
     required this.overdueTasks,
+    required this.overdueOrBlockedTasks,
     required this.inReviewTasks,
     required this.pendingReviews,
     required this.completionRate,
@@ -761,7 +804,10 @@ class _ProductivityMetrics {
 
   final int totalTasks;
   final int doneTasks;
+  final int activeSteadyTasks;
+  final int reviewOrDueTasks;
   final int overdueTasks;
+  final int overdueOrBlockedTasks;
   final int inReviewTasks;
   final int pendingReviews;
   final int completionRate;
@@ -789,9 +835,9 @@ class _PdfMetricBox extends StatelessWidget {
       width: width,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: const Color(0xFFF2F5F4),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: const Color(0xFFD6DEDC)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -800,7 +846,7 @@ class _PdfMetricBox extends StatelessWidget {
             label,
             style: const TextStyle(
               fontSize: 10,
-              color: Color(0xFF64748B),
+              color: Color(0xFF58707A),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -809,8 +855,9 @@ class _PdfMetricBox extends StatelessWidget {
             value,
             style: const TextStyle(
               fontSize: 13,
-              color: Color(0xFF0F172A),
+              color: Color(0xFF122B33),
               fontWeight: FontWeight.w700,
+              fontFeatures: AppTheme.tabularFeatures,
             ),
           ),
         ],
@@ -835,6 +882,7 @@ class _ReportMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return AppCard(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -849,6 +897,7 @@ class _ReportMetric extends StatelessWidget {
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: color,
+                    fontFeatures: AppTheme.tabularFeatures,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -859,7 +908,7 @@ class _ReportMetric extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: color.withAlpha(22),
+                  color: color.withAlpha(24),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, size: 17, color: color),
@@ -870,7 +919,7 @@ class _ReportMetric extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: AppColors.mutedText(isDark),
               fontWeight: FontWeight.w600,
             ),
             maxLines: 1,

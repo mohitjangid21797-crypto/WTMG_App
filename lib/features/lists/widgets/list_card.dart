@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../app/app_theme.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/navigation/route_names.dart';
 import '../../../core/widgets/editorial_hero_widgets.dart';
@@ -38,37 +39,28 @@ class ListCard extends StatelessWidget {
             .firstOrNull;
 
     final isPersonal = workList.type == WorkListType.personal;
-    final blueAccent =
-        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
-    final accentColor = isPersonal ? AppColors.violetAccent : blueAccent;
-    final cardBg = usePeachTone
-        ? (isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft)
-        : (isDark ? AppColors.darkSurface : Colors.white);
+    final accent = AppColors.accent(isDark);
+    final violet = AppColors.violet(isDark);
+    final success = AppColors.progress(isDark);
+    final accentColor = isPersonal ? violet : accent;
+    final cardBg = AppColors.surface(isDark);
+    final muted = AppColors.mutedText(isDark);
 
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: usePeachTone
-              ? blueAccent.withAlpha(110)
-              : theme.colorScheme.outlineVariant,
+          color: AppColors.border(isDark),
         ),
-        boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.black.withAlpha(55),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: AppColors.charcoalInk.withAlpha(8),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? Colors.black : AppColors.navyPrimary)
+                .withAlpha(isDark ? 65 : 10),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -76,126 +68,136 @@ class ListCard extends StatelessWidget {
         child: InkWell(
           onTap: () => Navigator.of(context)
               .pushNamed(RouteNames.listDetail, arguments: workList.id),
-          child: IntrinsicHeight(
-            child: Row(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(width: 4.5, color: accentColor),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(15),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.darkSurfaceSubtle
-                                    : AppColors.iceBlueSoft,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                isPersonal
-                                    ? Icons.lock_person_outlined
-                                    : Icons.groups_outlined,
-                                size: 20,
-                                color: accentColor,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    workList.name,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15.5,
-                                      color: isDark
-                                          ? Colors.white
-                                          : AppColors.charcoalInk,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    [
-                                      workList.visibilityLabel,
-                                      ?category?.name,
-                                    ].join(' · '),
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (workList.description.trim().isNotEmpty) ...[
-                          const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: AppColors.subtleSurface(isDark),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        isPersonal
+                            ? Icons.lock_person_outlined
+                            : Icons.groups_outlined,
+                        size: 20,
+                        color: accentColor,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            workList.description,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                            workList.name,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15.5,
+                              color: AppColors.primaryText(isDark),
                             ),
-                            maxLines: 2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            [
+                              workList.visibilityLabel,
+                              ?category?.name,
+                            ].join(' · '),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: muted,
+                            ),
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],
-                        if (taskCount > 0) ...[
-                          const SizedBox(height: 10),
-                          SegmentedProgressBar(
-                            progress: completionPercent,
-                            height: 6.5,
-                            activeColor: completionPercent >= 100
-                                ? AppColors.successGreen
-                                : accentColor,
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (owner != null)
-                              Text(
-                                'Owner: ${owner.displayName}',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            if (linkedProject != null)
-                              StatusChip(
-                                label: linkedProject.name,
-                                color: blueAccent,
-                                icon: Icons.workspaces_outline,
-                              ),
-                            StatusChip(
-                              label: taskCount == 0
-                                  ? '0 tasks'
-                                  : '$doneCount/$taskCount done',
-                              color: completionPercent >= 100 && taskCount > 0
-                                  ? AppColors.successGreen
-                                  : accentColor,
-                              icon: Icons.check_circle_outline_rounded,
-                            ),
-                          ],
-                        ),
-                      ],
+                      ),
                     ),
+                    Icon(
+                      Icons.more_vert_rounded,
+                      size: 18,
+                      color: muted,
+                    ),
+                  ],
+                ),
+                if (workList.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    workList.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: muted,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                ],
+                if (taskCount > 0) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Progress',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        '$completionPercent%',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: AppColors.primaryText(isDark),
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  SegmentedProgressBar(
+                    progress: completionPercent,
+                    height: 6,
+                    activeColor: success,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (owner != null)
+                      Text(
+                        'Owner: ${owner.displayName}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    if (linkedProject != null)
+                      StatusChip(
+                        label: linkedProject.name,
+                        color: accent,
+                        useDot: true,
+                      ),
+                    StatusChip(
+                      label: taskCount == 0
+                          ? '0 tasks'
+                          : '$doneCount/$taskCount done',
+                      color: completionPercent >= 100 && taskCount > 0
+                          ? success
+                          : accentColor,
+                      useDot: true,
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
@@ -33,6 +35,8 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final muted = AppColors.mutedText(isDark);
     final q = _controller.text.trim().toLowerCase();
 
     final matchingTasks = appState.visibleTasks.where((t) {
@@ -99,25 +103,45 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: Text('Tasks (${matchingTasks.length})'),
+                      label: Text(
+                        'Tasks (${matchingTasks.length})',
+                        style: const TextStyle(
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                      ),
                       selected: _scope == 'tasks',
                       onSelected: (_) => setState(() => _scope = 'tasks'),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: Text('Lists (${matchingLists.length})'),
+                      label: Text(
+                        'Lists (${matchingLists.length})',
+                        style: const TextStyle(
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                      ),
                       selected: _scope == 'lists',
                       onSelected: (_) => setState(() => _scope = 'lists'),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: Text('Projects (${matchingProjects.length})'),
+                      label: Text(
+                        'Projects (${matchingProjects.length})',
+                        style: const TextStyle(
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                      ),
                       selected: _scope == 'projects',
                       onSelected: (_) => setState(() => _scope = 'projects'),
                     ),
                     const SizedBox(width: 8),
                     ChoiceChip(
-                      label: Text('Comments (${matchingComments.length})'),
+                      label: Text(
+                        'Comments (${matchingComments.length})',
+                        style: const TextStyle(
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                      ),
                       selected: _scope == 'comments',
                       onSelected: (_) => setState(() => _scope = 'comments'),
                     ),
@@ -193,7 +217,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           if (i > 0)
                             Divider(
                               height: 1,
-                              color: theme.colorScheme.outlineVariant,
+                              color: AppColors.border(isDark),
                             ),
                           Builder(
                             builder: (context) {
@@ -205,16 +229,23 @@ class _SearchScreenState extends State<SearchScreen> {
                                 leading: CircleAvatar(
                                   radius: 16,
                                   backgroundColor: author?.avatarColor ??
-                                      theme.colorScheme.primary,
+                                      AppColors.accent(isDark),
                                   foregroundColor: Colors.white,
                                   child: Text(
                                     author?.initials ?? 'U',
-                                    style: const TextStyle(fontSize: 11),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                                 title: Text(c.text),
                                 subtitle: Text(
                                   '${author?.displayName ?? c.authorId} · ${task?.title ?? c.taskId} · ${DemoConstants.formatDateTime(c.createdAt)}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: muted,
+                                    fontFeatures: AppTheme.tabularFeatures,
+                                  ),
                                 ),
                                 onTap: () => Navigator.of(context).pushNamed(
                                   RouteNames.taskDetail,

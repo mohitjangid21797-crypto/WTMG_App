@@ -1,12 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wtmg_app/app/wtmg_app.dart';
+import 'package:wtmg_app/core/storage/session_storage.dart';
 
 void main() {
-  testWidgets('WTMG clean-slate onboarding creates workspace and opens Home',
+  testWidgets(
+      'WTMG local offline onboarding creates workspace in light mode and restores across restarts',
       (tester) async {
-    await tester.pumpWidget(const WtmgApp());
+    final storage = MemorySessionStorage();
+
+    await tester.pumpWidget(WtmgApp(sessionStorage: storage));
+    await tester.pumpAndSettle();
+
     expect(find.text('Set Up Your Workspace'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+
+    final context = tester.element(find.text('Set Up Your Workspace'));
+    expect(Theme.of(context).brightness, Brightness.light);
+
+    await tester.tap(find.text('Local Offline'));
+    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Full Name'),
@@ -25,12 +38,30 @@ void main() {
     expect(find.text('Hello Dr. Elena Alvarez'), findsOneWidget);
     expect(find.text('Ongoing Task'), findsOneWidget);
     expect(find.text('This Week'), findsOneWidget);
-    expect(find.text('Dr. Elena Alvarez'), findsAtLeastNWidgets(1));
+    expect(find.text('Workload Breakdown'), findsOneWidget);
+
+    // Simulate app restart using the same storage instance.
+    await tester.pumpWidget(
+      WtmgApp(key: const ValueKey('restarted'), sessionStorage: storage),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Set Up Your Workspace'), findsNothing);
+    expect(find.text('Hello Dr. Elena Alvarez'), findsOneWidget);
   });
 
-  testWidgets('Home opens Schedule chronological timeline and month toggle',
+  testWidgets('Phone Quick Create opens sheet and Home opens Schedule timeline',
       (tester) async {
-    await tester.pumpWidget(const WtmgApp());
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final storage = MemorySessionStorage();
+    await tester.pumpWidget(WtmgApp(sessionStorage: storage));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Local Offline'));
+    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Full Name'),
@@ -44,6 +75,15 @@ void main() {
     final createBtn = find.text('Create Workspace');
     await tester.ensureVisible(createBtn);
     await tester.tap(createBtn);
+    await tester.pumpAndSettle();
+
+    final createFab = find.byTooltip('Create new');
+    await tester.tap(createFab);
+    await tester.pumpAndSettle();
+    expect(find.text('Quick Create'), findsOneWidget);
+    expect(find.text('Create New Task'), findsOneWidget);
+
+    await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
 
     final scheduleBtn = find.text('Schedule').first;

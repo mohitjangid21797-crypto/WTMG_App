@@ -23,7 +23,7 @@ class AppSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final linkColor = isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
+    final linkColor = AppColors.accent(isDark);
     final effectiveTrailing = trailing ??
         (onSeeAllTap != null
             ? InkWell(
@@ -34,13 +34,24 @@ class AppSectionHeader extends StatelessWidget {
                     horizontal: 6,
                     vertical: 4,
                   ),
-                  child: Text(
-                    seeAllLabel ?? 'See All',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: linkColor,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        seeAllLabel ?? 'See All',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: linkColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
+                        color: linkColor,
+                      ),
+                    ],
                   ),
                 ),
               )

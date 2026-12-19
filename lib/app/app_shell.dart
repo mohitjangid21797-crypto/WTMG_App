@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import '../core/constants/app_colors.dart';
+import '../core/layout/content_width.dart';
 import '../core/layout/responsive_scaffold.dart';
 import '../core/navigation/route_names.dart';
 import '../core/widgets/app_card.dart';
 import '../core/widgets/editorial_hero_widgets.dart';
+import '../data/models/account_status.dart';
 import '../features/admin/admin_screen.dart';
+import '../features/auth/confirm_email_screen.dart';
+import '../features/auth/pending_approval_screen.dart';
+import '../features/auth/sign_in_screen.dart';
 import '../features/calendar/calendar_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/lists/lists_screen.dart';
@@ -27,22 +32,11 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
 
-  static const List<Widget> _tabletPages = [
-    HomeScreen(),
-    MyTasksScreen(),
-    ListsScreen(),
-    ProjectsScreen(),
-    CalendarScreen(),
-    TeamScreen(),
-    ReportsScreen(),
-    NotificationsScreen(),
-    SettingsScreen(),
-    AdminScreen(),
-  ];
-
   void _openQuickCreateSheet(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final onAccent = AppColors.onAccent(isDark);
 
     showModalBottomSheet<void>(
       context: context,
@@ -65,15 +59,13 @@ class _AppShellState extends State<AppShell> {
               Text(
                 'Add a new research task, list, or project to your workspace.',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: AppColors.mutedText(isDark),
                 ),
               ),
               const SizedBox(height: 16),
               AppCard(
-                backgroundColor:
-                    isDark ? AppColors.darkPeachCard : AppColors.iceBlueSoft,
-                borderColor:
-                    AppColors.royalBlue.withAlpha(isDark ? 140 : 120),
+                backgroundColor: AppColors.elevatedSurface(isDark),
+                borderColor: accent.withAlpha(isDark ? 140 : 120),
                 padding: EdgeInsets.zero,
                 showShadow: false,
                 child: ListTile(
@@ -81,12 +73,12 @@ class _AppShellState extends State<AppShell> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: AppColors.royalBlue,
+                      color: accent,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.add_task_rounded,
-                      color: Colors.white,
+                      color: onAccent,
                     ),
                   ),
                   title: const Text(
@@ -94,7 +86,10 @@ class _AppShellState extends State<AppShell> {
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   subtitle: const Text('Assign deadlines, priority & reviewers'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: accent,
+                  ),
                   onTap: () {
                     Navigator.of(sheetCtx).pop();
                     Navigator.of(context).pushNamed(RouteNames.taskEdit);
@@ -112,16 +107,12 @@ class _AppShellState extends State<AppShell> {
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.darkSurfaceSubtle
-                              : AppColors.iceBlueSoft,
+                          color: AppColors.subtleSurface(isDark),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.list_alt_rounded,
-                          color: isDark
-                              ? AppColors.royalBlueBright
-                              : AppColors.royalBlue,
+                          color: accent,
                         ),
                       ),
                       title: const Text(
@@ -138,23 +129,19 @@ class _AppShellState extends State<AppShell> {
                     Divider(
                       height: 1,
                       indent: 68,
-                      color: theme.colorScheme.outlineVariant,
+                      color: AppColors.border(isDark),
                     ),
                     ListTile(
                       leading: Container(
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.darkSurfaceSubtle
-                              : AppColors.iceBlueSoft,
+                          color: AppColors.subtleSurface(isDark),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.workspaces_outline,
-                          color: isDark
-                              ? AppColors.royalBlueBright
-                              : AppColors.royalBlue,
+                          color: accent,
                         ),
                       ),
                       title: const Text(
@@ -171,23 +158,19 @@ class _AppShellState extends State<AppShell> {
                     Divider(
                       height: 1,
                       indent: 68,
-                      color: theme.colorScheme.outlineVariant,
+                      color: AppColors.border(isDark),
                     ),
                     ListTile(
                       leading: Container(
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.darkSurfaceSubtle
-                              : AppColors.iceBlueSoft,
+                          color: AppColors.subtleSurface(isDark),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.calendar_month_outlined,
-                          color: isDark
-                              ? AppColors.royalBlueBright
-                              : AppColors.royalBlue,
+                          color: accent,
                         ),
                       ),
                       title: const Text(
@@ -214,118 +197,248 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    if (!appState.userState.hasUsers) {
-      return const WorkspaceSetupScreen();
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final onAccent = AppColors.onAccent(isDark);
+
+    if (appState.isBootstrapping) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(Icons.workspaces_rounded, color: onAccent, size: 28),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Restoring workspace...',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.6),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (!appState.isWorkspaceUnlocked) {
+      if (!appState.hasWorkspaceConfigured) {
+        return const WorkspaceSetupScreen();
+      }
+      switch (appState.accountState) {
+        case AccountState.emailUnverified:
+          return const ConfirmEmailScreen();
+        case AccountState.approvalPending:
+          return const PendingApprovalScreen();
+        case AccountState.rejected:
+        case AccountState.deactivated:
+          return _BlockedAccountView(state: appState.accountState);
+        case AccountState.signedOut:
+        case AccountState.sessionExpired:
+        case AccountState.approved:
+        case AccountState.offlineCached:
+          return const SignInScreen();
+      }
     }
 
     final isTablet = ResponsiveScaffold.isTablet(context);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final unread = appState.notificationState.unreadCount;
+    final showAdminNav = appState.canAccessGroupAdmin;
 
-    if (isTablet) {
-      final safeIndex = _selectedIndex.clamp(0, _tabletPages.length - 1);
-      return Scaffold(
-        body: Row(
-          children: [
-            NavigationRail(
-              selectedIndex: safeIndex,
-              onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-              labelType: NavigationRailLabelType.all,
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: Column(
+    Widget wrapWithOfflineBanner(Widget child) {
+      if (!appState.isOfflineCached) return child;
+      return Column(
+        children: [
+          Material(
+            color: AppColors.warning(isDark).withAlpha(isDark ? 36 : 28),
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.royalBlue,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.workspaces_rounded,
-                        color: Colors.white,
-                        size: 21,
+                    Icon(
+                      Icons.cloud_off_rounded,
+                      size: 16,
+                      color: AppColors.warning(isDark),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Offline mode · Showing cached permitted workspace',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.warning(isDark),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'WTMG',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
-                      ),
+                    TextButton(
+                      onPressed: () => appState.refreshWorkspaceSync(),
+                      child: const Text('Retry'),
                     ),
                   ],
                 ),
               ),
-              destinations: [
-                const NavigationRailDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: Text('Home'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.calendar_today_outlined),
-                  selectedIcon: Icon(Icons.calendar_today_rounded),
-                  label: Text('My Tasks'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.list_alt_outlined),
-                  selectedIcon: Icon(Icons.list_alt_rounded),
-                  label: Text('Lists'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.workspaces_outline),
-                  selectedIcon: Icon(Icons.workspaces),
-                  label: Text('Projects'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.calendar_month_outlined),
-                  selectedIcon: Icon(Icons.calendar_month),
-                  label: Text('Schedule'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.groups_outlined),
-                  selectedIcon: Icon(Icons.groups),
-                  label: Text('Team'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.bar_chart_outlined),
-                  selectedIcon: Icon(Icons.bar_chart_rounded),
-                  label: Text('Reports'),
-                ),
-                NavigationRailDestination(
-                  icon: Badge(
-                    isLabelVisible: unread > 0,
-                    label: Text('$unread'),
-                    child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
+          Expanded(child: child),
+        ],
+      );
+    }
+
+    if (isTablet) {
+      final tabletPages = <Widget>[
+        const HomeScreen(),
+        const MyTasksScreen(),
+        const ListsScreen(),
+        const ProjectsScreen(),
+        const CalendarScreen(),
+        const TeamScreen(),
+        const ReportsScreen(),
+        const NotificationsScreen(),
+        const SettingsScreen(),
+        if (showAdminNav) const AdminScreen(),
+      ];
+
+      final safeIndex = _selectedIndex.clamp(0, tabletPages.length - 1);
+      return Scaffold(
+        body: wrapWithOfflineBanner(
+          Row(
+            children: [
+              NavigationRail(
+                selectedIndex: safeIndex,
+                onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+                labelType: NavigationRailLabelType.all,
+                leading: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          Icons.workspaces_rounded,
+                          color: onAccent,
+                          size: 21,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'WTMG',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Tooltip(
+                        message: 'Quick Create',
+                        child: Material(
+                          color: AppColors.subtleSurface(isDark),
+                          shape: CircleBorder(
+                            side: BorderSide(color: AppColors.border(isDark)),
+                          ),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => _openQuickCreateSheet(context),
+                            child: SizedBox(
+                              width: 38,
+                              height: 38,
+                              child: Icon(Icons.add_rounded, color: accent, size: 20),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  selectedIcon: const Icon(Icons.notifications),
-                  label: const Text('Alerts'),
                 ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: Text('Settings'),
-                ),
-                const NavigationRailDestination(
-                  icon: Icon(Icons.admin_panel_settings_outlined),
-                  selectedIcon: Icon(Icons.admin_panel_settings),
-                  label: Text('Admin'),
-                ),
-              ],
-            ),
-            VerticalDivider(width: 1, color: theme.colorScheme.outlineVariant),
-            Expanded(
-              child: IndexedStack(
-                index: safeIndex,
-                children: _tabletPages,
+                destinations: [
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home_rounded),
+                    label: Text('Home'),
+                  ),
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.calendar_today_outlined),
+                    selectedIcon: Icon(Icons.calendar_today_rounded),
+                    label: Text('My Tasks'),
+                  ),
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.list_alt_outlined),
+                    selectedIcon: Icon(Icons.list_alt_rounded),
+                    label: Text('Lists'),
+                  ),
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.workspaces_outline),
+                    selectedIcon: Icon(Icons.workspaces),
+                    label: Text('Projects'),
+                  ),
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.calendar_month_outlined),
+                    selectedIcon: Icon(Icons.calendar_month),
+                    label: Text('Schedule'),
+                  ),
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.groups_outlined),
+                    selectedIcon: Icon(Icons.groups),
+                    label: Text('Team'),
+                  ),
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.bar_chart_outlined),
+                    selectedIcon: Icon(Icons.bar_chart_rounded),
+                    label: Text('Reports'),
+                  ),
+                  NavigationRailDestination(
+                    icon: Badge(
+                      isLabelVisible: unread > 0,
+                      label: Text('$unread'),
+                      child: const Icon(Icons.notifications_outlined),
+                    ),
+                    selectedIcon: const Icon(Icons.notifications),
+                    label: const Text('Alerts'),
+                  ),
+                  const NavigationRailDestination(
+                    icon: Icon(Icons.settings_outlined),
+                    selectedIcon: Icon(Icons.settings),
+                    label: Text('Settings'),
+                  ),
+                  if (showAdminNav)
+                    const NavigationRailDestination(
+                      icon: Icon(Icons.admin_panel_settings_outlined),
+                      selectedIcon: Icon(Icons.admin_panel_settings),
+                      label: Text('Admin'),
+                    ),
+                ],
               ),
-            ),
-          ],
+              VerticalDivider(width: 1, color: AppColors.border(isDark)),
+              Expanded(
+                child: IndexedStack(
+                  index: safeIndex,
+                  children: tabletPages,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -334,6 +447,7 @@ class _AppShellState extends State<AppShell> {
       HomeScreen(
         onViewTasksTap: () => setState(() => _selectedIndex = 1),
         onViewListsProjectsTap: () => setState(() => _selectedIndex = 2),
+        onQuickCreateTap: () => _openQuickCreateSheet(context),
       ),
       const MyTasksScreen(),
       const _ListsAndProjectsHub(),
@@ -341,9 +455,8 @@ class _AppShellState extends State<AppShell> {
     ];
 
     final phoneIndex = _selectedIndex.clamp(0, phonePages.length - 1);
-    final activeNavColor =
-        isDark ? AppColors.royalBlueBright : AppColors.royalBlue;
-    final inactiveNavColor = theme.colorScheme.onSurfaceVariant;
+    final inactiveNavColor = AppColors.mutedText(isDark);
+    final onAccentNav = AppColors.onAccent(isDark);
 
     Widget buildNavItem({
       required int index,
@@ -354,15 +467,29 @@ class _AppShellState extends State<AppShell> {
       bool showBadge = false,
     }) {
       final selected = phoneIndex == index;
-      return Expanded(
-        child: Tooltip(
-          message: tooltip,
+      final disableAnimations = MediaQuery.disableAnimationsOf(context);
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: Colors.transparent,
           child: InkWell(
             onTap: () => setState(() => _selectedIndex = index),
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              height: 62,
-              child: Column(
+            customBorder: const StadiumBorder(),
+            child: AnimatedContainer(
+              duration: disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              height: 46,
+              padding: EdgeInsets.symmetric(
+                horizontal: selected ? 18 : 14,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? accent : Colors.transparent,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Stack(
@@ -370,35 +497,37 @@ class _AppShellState extends State<AppShell> {
                     children: [
                       Icon(
                         selected ? selectedIcon : icon,
-                        size: 22,
-                        color: selected ? activeNavColor : inactiveNavColor,
+                        size: 21,
+                        color: selected ? onAccentNav : inactiveNavColor,
                       ),
-                      if (showBadge)
+                      if (showBadge && !selected)
                         Positioned(
-                          top: -2,
-                          right: -4,
+                          top: -1,
+                          right: -3,
                           child: Container(
                             width: 7.5,
                             height: 7.5,
                             decoration: BoxDecoration(
-                              color: activeNavColor,
+                              color: AppColors.danger(isDark),
                               shape: BoxShape.circle,
                             ),
                           ),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? activeNavColor : inactiveNavColor,
+                  if (selected) ...[
+                    const SizedBox(width: 7),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: onAccentNav,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -408,40 +537,37 @@ class _AppShellState extends State<AppShell> {
     }
 
     return Scaffold(
-      body: IndexedStack(
-        index: phoneIndex,
-        children: phonePages,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          border: Border(
-            top: BorderSide(
-              color: theme.colorScheme.outlineVariant,
-            ),
-          ),
-          boxShadow: isDark
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withAlpha(90),
-                    blurRadius: 18,
-                    offset: const Offset(0, -5),
-                  ),
-                ]
-              : [
-                  BoxShadow(
-                    color: AppColors.charcoalInk.withAlpha(10),
-                    blurRadius: 16,
-                    offset: const Offset(0, -4),
-                  ),
-                ],
+      extendBody: true,
+      body: wrapWithOfflineBanner(
+        IndexedStack(
+          index: phoneIndex,
+          children: phonePages,
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 70,
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppColors.surface(isDark),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(
+                color: AppColors.border(isDark),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: (isDark ? Colors.black : AppColors.navyPrimary)
+                      .withAlpha(isDark ? 120 : 22),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 buildNavItem(
                   index: 0,
@@ -456,47 +582,6 @@ class _AppShellState extends State<AppShell> {
                   selectedIcon: Icons.calendar_today_rounded,
                   label: 'Tasks',
                   tooltip: 'My Tasks',
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Tooltip(
-                    message: 'Create new',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => _openQuickCreateSheet(context),
-                        customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 54,
-                          height: 54,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: AppColors.royalBlue
-                                .withAlpha(isDark ? 36 : 26),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: AppColors.royalBlue,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.royalBlue.withAlpha(95),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.add_rounded,
-                              color: Colors.white,
-                              size: 26,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
                 buildNavItem(
                   index: 2,
@@ -522,6 +607,70 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
+class _BlockedAccountView extends StatelessWidget {
+  const _BlockedAccountView({required this.state});
+
+  final AccountState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = AppStateScope.of(context);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final isDeactivated = state == AccountState.deactivated;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(state.label)),
+      body: Center(
+        child: SingleChildScrollView(
+          child: ContentWidth(
+            maxWidth: 480,
+            child: AppCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(
+                    isDeactivated ? Icons.block_rounded : Icons.cancel_outlined,
+                    size: 50,
+                    color: AppColors.danger(isDark),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    state.label,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    appState.statusMessage ?? state.description,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.mutedText(isDark),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () => appState.signOut(),
+                    child: const Text('Use Another Account'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () => appState.signOut(clearServerUrl: true),
+                    child: const Text('Change Server'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ListsAndProjectsHub extends StatefulWidget {
   const _ListsAndProjectsHub();
 
@@ -534,8 +683,7 @@ class _ListsAndProjectsHubState extends State<_ListsAndProjectsHub> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       children: [
@@ -546,9 +694,9 @@ class _ListsAndProjectsHubState extends State<_ListsAndProjectsHub> {
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkSurface : Colors.white,
+                color: AppColors.surface(isDark),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: theme.colorScheme.outlineVariant),
+                border: Border.all(color: AppColors.border(isDark)),
               ),
               child: Row(
                 children: [
@@ -599,8 +747,9 @@ class _HubPillTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Material(
-      color: selected ? AppColors.royalBlue : Colors.transparent,
+      color: selected ? AppColors.accent(isDark) : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
@@ -612,8 +761,8 @@ class _HubPillTab extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.labelLarge?.copyWith(
               color: selected
-                  ? Colors.white
-                  : theme.colorScheme.onSurfaceVariant,
+                  ? AppColors.onAccent(isDark)
+                  : AppColors.mutedText(isDark),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -631,6 +780,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
     final currentUser = appState.userState.currentUser;
     final unread = appState.notificationState.unreadCount;
 
@@ -676,22 +826,17 @@ class _WorkspaceMoreScreen extends StatelessWidget {
       ),
       (
         'Settings',
-        'Profile, appearance, backup & export',
+        'Account, profile, appearance & backup',
         Icons.settings_outlined,
         RouteNames.settings,
       ),
-      (
-        'Group Admin',
-        'Approvals, roles, categories & backups',
-        Icons.admin_panel_settings_outlined,
-        RouteNames.admin,
-      ),
-      (
-        'Account & Access',
-        'Sign in, membership requests & verification',
-        Icons.login_outlined,
-        RouteNames.authSignIn,
-      ),
+      if (appState.canAccessGroupAdmin)
+        (
+          'Group Admin',
+          'Approvals, roles, categories & audit logs',
+          Icons.admin_panel_settings_outlined,
+          RouteNames.admin,
+        ),
     ];
 
     Widget buildSection(
@@ -720,24 +865,20 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                     Divider(
                       height: 1,
                       indent: 68,
-                      color: theme.colorScheme.outlineVariant,
+                      color: AppColors.border(isDark),
                     ),
                   ListTile(
                     leading: Container(
                       width: 42,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.darkSurfaceSubtle
-                            : AppColors.iceBlueSoft,
+                        color: AppColors.subtleSurface(isDark),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         items[i].$3,
                         size: 20,
-                        color: isDark
-                            ? AppColors.royalBlueBright
-                            : AppColors.royalBlue,
+                        color: accent,
                       ),
                     ),
                     title: Text(
@@ -747,7 +888,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                     subtitle: Text(items[i].$2),
                     trailing: Icon(
                       Icons.chevron_right_rounded,
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: AppColors.mutedText(isDark),
                     ),
                     onTap: () => Navigator.of(context).pushNamed(items[i].$4),
                   ),

@@ -67,7 +67,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
           id: id,
           name: catName.isEmpty ? 'General Research' : catName,
           iconLabel: 'modeling',
-          displayColor: AppColors.tealDeep,
+          displayColor: AppColors.canalLight,
           description: 'Workspace task category',
         ),
       );
@@ -124,6 +124,8 @@ class _ListEditScreenState extends State<ListEditScreen> {
     final isNew = widget.existingList == null;
 
     final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final muted = AppColors.mutedText(isDark);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -149,14 +151,15 @@ class _ListEditScreenState extends State<ListEditScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.darkPeachCard
-                              : AppColors.peachCard,
+                          color: AppColors.subtleSurface(isDark),
                           borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.border(isDark),
+                          ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.list_alt_rounded,
-                          color: AppColors.amberDeep,
+                          color: accent,
                           size: 22,
                         ),
                       ),
@@ -195,7 +198,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
                   Text(
                     'List Visibility Type',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.slateLabel,
+                      color: muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -224,7 +227,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
                   Text(
                     'Select Category',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.slateLabel,
+                      color: muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -272,7 +275,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
                   Text(
                     'Explicitly Shared Members',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: AppColors.slateLabel,
+                      color: muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -283,7 +286,7 @@ class _ListEditScreenState extends State<ListEditScreen> {
                     Text(
                       'Add additional team members to share lists directly.',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: muted,
                       ),
                     )
                   else

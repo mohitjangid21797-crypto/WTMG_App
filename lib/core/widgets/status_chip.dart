@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
 import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
 import '../constants/app_colors.dart';
@@ -9,6 +10,7 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.color,
     this.icon,
+    this.useDot = false,
   });
 
   factory StatusChip.fromStatus(TaskStatus status) {
@@ -17,31 +19,31 @@ class StatusChip extends StatelessWidget {
         return StatusChip(
           label: status.label,
           color: AppColors.lightMutedText,
-          icon: Icons.radio_button_unchecked,
+          useDot: true,
         );
       case TaskStatus.inProgress:
         return StatusChip(
           label: status.label,
-          color: AppColors.royalBlue,
-          icon: Icons.timelapse_rounded,
+          color: AppColors.navyPrimary,
+          useDot: true,
         );
       case TaskStatus.inReview:
         return StatusChip(
           label: status.label,
-          color: AppColors.warningAmber,
-          icon: Icons.rate_review_outlined,
+          color: AppColors.reviewLight,
+          useDot: true,
         );
       case TaskStatus.done:
         return StatusChip(
           label: status.label,
-          color: AppColors.successGreen,
-          icon: Icons.check_circle_outline_rounded,
+          color: AppColors.emeraldProgress,
+          useDot: true,
         );
       case TaskStatus.blocked:
         return StatusChip(
           label: status.label,
-          color: AppColors.dangerRed,
-          icon: Icons.block_rounded,
+          color: AppColors.errorLight,
+          useDot: true,
         );
     }
   }
@@ -51,22 +53,26 @@ class StatusChip extends StatelessWidget {
       case TaskPriority.low:
         return StatusChip(
           label: priority.label,
-          color: AppColors.lightMutedText,
+          color: AppColors.emeraldProgress,
+          useDot: true,
         );
       case TaskPriority.medium:
         return StatusChip(
           label: priority.label,
-          color: AppColors.royalBlue,
+          color: AppColors.reviewLight,
+          useDot: true,
         );
       case TaskPriority.high:
         return StatusChip(
           label: priority.label,
-          color: AppColors.warningAmber,
+          color: AppColors.errorLight,
+          useDot: true,
         );
       case TaskPriority.urgent:
         return StatusChip(
           label: priority.label,
-          color: AppColors.dangerRed,
+          color: AppColors.errorLight,
+          useDot: true,
         );
     }
   }
@@ -74,30 +80,49 @@ class StatusChip extends StatelessWidget {
   final String label;
   final Color color;
   final IconData? icon;
+  final bool useDot;
+
+  Color _resolveAdaptiveColor(bool isDark) {
+    if (!isDark) return color;
+    if (color == AppColors.navyPrimary || color == AppColors.canalLightHover) {
+      return AppColors.navyDarkAccent;
+    }
+    if (color == AppColors.emeraldProgress || color == AppColors.doneLight) {
+      return AppColors.emeraldDark;
+    }
+    if (color == AppColors.reviewLight) return AppColors.reviewDark;
+    if (color == AppColors.errorLight) return AppColors.errorDark;
+    if (color == AppColors.violetLight) return AppColors.violetDark;
+    if (color == AppColors.lightMutedText) return AppColors.darkMutedText;
+    return color;
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final effectiveColor = isDark &&
-            (color == AppColors.royalBlueDark || color == AppColors.royalBlue)
-        ? AppColors.royalBlueBright
-        : color;
+    final effectiveColor = _resolveAdaptiveColor(isDark);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
       decoration: BoxDecoration(
-        color: effectiveColor.withAlpha(isDark ? 34 : 20),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: effectiveColor.withAlpha(isDark ? 80 : 48),
-          width: 0.8,
-        ),
+        color: effectiveColor.withAlpha(isDark ? 36 : 18),
+        borderRadius: BorderRadius.circular(99),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
+          if (useDot) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: effectiveColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5.5),
+          ] else if (icon != null) ...[
             Icon(icon, size: 12, color: effectiveColor),
             const SizedBox(width: 4),
           ],
@@ -107,6 +132,7 @@ class StatusChip extends StatelessWidget {
               color: effectiveColor,
               fontWeight: FontWeight.w700,
               fontSize: 11,
+              fontFeatures: AppTheme.tabularFeatures,
             ),
           ),
         ],
