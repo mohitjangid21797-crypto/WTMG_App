@@ -68,29 +68,29 @@ class SegmentedProgressBar extends StatelessWidget {
 class WorkloadGauge extends StatelessWidget {
   const WorkloadGauge({
     super.key,
-    required this.completedCount,
+    required this.doneCount,
     required this.activeCount,
-    required this.reviewOrDueCount,
-    required this.urgentCount,
+    required this.reviewCount,
+    required this.overdueCount,
     this.title = 'Workload Pulse',
   });
 
-  final int completedCount;
+  final int doneCount;
   final int activeCount;
-  final int reviewOrDueCount;
-  final int urgentCount;
+  final int reviewCount;
+  final int overdueCount;
   final String title;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final total = completedCount + activeCount + reviewOrDueCount + urgentCount;
+    final total = doneCount + activeCount + reviewCount + overdueCount;
 
     final entries = [
       (
         'Done',
-        completedCount,
+        doneCount,
         AppColors.success(isDark),
         Icons.check_circle_outline_rounded,
       ),
@@ -102,13 +102,13 @@ class WorkloadGauge extends StatelessWidget {
       ),
       (
         'Review / Due',
-        reviewOrDueCount,
+        reviewCount,
         AppColors.warning(isDark),
         Icons.rate_review_outlined,
       ),
       (
         'Overdue / Blocked',
-        urgentCount,
+        overdueCount,
         AppColors.danger(isDark),
         Icons.warning_amber_rounded,
       ),
