@@ -59,26 +59,33 @@ class TaskTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: cue.isUrgent
               ? cue.color.withAlpha(115)
-              : AppColors.border(isDark),
+              : (isDark
+                  ? AppColors.border(isDark)
+                  : AppColors.lightBorder.withAlpha(200)),
           width: 1,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(70),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withAlpha(65),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: AppColors.lightPrimaryInk.withAlpha(8),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  color: const Color(0xFF474E8A).withAlpha(12),
+                  blurRadius: 20,
+                  offset: const Offset(0, 7),
+                ),
+                BoxShadow(
+                  color: const Color(0xFF1C2038).withAlpha(5),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
                 ),
               ],
       ),

@@ -5,7 +5,7 @@ import 'package:wtmg_app/core/storage/session_storage.dart';
 
 void main() {
   testWidgets(
-      'WTMG local offline onboarding creates workspace in dark mode and restores across restarts',
+      'WTMG local offline onboarding creates workspace in light dashboard mode and restores across restarts',
       (tester) async {
     final storage = MemorySessionStorage();
 
@@ -16,7 +16,7 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
 
     final context = tester.element(find.text('Set Up Your Workspace'));
-    expect(Theme.of(context).brightness, Brightness.dark);
+    expect(Theme.of(context).brightness, Brightness.light);
 
     await tester.tap(find.text('Local Offline'));
     await tester.pumpAndSettle();
@@ -35,10 +35,12 @@ void main() {
     await tester.tap(createBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('Hello Dr. Elena Alvarez'), findsOneWidget);
-    expect(find.text('Ongoing Task'), findsOneWidget);
-    expect(find.text('This Week'), findsOneWidget);
-    expect(find.text('Workload Breakdown'), findsOneWidget);
+    expect(find.text('Dashboard'), findsAtLeastNWidgets(1));
+    expect(find.text('Your Task Management Area'), findsOneWidget);
+    expect(find.text('Total Task'), findsOneWidget);
+    expect(find.text('Work Progress'), findsOneWidget);
+    expect(find.text('Working Status'), findsOneWidget);
+    expect(find.textContaining('Dr. Elena Alvarez'), findsAtLeastNWidgets(1));
 
     // Simulate app restart using the same storage instance.
     await tester.pumpWidget(
@@ -47,7 +49,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Set Up Your Workspace'), findsNothing);
-    expect(find.text('Hello Dr. Elena Alvarez'), findsOneWidget);
+    expect(find.text('Dashboard'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('Phone Quick Create opens sheet and Home opens Schedule timeline',
