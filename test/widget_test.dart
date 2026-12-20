@@ -35,11 +35,12 @@ void main() {
     await tester.tap(createBtn);
     await tester.pumpAndSettle();
 
-    expect(find.text('Dashboard'), findsAtLeastNWidgets(1));
-    expect(find.text('Your Task Management Area'), findsOneWidget);
-    expect(find.text('Total Task'), findsOneWidget);
-    expect(find.text('Work Progress'), findsOneWidget);
-    expect(find.text('Working Status'), findsOneWidget);
+    expect(find.text('Projects Timeline'), findsOneWidget);
+    expect(find.text('Task Status'), findsOneWidget);
+    expect(find.text('Project Progress'), findsOneWidget);
+    expect(find.text("Today's Activity List"), findsOneWidget);
+    expect(find.text('Team Insights'), findsOneWidget);
+    expect(find.text('Time Tracker'), findsOneWidget);
     expect(find.textContaining('Dr. Elena Alvarez'), findsAtLeastNWidgets(1));
 
     // Simulate app restart using the same storage instance.
@@ -49,7 +50,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Set Up Your Workspace'), findsNothing);
-    expect(find.text('Dashboard'), findsAtLeastNWidgets(1));
+    expect(find.text('Projects Timeline'), findsOneWidget);
   });
 
   testWidgets('Phone Quick Create opens sheet and Home opens Schedule timeline',
@@ -88,7 +89,7 @@ void main() {
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
 
-    final scheduleBtn = find.text('Schedule').first;
+    final scheduleBtn = find.byTooltip('Schedule');
     await tester.ensureVisible(scheduleBtn);
     await tester.tap(scheduleBtn);
     await tester.pumpAndSettle();

@@ -6,7 +6,6 @@ import '../core/navigation/route_names.dart';
 import '../core/widgets/app_card.dart';
 import '../core/widgets/editorial_hero_widgets.dart';
 import '../data/models/account_status.dart';
-import '../data/models/project.dart';
 import '../features/admin/admin_screen.dart';
 import '../features/auth/confirm_email_screen.dart';
 import '../features/auth/pending_approval_screen.dart';
@@ -75,22 +74,16 @@ class _AppShellState extends State<AppShell> {
                     height: 42,
                     decoration: BoxDecoration(
                       color: accent,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(
-                      Icons.add_task_rounded,
-                      color: onAccent,
-                    ),
+                    child: Icon(Icons.add_task_rounded, color: onAccent),
                   ),
                   title: const Text(
                     'Create New Task',
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
                   subtitle: const Text('Assign deadlines, priority & reviewers'),
-                  trailing: Icon(
-                    Icons.chevron_right_rounded,
-                    color: accent,
-                  ),
+                  trailing: Icon(Icons.chevron_right_rounded, color: accent),
                   onTap: () {
                     Navigator.of(sheetCtx).pop();
                     Navigator.of(context).pushNamed(RouteNames.taskEdit);
@@ -109,18 +102,16 @@ class _AppShellState extends State<AppShell> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: AppColors.subtleSurface(isDark),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          Icons.list_alt_rounded,
-                          color: accent,
-                        ),
+                        child: Icon(Icons.list_alt_rounded, color: accent),
                       ),
                       title: const Text(
                         'Create New List',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      subtitle: const Text('Personal private or shared work list'),
+                      subtitle:
+                          const Text('Personal private or shared work list'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () {
                         Navigator.of(sheetCtx).pop();
@@ -138,18 +129,16 @@ class _AppShellState extends State<AppShell> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: AppColors.subtleSurface(isDark),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
-                          Icons.workspaces_outline,
-                          color: accent,
-                        ),
+                        child: Icon(Icons.workspaces_outline, color: accent),
                       ),
                       title: const Text(
                         'Open Projects',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      subtitle: const Text('Create or manage research projects'),
+                      subtitle:
+                          const Text('Create or manage research projects'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () {
                         Navigator.of(sheetCtx).pop();
@@ -167,7 +156,7 @@ class _AppShellState extends State<AppShell> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: AppColors.subtleSurface(isDark),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Icon(
                           Icons.calendar_month_outlined,
@@ -178,7 +167,8 @@ class _AppShellState extends State<AppShell> {
                         'Schedule Calendar',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      subtitle: const Text('Inspect hourly schedule & deadlines'),
+                      subtitle:
+                          const Text('Inspect hourly schedule & deadlines'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () {
                         Navigator.of(sheetCtx).pop();
@@ -213,10 +203,14 @@ class _AppShellState extends State<AppShell> {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: accent,
-                  borderRadius: BorderRadius.circular(16),
+                  color: AppColors.obsidianInk,
+                  shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.workspaces_rounded, color: onAccent, size: 28),
+                child: const Icon(
+                  Icons.workspaces_rounded,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
               const SizedBox(height: 16),
               Text(
@@ -270,7 +264,10 @@ class _AppShellState extends State<AppShell> {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
                     Icon(
@@ -307,6 +304,7 @@ class _AppShellState extends State<AppShell> {
         HomeScreen(
           onViewTasksTap: () => setState(() => _selectedIndex = 1),
           onViewListsProjectsTap: () => setState(() => _selectedIndex = 3),
+          onAddTaskTap: () => _openQuickCreateSheet(context),
         ),
         const MyTasksScreen(),
         const ListsScreen(),
@@ -321,13 +319,12 @@ class _AppShellState extends State<AppShell> {
 
       final safeIndex = _selectedIndex.clamp(0, tabletPages.length - 1);
       final currentUser = appState.userState.currentUser;
-      final projects = appState.visibleProjects;
 
       return Scaffold(
         body: wrapWithOfflineBanner(
-          Row(
+          Column(
             children: [
-              _DashboardSidebar(
+              _TopPillNavBar(
                 selectedIndex: safeIndex,
                 unreadCount: unread,
                 showAdminNav: showAdminNav,
@@ -335,17 +332,13 @@ class _AppShellState extends State<AppShell> {
                 userInitials: currentUser.initials,
                 userRankLabel: currentUser.academicRank.label,
                 userAvatarColor: currentUser.avatarColor,
-                projects: projects,
                 onSelectIndex: (i) => setState(() => _selectedIndex = i),
-                onAddNewTask: () => _openQuickCreateSheet(context),
-                onOpenProject: (projectId) => Navigator.of(context).pushNamed(
-                  RouteNames.projectDetail,
-                  arguments: projectId,
-                ),
                 onOpenProfile: () => Navigator.of(context).pushNamed(
                   RouteNames.profile,
                   arguments: currentUser.id,
                 ),
+                onOpenSettings: () => setState(() => _selectedIndex = 8),
+                onOpenNotifications: () => setState(() => _selectedIndex = 7),
               ),
               Expanded(
                 child: IndexedStack(
@@ -363,6 +356,7 @@ class _AppShellState extends State<AppShell> {
       HomeScreen(
         onViewTasksTap: () => setState(() => _selectedIndex = 1),
         onViewListsProjectsTap: () => setState(() => _selectedIndex = 2),
+        onAddTaskTap: () => _openQuickCreateSheet(context),
       ),
       const MyTasksScreen(),
       const _ListsAndProjectsHub(),
@@ -409,7 +403,7 @@ class _AppShellState extends State<AppShell> {
                             width: 7.5,
                             height: 7.5,
                             decoration: BoxDecoration(
-                              color: AppColors.danger(isDark),
+                              color: AppColors.emeraldGreen,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -445,7 +439,7 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.surface(isDark),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(
             top: BorderSide(color: AppColors.border(isDark)),
           ),
@@ -467,14 +461,14 @@ class _AppShellState extends State<AppShell> {
                 children: [
                   buildNavItem(
                     index: 0,
-                    icon: Icons.home_outlined,
-                    selectedIcon: Icons.home_rounded,
-                    label: 'Home',
+                    icon: Icons.dashboard_outlined,
+                    selectedIcon: Icons.dashboard_rounded,
+                    label: 'Dashboard',
                   ),
                   buildNavItem(
                     index: 1,
-                    icon: Icons.calendar_today_outlined,
-                    selectedIcon: Icons.calendar_today_rounded,
+                    icon: Icons.task_alt_outlined,
+                    selectedIcon: Icons.task_alt_rounded,
                     label: 'My Tasks',
                   ),
                   Padding(
@@ -490,12 +484,12 @@ class _AppShellState extends State<AppShell> {
                           customBorder: const CircleBorder(),
                           onTap: () => _openQuickCreateSheet(context),
                           child: SizedBox(
-                            width: 54,
-                            height: 54,
+                            width: 52,
+                            height: 52,
                             child: Icon(
                               Icons.add_rounded,
                               color: onAccent,
-                              size: 28,
+                              size: 27,
                             ),
                           ),
                         ),
@@ -504,9 +498,9 @@ class _AppShellState extends State<AppShell> {
                   ),
                   buildNavItem(
                     index: 2,
-                    icon: Icons.list_alt_outlined,
-                    selectedIcon: Icons.list_alt_rounded,
-                    label: 'Lists',
+                    icon: Icons.workspaces_outline,
+                    selectedIcon: Icons.workspaces,
+                    label: 'Projects',
                   ),
                   buildNavItem(
                     index: 3,
@@ -518,6 +512,231 @@ class _AppShellState extends State<AppShell> {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sleek horizontal top pill navigation bar matching image_7c4eb086.png.
+class _TopPillNavBar extends StatelessWidget {
+  const _TopPillNavBar({
+    required this.selectedIndex,
+    required this.unreadCount,
+    required this.showAdminNav,
+    required this.userName,
+    required this.userInitials,
+    required this.userRankLabel,
+    required this.userAvatarColor,
+    required this.onSelectIndex,
+    required this.onOpenProfile,
+    required this.onOpenSettings,
+    required this.onOpenNotifications,
+  });
+
+  final int selectedIndex;
+  final int unreadCount;
+  final bool showAdminNav;
+  final String userName;
+  final String userInitials;
+  final String userRankLabel;
+  final Color userAvatarColor;
+  final ValueChanged<int> onSelectIndex;
+  final VoidCallback onOpenProfile;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onOpenNotifications;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final blue = AppColors.accent(isDark);
+    final primaryInk = AppColors.primaryText(isDark);
+    final muted = AppColors.mutedText(isDark);
+
+    final navItems = <(int, String)>[
+      (0, 'Dashboard'),
+      (5, 'Teams'),
+      (3, 'All Projects'),
+      (4, 'Schedule'),
+      (1, 'My Tasks'),
+      (2, 'Lists'),
+      (6, 'Reports'),
+      if (showAdminNav) (9, 'Admin'),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface(isDark),
+        border: Border(
+          bottom: BorderSide(color: AppColors.border(isDark)),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: Row(
+            children: [
+              // Circular near-black logo mark
+              InkWell(
+                onTap: () => onSelectIndex(0),
+                customBorder: const CircleBorder(),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white : AppColors.obsidianInk,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.workspaces_rounded,
+                    size: 20,
+                    color: isDark ? AppColors.obsidianInk : Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 18),
+              // Scrollable horizontal nav pills
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final item in navItems)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: Material(
+                            color: selectedIndex == item.$1
+                                ? blue
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                            child: InkWell(
+                              onTap: () => onSelectIndex(item.$1),
+                              borderRadius: BorderRadius.circular(999),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 15,
+                                  vertical: 8.5,
+                                ),
+                                child: Text(
+                                  item.$2,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: selectedIndex == item.$1
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: selectedIndex == item.$1
+                                        ? (isDark
+                                            ? AppColors.darkCanvas
+                                            : Colors.white)
+                                        : primaryInk.withAlpha(200),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Tooltip(
+                message: 'Settings',
+                child: IconButton(
+                  onPressed: onOpenSettings,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    Icons.settings_outlined,
+                    size: 20,
+                    color: selectedIndex == 8 ? blue : primaryInk,
+                  ),
+                ),
+              ),
+              Tooltip(
+                message: 'Notifications',
+                child: IconButton(
+                  onPressed: onOpenNotifications,
+                  visualDensity: VisualDensity.compact,
+                  icon: Badge(
+                    isLabelVisible: unreadCount > 0,
+                    smallSize: 8,
+                    backgroundColor: AppColors.emeraldGreen,
+                    child: Icon(
+                      Icons.notifications_none_rounded,
+                      size: 21,
+                      color: selectedIndex == 7 ? blue : primaryInk,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Right user profile chip
+              InkWell(
+                onTap: onOpenProfile,
+                borderRadius: BorderRadius.circular(999),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 17,
+                        backgroundColor: userAvatarColor,
+                        foregroundColor: Colors.white,
+                        child: Text(
+                          userInitials,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              userName,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: primaryInk,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              userRankLabel,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                color: muted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 17,
+                        color: muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -613,7 +832,7 @@ class _ListsAndProjectsHubState extends State<_ListsAndProjectsHub> {
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
                 color: AppColors.surface(isDark),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: AppColors.border(isDark)),
               ),
               child: Row(
@@ -668,10 +887,10 @@ class _HubPillTab extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Material(
       color: selected ? AppColors.accent(isDark) : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(999),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Text(
@@ -791,13 +1010,9 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                       height: 42,
                       decoration: BoxDecoration(
                         color: AppColors.subtleSurface(isDark),
-                        borderRadius: BorderRadius.circular(12),
+                        shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        items[i].$3,
-                        size: 20,
-                        color: accent,
-                      ),
+                      child: Icon(items[i].$3, size: 20, color: accent),
                     ),
                     title: Text(
                       items[i].$1,
@@ -878,480 +1093,6 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Reference-matched left white sidebar for wide/tablet viewports.
-class _DashboardSidebar extends StatelessWidget {
-  const _DashboardSidebar({
-    required this.selectedIndex,
-    required this.unreadCount,
-    required this.showAdminNav,
-    required this.userName,
-    required this.userInitials,
-    required this.userRankLabel,
-    required this.userAvatarColor,
-    required this.projects,
-    required this.onSelectIndex,
-    required this.onAddNewTask,
-    required this.onOpenProject,
-    required this.onOpenProfile,
-  });
-
-  final int selectedIndex;
-  final int unreadCount;
-  final bool showAdminNav;
-  final String userName;
-  final String userInitials;
-  final String userRankLabel;
-  final Color userAvatarColor;
-  final List<Project> projects;
-  final ValueChanged<int> onSelectIndex;
-  final VoidCallback onAddNewTask;
-  final ValueChanged<String> onOpenProject;
-  final VoidCallback onOpenProfile;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final accent = AppColors.accent(isDark);
-    final primaryInk = AppColors.primaryText(isDark);
-    final muted = AppColors.mutedText(isDark);
-
-    Widget navItem({
-      required int index,
-      required IconData icon,
-      required IconData selectedIcon,
-      required String label,
-      int badgeCount = 0,
-    }) {
-      final isSelected = selectedIndex == index;
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Material(
-          color: isSelected
-              ? (isDark ? AppColors.canalDarkSoft : AppColors.canalLightSoft)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            onTap: () => onSelectIndex(index),
-            borderRadius: BorderRadius.circular(10),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  Icon(
-                    isSelected ? selectedIcon : icon,
-                    size: 19,
-                    color: isSelected ? accent : muted,
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected ? accent : muted,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (badgeCount > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.danger(isDark),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        '$badgeCount',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final firstProject = projects.isNotEmpty ? projects.first : null;
-
-    return Container(
-      width: 224,
-      decoration: BoxDecoration(
-        color: AppColors.surface(isDark),
-        border: Border(
-          right: BorderSide(
-            color: AppColors.border(isDark),
-            width: 1,
-          ),
-        ),
-      ),
-      child: SafeArea(
-        right: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Workspace Brand Header
-              InkWell(
-                onTap: onOpenProfile,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 17,
-                        backgroundColor: accent,
-                        foregroundColor: isDark ? AppColors.darkCanvas : Colors.white,
-                        child: Text(
-                          userInitials.isNotEmpty ? userInitials[0] : 'W',
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'WTMG',
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                            color: accent,
-                            letterSpacing: 0.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              // Project quick selector pill
-              Text(
-                'Project',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: primaryInk,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (firstProject != null)
-                PopupMenuButton<String>(
-                  tooltip: 'Switch active project',
-                  onSelected: onOpenProject,
-                  itemBuilder: (ctx) => [
-                    for (final p in projects)
-                      PopupMenuItem<String>(
-                        value: p.id,
-                        child: Text(
-                          p.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.subtleSurface(isDark),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: AppColors.border(isDark).withAlpha(180),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            firstProject.name,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: primaryInk,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 16,
-                          color: accent,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                InkWell(
-                  onTap: () => onSelectIndex(3),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.subtleSurface(isDark),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border(isDark)),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'All Projects',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: muted,
-                            ),
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, size: 16, color: accent),
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 18),
-              // Scrollable Navigation Items
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      navItem(
-                        index: 0,
-                        icon: Icons.grid_view_outlined,
-                        selectedIcon: Icons.grid_view_rounded,
-                        label: 'Dashboard',
-                      ),
-                      navItem(
-                        index: 1,
-                        icon: Icons.track_changes_outlined,
-                        selectedIcon: Icons.track_changes_rounded,
-                        label: 'My Tasks',
-                      ),
-                      navItem(
-                        index: 3,
-                        icon: Icons.bar_chart_outlined,
-                        selectedIcon: Icons.bar_chart_rounded,
-                        label: 'Projects',
-                      ),
-                      navItem(
-                        index: 2,
-                        icon: Icons.inventory_2_outlined,
-                        selectedIcon: Icons.inventory_2_rounded,
-                        label: 'Work Lists',
-                      ),
-                      navItem(
-                        index: 4,
-                        icon: Icons.calendar_month_outlined,
-                        selectedIcon: Icons.calendar_month_rounded,
-                        label: 'Schedule',
-                      ),
-                      navItem(
-                        index: 5,
-                        icon: Icons.groups_outlined,
-                        selectedIcon: Icons.groups_rounded,
-                        label: 'Team',
-                      ),
-                      navItem(
-                        index: 6,
-                        icon: Icons.insights_outlined,
-                        selectedIcon: Icons.insights_rounded,
-                        label: 'Reports',
-                      ),
-                      const SizedBox(height: 14),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8, bottom: 8),
-                        child: Text(
-                          'Tools',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: primaryInk,
-                          ),
-                        ),
-                      ),
-                      navItem(
-                        index: 7,
-                        icon: Icons.mail_outline_rounded,
-                        selectedIcon: Icons.mail_rounded,
-                        label: 'Inbox',
-                        badgeCount: unreadCount,
-                      ),
-                      navItem(
-                        index: 8,
-                        icon: Icons.settings_outlined,
-                        selectedIcon: Icons.settings_rounded,
-                        label: 'Settings',
-                      ),
-                      if (showAdminNav)
-                        navItem(
-                          index: 9,
-                          icon: Icons.admin_panel_settings_outlined,
-                          selectedIcon: Icons.admin_panel_settings_rounded,
-                          label: 'Admin',
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Vibrant indigo "ADD NEW TASK" bottom CTA card
-              Tooltip(
-                message: 'Create new',
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
-                  child: InkWell(
-                    onTap: onAddNewTask,
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColors.kpiIndigoStart,
-                            AppColors.kpiIndigoEnd,
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.kpiIndigoEnd.withAlpha(75),
-                            blurRadius: 18,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1.8),
-                            ),
-                            child: const Icon(
-                              Icons.add_rounded,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'ADD NEW TASK',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.7,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Bottom bordered user profile card
-              Material(
-                color: AppColors.surface(isDark),
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  onTap: onOpenProfile,
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isDark
-                            ? AppColors.darkBorder
-                            : AppColors.kpiCoralEnd.withAlpha(110),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 15,
-                          backgroundColor: userAvatarColor,
-                          foregroundColor: Colors.white,
-                          child: Text(
-                            userInitials,
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                userName,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: primaryInk,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                userRankLabel,
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: muted,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 16,
-                          color: accent,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ),

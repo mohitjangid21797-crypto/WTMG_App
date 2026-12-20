@@ -1,68 +1,78 @@
 import 'package:material_ui/material_ui.dart';
 
 /// WTMG Design System Color Tokens.
-/// Light-first bright workspace palette with crisp white floating cards,
-/// periwinkle-indigo primary accent, and pastel KPI gradients.
-/// Includes a cohesive dark palette so Settings → Appearance → Dark stays refined.
+/// Light-first bright workspace palette inspired by crisp electric blue,
+/// emerald mint green, warm golden amber, and pure white floating cards
+/// on an airy cool-grey canvas.
 class AppColors {
   // Light Theme Surfaces & Ink
-  static const Color lightCanvas = Color(0xFFF4F5F8);
+  static const Color lightCanvas = Color(0xFFF3F6FA);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceSubtle = Color(0xFFF7F8FC);
-  static const Color lightBorder = Color(0xFFE6E9F2);
-  static const Color lightPrimaryInk = Color(0xFF1C2038);
-  static const Color lightMutedText = Color(0xFF7E859E);
+  static const Color lightSurfaceSubtle = Color(0xFFF5F8FC);
+  static const Color lightBorder = Color(0xFFE6ECF4);
+  static const Color lightPrimaryInk = Color(0xFF141922);
+  static const Color lightMutedText = Color(0xFF748091);
 
-  // Dark Theme Surfaces & Ink (Midnight Indigo Palette)
-  static const Color darkCanvas = Color(0xFF101222);
-  static const Color darkSurface = Color(0xFF181B2F);
-  static const Color darkSurfaceSubtle = Color(0xFF1D213A);
-  static const Color darkElevated = Color(0xFF222640);
-  static const Color darkBorder = Color(0xFF2D3250);
-  static const Color darkPrimaryInk = Color(0xFFEBEEFA);
-  static const Color darkMutedText = Color(0xFF9BA2BF);
+  // Dark Theme Surfaces & Ink (Refined Midnight Slate Palette)
+  static const Color darkCanvas = Color(0xFF0D1117);
+  static const Color darkSurface = Color(0xFF151B24);
+  static const Color darkSurfaceSubtle = Color(0xFF1B2330);
+  static const Color darkElevated = Color(0xFF212B3B);
+  static const Color darkBorder = Color(0xFF2B3648);
+  static const Color darkPrimaryInk = Color(0xFFEEF2F7);
+  static const Color darkMutedText = Color(0xFF8E9CAE);
 
-  // Primary Periwinkle-Indigo Brand Accents (compatibility token names kept)
-  static const Color canalLight = Color(0xFF6E74F7);
-  static const Color canalLightHover = Color(0xFF5B61E8);
-  static const Color canalLightSoft = Color(0xFFEEF0FF);
-  static const Color canalLightTint = Color(0xFFE1E4FF);
-  static const Color canalLightBorder = Color(0xFFC5CAFC);
+  // Primary Electric Blue Brand Accents (compatibility token names preserved)
+  static const Color canalLight = Color(0xFF0B74E5);
+  static const Color canalLightHover = Color(0xFF095EC0);
+  static const Color canalLightSoft = Color(0xFFE9F3FE);
+  static const Color canalLightTint = Color(0xFFD6E9FC);
+  static const Color canalLightBorder = Color(0xFFB3D5FA);
 
-  static const Color canalDark = Color(0xFF8B91FF);
-  static const Color canalDarkGlow = Color(0xFFA7ACFF);
-  static const Color canalDarkSoft = Color(0xFF23274A);
-  static const Color canalDarkTrack = Color(0xFF2A2E50);
+  static const Color canalDark = Color(0xFF3B93F5);
+  static const Color canalDarkGlow = Color(0xFF66ACFA);
+  static const Color canalDarkSoft = Color(0xFF132740);
+  static const Color canalDarkTrack = Color(0xFF22344C);
 
-  // Pastel KPI Gradient Tokens
-  static const Color kpiIndigoStart = Color(0xFF969BFC);
-  static const Color kpiIndigoEnd = Color(0xFF7C83FD);
-  static const Color kpiTealStart = Color(0xFFA8D3DD);
-  static const Color kpiTealEnd = Color(0xFF88BECA);
-  static const Color kpiCoralStart = Color(0xFFF6BFB2);
-  static const Color kpiCoralEnd = Color(0xFFED9D8E);
-  static const Color kpiMintStart = Color(0xFF96E4B4);
-  static const Color kpiMintEnd = Color(0xFF72D49A);
+  // Reference Dashboard Signature Accents
+  static const Color electricBlue = Color(0xFF0B74E5);
+  static const Color electricBlueLight = Color(0xFF228DF7);
+  static const Color electricBlueDark = Color(0xFF085BC0);
+  static const Color emeraldGreen = Color(0xFF12C98E);
+  static const Color emeraldGreenLight = Color(0xFF27DCA1);
+  static const Color warmAmber = Color(0xFFF4BE22);
+  static const Color warmAmberLight = Color(0xFFFFD147);
+  static const Color obsidianInk = Color(0xFF141922);
+
+  // Gradient / KPI compatibility tokens (mapped to Electric Blue / Emerald / Amber)
+  static const Color kpiIndigoStart = electricBlueLight;
+  static const Color kpiIndigoEnd = electricBlue;
+  static const Color kpiTealStart = Color(0xFF2ED9A0);
+  static const Color kpiTealEnd = emeraldGreen;
+  static const Color kpiCoralStart = Color(0xFFFFD147);
+  static const Color kpiCoralEnd = warmAmber;
+  static const Color kpiMintStart = Color(0xFF36DCAA);
+  static const Color kpiMintEnd = Color(0xFF0FB882);
 
   // Chart & Timeline Accent Tokens
-  static const Color chartCyan = Color(0xFF2BB5C8);
-  static const Color chartAmber = Color(0xFFF5A623);
-  static const Color chartCoral = Color(0xFFF29E91);
-  static const Color chartMint = Color(0xFF6ED29A);
-  static const Color chartIndigo = Color(0xFF7C83FD);
+  static const Color chartCyan = electricBlue;
+  static const Color chartAmber = warmAmber;
+  static const Color chartCoral = Color(0xFFE85D5A);
+  static const Color chartMint = emeraldGreen;
+  static const Color chartIndigo = electricBlue;
 
   // Semantic Status Tokens (Light / Dark)
-  static const Color errorLight = Color(0xFFD95B52);
-  static const Color errorDark = Color(0xFFF38B82);
+  static const Color errorLight = Color(0xFFDC4C49);
+  static const Color errorDark = Color(0xFFF27D7A);
 
-  static const Color reviewLight = Color(0xFFD98B2B);
-  static const Color reviewDark = Color(0xFFF0B45A);
+  static const Color reviewLight = warmAmber;
+  static const Color reviewDark = Color(0xFFF6CB4E);
 
-  static const Color doneLight = Color(0xFF39A96B);
-  static const Color doneDark = Color(0xFF72D49A);
+  static const Color doneLight = emeraldGreen;
+  static const Color doneDark = Color(0xFF2DD8A0);
 
-  static const Color violetLight = Color(0xFF7C6CE0);
-  static const Color violetDark = Color(0xFFA99CF2);
+  static const Color violetLight = Color(0xFF4F6DF5);
+  static const Color violetDark = Color(0xFF839AF9);
 
   // Adaptive Resolvers
   static Color accent(bool isDark) => isDark ? canalDark : canalLight;
@@ -85,16 +95,16 @@ class AppColors {
   static Color violet(bool isDark) => isDark ? violetDark : violetLight;
 
   // Timeline / Schedule Tinted Surfaces
-  static const Color scheduleAmberLight = Color(0xFFFFEFEA);
-  static const Color scheduleAmberDark = Color(0xFF2D2229);
-  static const Color scheduleCanalLight = Color(0xFFEAF6F9);
-  static const Color scheduleCanalDark = Color(0xFF1A2936);
-  static const Color scheduleGreenLight = Color(0xFFEAF8F0);
-  static const Color scheduleGreenDark = Color(0xFF192C2B);
-  static const Color scheduleVioletLight = Color(0xFFEEF0FF);
-  static const Color scheduleVioletDark = Color(0xFF212442);
+  static const Color scheduleAmberLight = Color(0xFFFFF8E1);
+  static const Color scheduleAmberDark = Color(0xFF2C2618);
+  static const Color scheduleCanalLight = Color(0xFFE9F3FE);
+  static const Color scheduleCanalDark = Color(0xFF14263C);
+  static const Color scheduleGreenLight = Color(0xFFE6FAF3);
+  static const Color scheduleGreenDark = Color(0xFF132C25);
+  static const Color scheduleVioletLight = Color(0xFFEEF1FE);
+  static const Color scheduleVioletDark = Color(0xFF1D243C);
 
-  // Compatibility Aliases (Cleanly mapped to Periwinkle-Indigo Tokens)
+  // Compatibility Aliases (Mapped cleanly to Electric Blue / Emerald / Amber)
   static const Color charcoalInk = lightPrimaryInk;
   static const Color slateLabel = lightMutedText;
 
@@ -119,38 +129,38 @@ class AppColors {
   static const Color warningAmber = reviewLight;
   static const Color dangerRed = errorLight;
 
-  static const Color cyanPrimary = chartCyan;
-  static const Color cyanDeep = canalLight;
+  static const Color cyanPrimary = electricBlue;
+  static const Color cyanDeep = electricBlueDark;
   static const Color cyanGlow = canalDarkGlow;
   static const Color cyanSoft = canalLightSoft;
   static const Color cyanHalo = canalLightTint;
 
-  static const Color tealDeep = canalLight;
-  static const Color tealDarker = Color(0xFF474CD6);
+  static const Color tealDeep = electricBlue;
+  static const Color tealDarker = electricBlueDark;
   static const Color tealRingTint = canalLightBorder;
   static const Color tealTrack = canalLightTint;
 
-  static const Color amberAccent = chartAmber;
-  static const Color amberDeep = reviewLight;
+  static const Color amberAccent = warmAmber;
+  static const Color amberDeep = Color(0xFFC99708);
   static const Color amberSoft = scheduleAmberLight;
-  static const Color amberHalo = Color(0xFFFAD8CC);
+  static const Color amberHalo = Color(0xFFFDE9A6);
 
   static const Color peachCard = scheduleAmberLight;
-  static const Color peachRingTint = Color(0xFFF2C2B5);
+  static const Color peachRingTint = Color(0xFFF7D774);
   static const Color darkPeachCard = scheduleAmberDark;
 
-  static const Color seedPrimary = canalLight;
-  static const Color secondaryTeal = chartCyan;
-  static const Color indigoAccent = canalLight;
-  static const Color restrictedAmber = reviewLight;
+  static const Color seedPrimary = electricBlue;
+  static const Color secondaryTeal = emeraldGreen;
+  static const Color indigoAccent = electricBlue;
+  static const Color restrictedAmber = warmAmber;
 
   static LinearGradient canalHeroGradient({bool isDark = false}) =>
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: isDark
-            ? const [Color(0xFF2B3166), Color(0xFF1F234A)]
-            : const [Color(0xFF8B91FC), Color(0xFF6E74F7)],
+            ? const [Color(0xFF1A4B8A), Color(0xFF0E2B54)]
+            : const [electricBlueLight, electricBlue],
       );
 
   static LinearGradient azureHeroGradient({bool isDark = false}) =>
@@ -162,7 +172,7 @@ class AppColors {
   static const LinearGradient cyanButtonGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [kpiIndigoStart, kpiIndigoEnd],
+    colors: [electricBlueLight, electricBlue],
   );
 
   static const LinearGradient amberButtonGradient = cyanButtonGradient;
@@ -171,24 +181,24 @@ class AppColors {
   static const LinearGradient kpiIndigoGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [kpiIndigoStart, kpiIndigoEnd],
+    colors: [electricBlueLight, electricBlue],
   );
 
   static const LinearGradient kpiTealGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [kpiTealStart, kpiTealEnd],
+    colors: [emeraldGreenLight, emeraldGreen],
   );
 
   static const LinearGradient kpiCoralGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [kpiCoralStart, kpiCoralEnd],
+    colors: [warmAmberLight, warmAmber],
   );
 
   static const LinearGradient kpiMintGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [kpiMintStart, kpiMintEnd],
+    colors: [emeraldGreenLight, Color(0xFF0EB37E)],
   );
 }

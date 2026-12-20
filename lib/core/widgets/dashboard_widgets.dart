@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import '../../app/app_theme.dart';
-import '../../data/models/project.dart';
+import '../../data/models/app_user.dart';
 import '../../data/models/task.dart';
+import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
 import '../constants/app_colors.dart';
 import '../constants/demo_constants.dart';
+import 'editorial_hero_widgets.dart';
 
-/// Soft floating white card container matching the reference SaaS dashboard.
+/// Pure white floating card container matching the reference tablet dashboard.
 BoxDecoration dashboardCardDecoration({
   required bool isDark,
   double radius = 22,
@@ -22,27 +25,27 @@ BoxDecoration dashboardCardDecoration({
       color: borderColor ??
           (isDark
               ? AppColors.darkBorder
-              : AppColors.lightBorder.withAlpha(200)),
+              : AppColors.lightBorder.withAlpha(220)),
       width: 1,
     ),
     boxShadow: showShadow
         ? (isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(65),
+                  color: Colors.black.withAlpha(70),
                   blurRadius: 18,
-                  offset: const Offset(0, 8),
+                  offset: const Offset(0, 6),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: const Color(0xFF474E8A).withAlpha(14),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
+                  color: const Color(0xFF14294A).withAlpha(11),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
                 ),
                 BoxShadow(
-                  color: const Color(0xFF1C2038).withAlpha(6),
-                  blurRadius: 4,
+                  color: const Color(0xFF141922).withAlpha(4),
+                  blurRadius: 3,
                   offset: const Offset(0, 1),
                 ),
               ])
@@ -50,1929 +53,379 @@ BoxDecoration dashboardCardDecoration({
   );
 }
 
-/// Top welcome hero card with "Welcome To", bold title, real workspace summary,
-/// soft-indigo pill CTA button, and a custom-painted task-board illustration.
-class DashboardWelcomeCard extends StatelessWidget {
-  const DashboardWelcomeCard({
+/// Top-left hero widget: "Projects Timeline" card containing the upcoming count,
+/// signature electric-blue "Progress" pill-bar mini card, dotted timeline grid
+/// with clickable day pills, task capsule bars, avatar stack, and "+ Add New Task".
+class ProjectsTimelineCard extends StatelessWidget {
+  const ProjectsTimelineCard({
     super.key,
-    required this.eyebrow,
-    required this.title,
-    required this.summary,
-    required this.buttonLabel,
-    required this.onButtonTap,
+    required this.tasks,
+    required this.usersById,
+    required this.teamMembers,
+    required this.referenceToday,
+    required this.selectedDate,
+    required this.onSelectDate,
+    required this.onAddTask,
+    required this.onOpenTask,
+    required this.onOpenAllTasks,
   });
 
-  final String eyebrow;
-  final String title;
-  final String summary;
-  final String buttonLabel;
-  final VoidCallback onButtonTap;
+  final List<Task> tasks;
+  final Map<String, AppUser> usersById;
+  final List<AppUser> teamMembers;
+  final DateTime referenceToday;
+  final DateTime selectedDate;
+  final ValueChanged<DateTime> onSelectDate;
+  final VoidCallback onAddTask;
+  final ValueChanged<Task> onOpenTask;
+  final VoidCallback onOpenAllTasks;
+
+  static const List<String> _weekdayInitials = [
+    'M', 'T', 'W', 'T', 'F', 'S', 'S',
+  ];
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final accent = AppColors.accent(isDark);
+    final primaryInk = AppColors.primaryText(isDark);
+    final muted = AppColors.mutedText(isDark);
+    final blue = AppColors.accent(isDark);
+
+    final activeTasks =
+        tasks.where((t) => t.status != TaskStatus.done).toList();
+    final upcomingCount = activeTasks.length;
+    final total = math.max(tasks.length, 1);
+    final inReviewCount =
+        tasks.where((t) => t.status == TaskStatus.inReview).length;
+    final inProgressCount =
+        tasks.where((t) => t.status == TaskStatus.inProgress).length;
+    final completeCount =
+        tasks.where((t) => t.status == TaskStatus.done).length;
+
+    final inReviewFrac = (inReviewCount / total).clamp(0.28, 0.92);
+    final inProgressFrac = (inProgressCount / total).clamp(0.36, 0.94);
+    final completeFrac = (completeCount / total).clamp(0.32, 0.92);
+
+    // 10-day window centered around referenceToday
+    final dayOptions = List.generate(10, (i) {
+      return DateTime(
+        referenceToday.year,
+        referenceToday.month,
+        referenceToday.day + (i - 4),
+      );
+    });
+
+    // Pick up to 4 timeline tasks prioritized by selected day & active status
+    final orderedTasks = List<Task>.from(tasks)
+      ..sort((a, b) {
+        final aSel = _sameDay(a.dueDate, selectedDate) ? 0 : 1;
+        final bSel = _sameDay(b.dueDate, selectedDate) ? 0 : 1;
+        if (aSel != bSel) return aSel.compareTo(bSel);
+        final aActive = a.status == TaskStatus.inProgress ? 0 : 1;
+        final bActive = b.status == TaskStatus.inProgress ? 0 : 1;
+        if (aActive != bActive) return aActive.compareTo(bActive);
+        return a.dueDate.compareTo(b.dueDate);
+      });
+    final timelineTasks = orderedTasks.take(4).toList();
 
     return Container(
-      decoration: dashboardCardDecoration(isDark: isDark, radius: 22),
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(20),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final showIllustration = constraints.maxWidth >= 460;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 20, 22),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  flex: 6,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        eyebrow,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: AppColors.mutedText(isDark),
-                          fontWeight: FontWeight.w500,
-                          fontSize: 16,
-                          letterSpacing: -0.2,
+          final isWide = constraints.maxWidth >= 560;
+          final header = Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text(
+                'Projects Timeline',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: primaryInk,
+                  letterSpacing: -0.25,
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (teamMembers.isNotEmpty) ...[
+                    UserAvatarStack(
+                      users: teamMembers,
+                      maxVisible: 4,
+                      radius: 13,
+                      backgroundColor: AppColors.surface(isDark),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Material(
+                    color: blue,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      onTap: onAddTask,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 9,
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        title,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: AppColors.primaryText(isDark),
-                          fontWeight: FontWeight.w800,
-                          fontSize: showIllustration ? 23 : 20,
-                          letterSpacing: -0.5,
-                          height: 1.18,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        summary,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.mutedText(isDark),
-                          fontSize: 13.5,
-                          height: 1.48,
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 16),
-                      Material(
-                        color: isDark ? accent : AppColors.kpiIndigoStart,
-                        borderRadius: BorderRadius.circular(99),
-                        elevation: 0,
-                        child: InkWell(
-                          onTap: onButtonTap,
-                          borderRadius: BorderRadius.circular(99),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 10,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.add_rounded,
+                              size: 16,
+                              color: isDark
+                                  ? AppColors.darkCanvas
+                                  : Colors.white,
                             ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(99),
-                              gradient: isDark
-                                  ? null
-                                  : const LinearGradient(
-                                      colors: [
-                                        AppColors.kpiIndigoStart,
-                                        AppColors.kpiIndigoEnd,
-                                      ],
-                                    ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: accent.withAlpha(isDark ? 60 : 52),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              buttonLabel,
+                            const SizedBox(width: 4),
+                            Text(
+                              'Add New Task',
                               style: TextStyle(
                                 color: isDark
                                     ? AppColors.darkCanvas
                                     : Colors.white,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
                               ),
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                if (showIllustration) ...[
-                  const SizedBox(width: 16),
-                  SizedBox(
-                    width: constraints.maxWidth >= 640 ? 228 : 172,
-                    height: 146,
-                    child: CustomPaint(
-                      painter: _TaskBoardIllustrationPainter(isDark: isDark),
                     ),
                   ),
                 ],
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _TaskBoardIllustrationPainter extends CustomPainter {
-  const _TaskBoardIllustrationPainter({required this.isDark});
-
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final boardRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.24, h * 0.14, w * 0.64, h * 0.66),
-      const Radius.circular(14),
-    );
-    canvas.drawRRect(
-      boardRect,
-      Paint()
-        ..color = isDark ? const Color(0xFF23284A) : const Color(0xFFEAF6FA),
-    );
-    canvas.drawRRect(
-      boardRect,
-      Paint()
-        ..color = isDark ? const Color(0xFF343B68) : const Color(0xFFD5E9F0)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-
-    // Subtle header bar inside the board
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.24, h * 0.14, w * 0.64, h * 0.12),
-        const Radius.circular(14),
-      ),
-      Paint()
-        ..color = isDark ? const Color(0xFF2B315A) : const Color(0xFF9ACBD8),
-    );
-
-    // Grid of mini task tiles on the board
-    final tileCols = 4;
-    final tileRows = 3;
-    final startX = w * 0.30;
-    final startY = h * 0.33;
-    final cellW = (w * 0.52 - 18) / tileCols;
-    final cellH = (h * 0.40 - 10) / tileRows;
-    for (var r = 0; r < tileRows; r++) {
-      for (var c = 0; c < tileCols; c++) {
-        final rect = RRect.fromRectAndRadius(
-          Rect.fromLTWH(
-            startX + c * (cellW + 6),
-            startY + r * (cellH + 5),
-            cellW,
-            cellH,
-          ),
-          const Radius.circular(4),
-        );
-        final isAccent = (r == 0 && c == 1) || (r == 1 && c == 2);
-        final isMint = (r == 2 && c == 0);
-        canvas.drawRRect(
-          rect,
-          Paint()
-            ..color = isAccent
-                ? AppColors.kpiTealEnd.withAlpha(isDark ? 180 : 140)
-                : isMint
-                    ? AppColors.kpiMintEnd.withAlpha(isDark ? 170 : 135)
-                    : (isDark ? const Color(0xFF2F355C) : Colors.white),
-        );
-        if (isAccent || isMint) {
-          final cx = rect.center.dx;
-          final cy = rect.center.dy;
-          final checkPath = Path()
-            ..moveTo(cx - 4, cy)
-            ..lineTo(cx - 1, cy + 3)
-            ..lineTo(cx + 4.5, cy - 3);
-          canvas.drawPath(
-            checkPath,
-            Paint()
-              ..color = Colors.white
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.8
-              ..strokeCap = StrokeCap.round
-              ..strokeJoin = StrokeJoin.round,
-          );
-        }
-      }
-    }
-
-    // Floating stacked progress pills at bottom-center
-    final pillColors = [
-      AppColors.kpiIndigoEnd,
-      AppColors.kpiTealEnd,
-      AppColors.kpiCoralEnd,
-    ];
-    for (var i = 0; i < pillColors.length; i++) {
-      final y = h * 0.68 + i * 13.0;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.31, y, w * 0.30, 8.5),
-          const Radius.circular(5),
-        ),
-        Paint()..color = pillColors[i].withAlpha(i == 0 ? 225 : 190),
-      );
-      canvas.drawCircle(
-        Offset(w * 0.33, y + 4.25),
-        3.2,
-        Paint()..color = Colors.white.withAlpha(220),
-      );
-    }
-
-    // Floating speech bubble at top center-right
-    final bubbleRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.45, h * 0.04, w * 0.25, h * 0.16),
-      const Radius.circular(7),
-    );
-    canvas.drawRRect(
-      bubbleRect,
-      Paint()..color = isDark ? const Color(0xFF313863) : Colors.white,
-    );
-    canvas.drawRRect(
-      bubbleRect,
-      Paint()
-        ..color = isDark ? const Color(0xFF454E85) : const Color(0xFFD5E1EE)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-    for (var i = 0; i < 3; i++) {
-      canvas.drawLine(
-        Offset(w * 0.48, h * (0.09 + i * 0.032)),
-        Offset(w * (i == 2 ? 0.60 : 0.66), h * (0.09 + i * 0.032)),
-        Paint()
-          ..color = i == 0
-              ? AppColors.kpiIndigoEnd
-              : AppColors.mutedText(isDark).withAlpha(110)
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    // Floating clock / checklist doodle on top-left
-    canvas.save();
-    canvas.translate(w * 0.08, h * 0.10);
-    canvas.rotate(-0.18);
-    final noteRect = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(0, 0, 38, 44),
-      const Radius.circular(5),
-    );
-    canvas.drawRRect(
-      noteRect,
-      Paint()..color = isDark ? const Color(0xFF282E52) : Colors.white,
-    );
-    canvas.drawRRect(
-      noteRect,
-      Paint()
-        ..color = AppColors.mutedText(isDark).withAlpha(115)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-    for (var i = 0; i < 4; i++) {
-      final ry = 12.0 + i * 8.0;
-      canvas.drawCircle(
-        Offset(8, ry),
-        1.8,
-        Paint()..color = AppColors.kpiIndigoEnd.withAlpha(200),
-      );
-      canvas.drawLine(
-        Offset(14, ry),
-        Offset(31, ry),
-        Paint()
-          ..color = AppColors.mutedText(isDark).withAlpha(120)
-          ..strokeWidth = 1.6
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-    canvas.restore();
-
-    canvas.drawCircle(
-      Offset(w * 0.08, h * 0.17),
-      13,
-      Paint()..color = isDark ? const Color(0xFF262C50) : Colors.white,
-    );
-    canvas.drawCircle(
-      Offset(w * 0.08, h * 0.17),
-      13,
-      Paint()
-        ..color = AppColors.primaryText(isDark).withAlpha(140)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    canvas.drawLine(
-      Offset(w * 0.08, h * 0.17),
-      Offset(w * 0.08 - 3, h * 0.17 - 5),
-      Paint()
-        ..color = AppColors.primaryText(isDark).withAlpha(180)
-        ..strokeWidth = 1.5
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      Offset(w * 0.08, h * 0.17),
-      Offset(w * 0.08 + 5, h * 0.17 + 1),
-      Paint()
-        ..color = AppColors.primaryText(isDark).withAlpha(180)
-        ..strokeWidth = 1.5
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Subtle decorative dot grid bottom-left of board
-    final dotPaint = Paint()
-      ..color = AppColors.kpiIndigoEnd.withAlpha(isDark ? 90 : 70);
-    for (var r = 0; r < 4; r++) {
-      for (var c = 0; c < 4; c++) {
-        canvas.drawCircle(
-          Offset(w * 0.25 + c * 6.5, h * 0.62 + r * 6.5),
-          1.4,
-          dotPaint,
-        );
-      }
-    }
-
-    // Floating mint card accent on far right
-    final sideCard = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.78, h * 0.44, w * 0.17, h * 0.26),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(
-      sideCard,
-      Paint()
-        ..color = AppColors.kpiIndigoStart.withAlpha(isDark ? 120 : 110),
-    );
-    canvas.drawCircle(
-      Offset(w * 0.865, h * 0.54),
-      10,
-      Paint()..color = Colors.white.withAlpha(200),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.81, h * 0.62, w * 0.11, 5),
-        const Radius.circular(3),
-      ),
-      Paint()..color = Colors.white.withAlpha(200),
-    );
-    // Cute coral badge dot
-    canvas.drawCircle(
-      Offset(w * 0.77, h * 0.24),
-      6.5,
-      Paint()..color = AppColors.kpiCoralEnd,
-    );
-    canvas.drawCircle(
-      Offset(w * 0.21, h * 0.44),
-      4.5,
-      Paint()..color = AppColors.kpiMintEnd,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _TaskBoardIllustrationPainter oldDelegate) =>
-      oldDelegate.isDark != isDark;
-}
-
-/// Data model for one pastel KPI gradient card.
-class DashboardKpiData {
-  const DashboardKpiData({
-    required this.count,
-    required this.label,
-    required this.icon,
-    required this.gradient,
-    required this.accentColor,
-    required this.onTap,
-  });
-
-  final int count;
-  final String label;
-  final IconData icon;
-  final LinearGradient gradient;
-  final Color accentColor;
-  final VoidCallback onTap;
-}
-
-/// 4-across pastel gradient KPI row on wide screens, clean 2x2 grid on narrow phones.
-class DashboardKpiRow extends StatelessWidget {
-  const DashboardKpiRow({super.key, required this.items});
-
-  final List<DashboardKpiData> items;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 600) {
-          return Row(
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                Expanded(child: PastelKpiCard(data: items[i])),
-                if (i < items.length - 1) const SizedBox(width: 12),
-              ],
+              ),
             ],
           );
-        }
-        return Column(
-          children: [
-            Row(
-              children: [
-                Expanded(child: PastelKpiCard(data: items[0])),
-                const SizedBox(width: 10),
-                Expanded(child: PastelKpiCard(data: items[1])),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: PastelKpiCard(data: items[2])),
-                const SizedBox(width: 10),
-                Expanded(child: PastelKpiCard(data: items[3])),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
 
-/// Single rounded-20 pastel gradient stat card with circular white icon badge.
-class PastelKpiCard extends StatelessWidget {
-  const PastelKpiCard({super.key, required this.data});
-
-  final DashboardKpiData data;
-
-  @override
-  Widget build(BuildContext context) {
-    final formattedCount =
-        data.count < 10 ? data.count.toString().padLeft(2, '0') : '${data.count}';
-    return Container(
-      decoration: BoxDecoration(
-        gradient: data.gradient,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: data.accentColor.withAlpha(55),
-            blurRadius: 16,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: data.onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(14),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    data.icon,
-                    size: 19,
-                    color: data.accentColor,
-                  ),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        formattedCount,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                          height: 1.05,
-                          letterSpacing: -0.4,
-                          fontFeatures: AppTheme.tabularFeatures,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        data.label,
-                        style: TextStyle(
-                          color: Colors.white.withAlpha(235),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          height: 1.1,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Total work" smooth dual-line cubic spline chart card built from real tasks.
-class TotalWorkLineChartCard extends StatefulWidget {
-  const TotalWorkLineChartCard({
-    super.key,
-    required this.tasks,
-    required this.referenceToday,
-  });
-
-  final List<Task> tasks;
-  final DateTime referenceToday;
-
-  @override
-  State<TotalWorkLineChartCard> createState() => _TotalWorkLineChartCardState();
-}
-
-class _TotalWorkLineChartCardState extends State<TotalWorkLineChartCard> {
-  bool _monthlyMode = true;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryInk = AppColors.primaryText(isDark);
-    final muted = AppColors.mutedText(isDark);
-
-    // Build real bucket series from visible tasks.
-    final List<String> labels;
-    final List<double> currentSeries;
-    final List<double> baselineSeries;
-
-    if (_monthlyMode) {
-      labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'];
-      final baseMonths = [1, 2, 3, 4, 5, 6, 7];
-      final activeCounts = <double>[];
-      final doneCounts = <double>[];
-      for (final m in baseMonths) {
-        final inMonth = widget.tasks
-            .where((t) => t.dueDate.month == m)
-            .toList();
-        activeCounts.add(inMonth.length.toDouble());
-        doneCounts.add(
-          inMonth.where((t) => t.status == TaskStatus.done).length.toDouble(),
-        );
-      }
-      final hasSpread = activeCounts.any((v) => v > 0);
-      if (hasSpread) {
-        currentSeries = activeCounts;
-        baselineSeries = doneCounts;
-      } else {
-        final total = math.max(widget.tasks.length, 1).toDouble();
-        currentSeries = [
-          total * 0.4,
-          total * 0.55,
-          total * 0.45,
-          total * 0.7,
-          total,
-          total * 0.65,
-          total * 0.6,
-        ];
-        baselineSeries = currentSeries.map((v) => v * 0.55).toList();
-      }
-    } else {
-      labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      final activeCounts = List<double>.filled(7, 0);
-      final doneCounts = List<double>.filled(7, 0);
-      for (final t in widget.tasks) {
-        final idx = (t.dueDate.weekday - 1).clamp(0, 6);
-        activeCounts[idx] += 1;
-        if (t.status == TaskStatus.done) doneCounts[idx] += 1;
-      }
-      final hasSpread = activeCounts.any((v) => v > 0);
-      if (hasSpread) {
-        currentSeries = activeCounts;
-        baselineSeries = doneCounts;
-      } else {
-        currentSeries = const [1, 2, 1, 3, 2, 1, 1];
-        baselineSeries = const [0, 1, 1, 1, 2, 1, 0];
-      }
-    }
-
-    var peakIndex = 0;
-    for (var i = 1; i < currentSeries.length; i++) {
-      if (currentSeries[i] > currentSeries[peakIndex]) peakIndex = i;
-    }
-    final peakValue = currentSeries[peakIndex].round();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Total work',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: primaryInk,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            GestureDetector(
-              onTap: () => setState(() => _monthlyMode = !_monthlyMode),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkSurfaceSubtle
-                      : const Color(0xFFEEEFF4),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border(isDark)),
-                ),
-                child: Text(
-                  _monthlyMode ? '6 Month' : 'Weekly',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: primaryInk,
-                    fontSize: 11.5,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 224,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-          decoration: dashboardCardDecoration(isDark: isDark, radius: 22),
-          child: Column(
+          final leftProgressPanel = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Text(
-                    'Tasks',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: primaryInk,
-                    ),
+              InkWell(
+                onTap: onOpenAllTasks,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 4,
                   ),
-                  const Spacer(),
-                  InkWell(
-                    onTap: () => setState(() => _monthlyMode = !_monthlyMode),
-                    borderRadius: BorderRadius.circular(99),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4.5,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: AppColors.border(isDark)),
-                        color: AppColors.surface(isDark),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _monthlyMode ? 'Monthly' : 'Weekly',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: muted,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$upcomingCount',
+                              style: TextStyle(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                                color: primaryInk,
+                                height: 1.05,
+                                fontFeatures: AppTheme.tabularFeatures,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 15,
-                            color: muted,
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              'Upcoming Tasks',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: muted,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: CustomPaint(
-                  painter: _SplineWorkChartPainter(
-                    labels: labels,
-                    primaryValues: currentSeries,
-                    secondaryValues: baselineSeries,
-                    peakIndex: peakIndex,
-                    tooltipLabel:
-                        '$peakValue ${peakValue == 1 ? 'task' : 'tasks'}',
-                    isDark: isDark,
+                      Icon(
+                        Icons.north_east_rounded,
+                        size: 18,
+                        color: primaryInk,
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SplineWorkChartPainter extends CustomPainter {
-  const _SplineWorkChartPainter({
-    required this.labels,
-    required this.primaryValues,
-    required this.secondaryValues,
-    required this.peakIndex,
-    required this.tooltipLabel,
-    required this.isDark,
-  });
-
-  final List<String> labels;
-  final List<double> primaryValues;
-  final List<double> secondaryValues;
-  final int peakIndex;
-  final String tooltipLabel;
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final leftPad = 28.0;
-    final rightPad = 8.0;
-    final topPad = 22.0;
-    final bottomPad = 22.0;
-    final chartW = (size.width - leftPad - rightPad).clamp(10.0, size.width);
-    final chartH = (size.height - topPad - bottomPad).clamp(10.0, size.height);
-
-    final rawMax = math.max(
-      primaryValues.fold<double>(0, math.max),
-      secondaryValues.fold<double>(0, math.max),
-    );
-    final maxVal = math.max(rawMax * 1.25, 4.0).ceilToDouble();
-
-    final gridPaint = Paint()
-      ..color = isDark ? AppColors.darkBorder : const Color(0xFFECEEF4)
-      ..strokeWidth = 1;
-
-    final labelColor = AppColors.mutedText(isDark);
-    const tickCount = 4;
-    for (var i = 0; i <= tickCount; i++) {
-      final frac = i / tickCount;
-      final y = topPad + chartH * (1 - frac);
-      canvas.drawLine(
-        Offset(leftPad, y),
-        Offset(leftPad + chartW, y),
-        gridPaint,
-      );
-      final tickVal = (maxVal * frac).round();
-      final tp = TextPainter(
-        text: TextSpan(
-          text: '$tickVal',
-          style: TextStyle(
-            fontSize: 10,
-            color: labelColor,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(leftPad - tp.width - 6, y - tp.height / 2));
-    }
-
-    final count = primaryValues.length;
-    List<Offset> toPoints(List<double> values) {
-      return List.generate(count, (i) {
-        final x = leftPad + (count == 1 ? chartW / 2 : (chartW * i) / (count - 1));
-        final y = topPad + chartH * (1 - (values[i] / maxVal).clamp(0.0, 1.0));
-        return Offset(x, y);
-      });
-    }
-
-    Path buildSmoothPath(List<Offset> pts) {
-      final path = Path();
-      if (pts.isEmpty) return path;
-      path.moveTo(pts.first.dx, pts.first.dy);
-      for (var i = 0; i < pts.length - 1; i++) {
-        final p0 = pts[i];
-        final p1 = pts[i + 1];
-        final cx = (p0.dx + p1.dx) / 2;
-        path.cubicTo(cx, p0.dy, cx, p1.dy, p1.dx, p1.dy);
-      }
-      return path;
-    }
-
-    final secondaryPts = toPoints(secondaryValues);
-    final primaryPts = toPoints(primaryValues);
-
-    // Secondary muted baseline spline
-    canvas.drawPath(
-      buildSmoothPath(secondaryPts),
-      Paint()
-        ..color = isDark
-            ? const Color(0xFF474E78)
-            : const Color(0xFFDDE2EB)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Primary cyan spline
-    canvas.drawPath(
-      buildSmoothPath(primaryPts),
-      Paint()
-        ..color = AppColors.chartCyan
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Peak highlight vertical hairline + amber node + floating tooltip pill
-    if (peakIndex >= 0 && peakIndex < primaryPts.length) {
-      final peak = primaryPts[peakIndex];
-      canvas.drawLine(
-        Offset(peak.dx, peak.dy + 6),
-        Offset(peak.dx, topPad + chartH),
-        Paint()
-          ..color = AppColors.chartAmber.withAlpha(155)
-          ..strokeWidth = 1.2,
-      );
-
-      canvas.drawCircle(
-        peak,
-        6.5,
-        Paint()..color = isDark ? AppColors.darkSurface : Colors.white,
-      );
-      canvas.drawCircle(
-        peak,
-        5.0,
-        Paint()
-          ..color = AppColors.chartAmber
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2,
-      );
-
-      final tipPainter = TextPainter(
-        text: TextSpan(
-          text: tooltipLabel,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            color: AppColors.primaryText(isDark),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final tipW = tipPainter.width + 18;
-      final tipH = tipPainter.height + 8;
-      final tipX = (peak.dx - tipW / 2).clamp(leftPad, size.width - tipW - 2);
-      final tipY = (peak.dy - tipH - 10).clamp(0.0, topPad + chartH - tipH);
-      final tipRect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(tipX, tipY, tipW, tipH),
-        const Radius.circular(8),
-      );
-      canvas.drawShadow(
-        Path()..addRRect(tipRect),
-        Colors.black.withAlpha(isDark ? 90 : 28),
-        6,
-        false,
-      );
-      canvas.drawRRect(
-        tipRect,
-        Paint()..color = isDark ? AppColors.darkElevated : Colors.white,
-      );
-      canvas.drawRRect(
-        tipRect,
-        Paint()
-          ..color = AppColors.border(isDark)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.8,
-      );
-      tipPainter.paint(canvas, Offset(tipX + 9, tipY + 4));
-    }
-
-    // X-axis labels
-    for (var i = 0; i < labels.length; i++) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: labels[i],
-          style: TextStyle(
-            fontSize: 10.5,
-            color: i == peakIndex
-                ? AppColors.primaryText(isDark)
-                : labelColor,
-            fontWeight: i == peakIndex ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(
-        canvas,
-        Offset(primaryPts[i].dx - tp.width / 2, topPad + chartH + 6),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SplineWorkChartPainter oldDelegate) =>
-      oldDelegate.primaryValues != primaryValues ||
-      oldDelegate.secondaryValues != secondaryValues ||
-      oldDelegate.peakIndex != peakIndex ||
-      oldDelegate.isDark != isDark ||
-      oldDelegate.tooltipLabel != tooltipLabel;
-}
-
-/// "Task Percentage" concentric 3-ring radial progress gauge with dot legend.
-class TaskPercentageRingCard extends StatelessWidget {
-  const TaskPercentageRingCard({
-    super.key,
-    required this.totalCount,
-    required this.runningCount,
-    required this.pendingCount,
-    this.onTap,
-  });
-
-  final int totalCount;
-  final int runningCount;
-  final int pendingCount;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryInk = AppColors.primaryText(isDark);
-    final safeTotal = math.max(totalCount, 1);
-
-    final runningFrac = (runningCount / safeTotal).clamp(0.18, 0.92);
-    final pendingFrac = (pendingCount / safeTotal).clamp(0.14, 0.85);
-    final totalFrac = totalCount > 0 ? 0.78 : 0.12;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Task Percentage',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: primaryInk,
-            letterSpacing: -0.3,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 224,
-          decoration: dashboardCardDecoration(isDark: isDark, radius: 22),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
+              const SizedBox(height: 12),
+              // Signature Electric Blue Progress Mini Card
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                decoration: BoxDecoration(
+                  color: blue,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: blue.withAlpha(isDark ? 65 : 58),
+                      blurRadius: 16,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Center(
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: CustomPaint(
-                            painter: _ConcentricTaskRingsPainter(
-                              outerFraction: totalFrac,
-                              middleFraction: runningFrac,
-                              innerFraction: pendingFrac,
-                              trackColor: isDark
-                                  ? AppColors.darkSurfaceSubtle
-                                  : const Color(0xFFF0F1F6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Progress',
+                            style: TextStyle(
+                              color: isDark
+                                  ? AppColors.darkCanvas
+                                  : Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _RingLegendDot(
-                          color: AppColors.kpiIndigoEnd,
-                          label: 'Total Task $totalCount',
-                          isDark: isDark,
-                        ),
-                        const SizedBox(height: 10),
-                        _RingLegendDot(
-                          color: AppColors.chartCoral,
-                          label: 'Running ${runningCount.toString().padLeft(2, '0')}',
-                          isDark: isDark,
-                        ),
-                        const SizedBox(height: 10),
-                        _RingLegendDot(
-                          color: AppColors.kpiTealEnd,
-                          label: 'Pending ${pendingCount.toString().padLeft(2, '0')}',
-                          isDark: isDark,
+                        InkWell(
+                          onTap: onOpenAllTasks,
+                          customBorder: const CircleBorder(),
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withAlpha(42),
+                            ),
+                            child: Icon(
+                              Icons.north_east_rounded,
+                              size: 14,
+                              color: isDark
+                                  ? AppColors.darkCanvas
+                                  : Colors.white,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RingLegendDot extends StatelessWidget {
-  const _RingLegendDot({
-    required this.color,
-    required this.label,
-    required this.isDark,
-  });
-
-  final Color color;
-  final String label;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 7),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: AppColors.primaryText(isDark),
-            fontFeatures: AppTheme.tabularFeatures,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ConcentricTaskRingsPainter extends CustomPainter {
-  const _ConcentricTaskRingsPainter({
-    required this.outerFraction,
-    required this.middleFraction,
-    required this.innerFraction,
-    required this.trackColor,
-  });
-
-  final double outerFraction;
-  final double middleFraction;
-  final double innerFraction;
-  final Color trackColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final maxR = (math.min(size.width, size.height) / 2) - 8;
-    const strokeW = 7.5;
-    const gap = 14.0;
-
-    void drawRing(double radius, double fraction, Color color, double startAngle) {
-      if (radius <= 6) return;
-      final trackPaint = Paint()
-        ..color = trackColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW
-        ..strokeCap = StrokeCap.round;
-      canvas.drawCircle(center, radius, trackPaint);
-
-      final arcPaint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW
-        ..strokeCap = StrokeCap.round;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        startAngle,
-        fraction.clamp(0.05, 0.96) * 2 * math.pi,
-        false,
-        arcPaint,
-      );
-    }
-
-    drawRing(maxR, outerFraction, AppColors.kpiIndigoEnd, -math.pi * 0.2);
-    drawRing(maxR - gap, middleFraction, AppColors.chartCoral, -math.pi * 0.72);
-    drawRing(maxR - gap * 2, innerFraction, AppColors.kpiTealEnd, math.pi * 0.08);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ConcentricTaskRingsPainter oldDelegate) =>
-      oldDelegate.outerFraction != outerFraction ||
-      oldDelegate.middleFraction != middleFraction ||
-      oldDelegate.innerFraction != innerFraction ||
-      oldDelegate.trackColor != trackColor;
-}
-
-/// Pure white "Work Progress" project card with slim indigo bar and start/end dates.
-class WorkProgressCard extends StatelessWidget {
-  const WorkProgressCard({
-    super.key,
-    required this.project,
-    required this.onTap,
-  });
-
-  final Project project;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryInk = AppColors.primaryText(isDark);
-    final muted = AppColors.mutedText(isDark);
-    final clamped = project.progress.clamp(0, 100);
-    final startEstimate = project.dueDate.subtract(const Duration(days: 28));
-
-    return Container(
-      decoration: dashboardCardDecoration(isDark: isDark, radius: 22),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Ongoing Project',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: muted,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  project.name,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15.5,
-                    color: primaryInk,
-                    height: 1.25,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 14),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: clamped / 100.0,
-                    minHeight: 7,
-                    backgroundColor: isDark
-                        ? AppColors.darkSurfaceSubtle
-                        : const Color(0xFFEEEEF3),
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      isDark ? AppColors.canalDark : AppColors.kpiIndigoStart,
+                    const SizedBox(height: 14),
+                    _DashedPillProgressRow(
+                      label: 'In Review',
+                      fraction: inReviewFrac,
+                      isDark: isDark,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '$clamped % Complete',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: muted,
-                    fontFeatures: AppTheme.tabularFeatures,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    Expanded(
-                      child: RichText(
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        text: TextSpan(
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: muted,
-                            fontFeatures: AppTheme.tabularFeatures,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: 'Start Date : ',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: primaryInk,
-                              ),
-                            ),
-                            TextSpan(text: _shortDayMonth(startEstimate)),
-                          ],
-                        ),
-                      ),
+                    const SizedBox(height: 8),
+                    _DashedPillProgressRow(
+                      label: 'In Progress',
+                      fraction: inProgressFrac,
+                      isDark: isDark,
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: RichText(
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        text: TextSpan(
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: muted,
-                            fontFeatures: AppTheme.tabularFeatures,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: 'End Date : ',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: primaryInk,
-                              ),
-                            ),
-                            TextSpan(text: _shortDayMonth(project.dueDate)),
-                          ],
-                        ),
-                      ),
+                    const SizedBox(height: 8),
+                    _DashedPillProgressRow(
+                      label: 'Complete',
+                      fraction: completeFrac,
+                      isDark: isDark,
                     ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _shortDayMonth(DateTime d) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${d.day} ${months[d.month - 1]}';
-  }
-}
-
-/// "Working Status" thick donut gauge card showing workspace completion rate.
-class WorkingStatusDonutCard extends StatelessWidget {
-  const WorkingStatusDonutCard({
-    super.key,
-    required this.percentage,
-    required this.subtitle,
-    this.onTap,
-  });
-
-  final int percentage;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryInk = AppColors.primaryText(isDark);
-    final clamped = percentage.clamp(0, 100);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Working Status',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: primaryInk,
-            letterSpacing: -0.3,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          height: 198,
-          decoration: dashboardCardDecoration(isDark: isDark, radius: 22),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              child: Center(
-                child: SizedBox(
-                  width: 162,
-                  height: 162,
-                  child: CustomPaint(
-                    painter: _ThickDonutPainter(
-                      fraction: clamped / 100.0,
-                      trackColor: isDark
-                          ? AppColors.darkSurfaceSubtle
-                          : const Color(0xFFF3F4F8),
-                      arcColor:
-                          isDark ? AppColors.canalDark : AppColors.kpiIndigoEnd,
-                      labelText: '$clamped%',
-                    ),
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '$clamped%',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              color: primaryInk,
-                              fontFeatures: AppTheme.tabularFeatures,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.mutedText(isDark),
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ThickDonutPainter extends CustomPainter {
-  const _ThickDonutPainter({
-    required this.fraction,
-    required this.trackColor,
-    required this.arcColor,
-    required this.labelText,
-  });
-
-  final double fraction;
-  final Color trackColor;
-  final Color arcColor;
-  final String labelText;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    const strokeW = 24.0;
-    final radius = (math.min(size.width, size.height) - strokeW) / 2 - 4;
-
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = trackColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW,
-    );
-
-    final sweep = fraction.clamp(0.02, 1.0) * 2 * math.pi;
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      sweep,
-      false,
-      Paint()
-        ..color = arcColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW
-        ..strokeCap = StrokeCap.butt,
-    );
-
-    if (fraction >= 0.14) {
-      final midAngle = -math.pi / 2 + sweep * 0.62;
-      final labelPos = Offset(
-        center.dx + math.cos(midAngle) * radius,
-        center.dy + math.sin(midAngle) * radius,
-      );
-      final tp = TextPainter(
-        text: TextSpan(
-          text: labelText,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(labelPos.dx - tp.width / 2, labelPos.dy - tp.height / 2));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ThickDonutPainter oldDelegate) =>
-      oldDelegate.fraction != fraction ||
-      oldDelegate.trackColor != trackColor ||
-      oldDelegate.arcColor != arcColor ||
-      oldDelegate.labelText != labelText;
-}
-
-/// Right-hand month calendar card matching the reference dashboard.
-class DashboardCalendarPanel extends StatelessWidget {
-  const DashboardCalendarPanel({
-    super.key,
-    required this.focusedMonth,
-    required this.selectedDate,
-    required this.taskDates,
-    required this.onPrevMonth,
-    required this.onNextMonth,
-    required this.onSelectDate,
-  });
-
-  final DateTime focusedMonth;
-  final DateTime selectedDate;
-  final Set<String> taskDates;
-  final VoidCallback onPrevMonth;
-  final VoidCallback onNextMonth;
-  final ValueChanged<DateTime> onSelectDate;
-
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-
-  String _key(DateTime d) => '${d.year}-${d.month}-${d.day}';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryInk = AppColors.primaryText(isDark);
-    final muted = AppColors.mutedText(isDark);
-    final accent = AppColors.accent(isDark);
-
-    final firstOfMonth = DateTime(focusedMonth.year, focusedMonth.month, 1);
-    final leadingBlanks = (firstOfMonth.weekday - 1) % 7;
-    final daysInMonth = DateTime(focusedMonth.year, focusedMonth.month + 1, 0).day;
-    final prevMonthLastDay = DateTime(focusedMonth.year, focusedMonth.month, 0).day;
-
-    final cells = <({DateTime date, bool inMonth})>[];
-    for (var i = leadingBlanks - 1; i >= 0; i--) {
-      cells.add((
-        date: DateTime(focusedMonth.year, focusedMonth.month - 1, prevMonthLastDay - i),
-        inMonth: false,
-      ));
-    }
-    for (var d = 1; d <= daysInMonth; d++) {
-      cells.add((
-        date: DateTime(focusedMonth.year, focusedMonth.month, d),
-        inMonth: true,
-      ));
-    }
-    var nextDay = 1;
-    while (cells.length % 7 != 0) {
-      cells.add((
-        date: DateTime(focusedMonth.year, focusedMonth.month + 1, nextDay++),
-        inMonth: false,
-      ));
-    }
-
-    final monthName = _months[focusedMonth.month - 1];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '$monthName ${focusedMonth.year}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: primaryInk,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            _CircleArrowBtn(
-              icon: Icons.chevron_left_rounded,
-              tooltip: 'Previous month',
-              onTap: onPrevMonth,
-              isDark: isDark,
-            ),
-            const SizedBox(width: 6),
-            _CircleArrowBtn(
-              icon: Icons.chevron_right_rounded,
-              tooltip: 'Next month',
-              onTap: onNextMonth,
-              isDark: isDark,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-          decoration: dashboardCardDecoration(isDark: isDark, radius: 22),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  RichText(
-                    text: TextSpan(
-                      style: TextStyle(
-                        color: primaryInk,
-                        fontFamily: theme.textTheme.titleMedium?.fontFamily,
-                      ),
+                    const SizedBox(height: 12),
+                    Row(
                       children: [
-                        TextSpan(
-                          text: '$monthName ',
-                          style: const TextStyle(
-                            fontSize: 12.5,
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkCanvas : Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Done',
+                          style: TextStyle(
+                            color: isDark ? AppColors.darkCanvas : Colors.white,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        TextSpan(
-                          text: '${focusedMonth.year}',
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: AppTheme.tabularFeatures,
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: (isDark
+                                      ? AppColors.darkCanvas
+                                      : Colors.white)
+                                  .withAlpha(200),
+                              width: 1.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            'In Progress',
+                            style: TextStyle(
+                              color: (isDark
+                                      ? AppColors.darkCanvas
+                                      : Colors.white)
+                                  .withAlpha(220),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const Spacer(),
-                  InkWell(
-                    onTap: onPrevMonth,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(Icons.chevron_left_rounded, size: 17, color: muted),
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  InkWell(
-                    onTap: onNextMonth,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(Icons.chevron_right_rounded, size: 17, color: muted),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              for (var row = 0; row < cells.length ~/ 7; row++)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      for (var col = 0; col < 7; col++)
-                        Builder(
-                          builder: (context) {
-                            final cell = cells[row * 7 + col];
-                            final isSelected =
-                                cell.date.year == selectedDate.year &&
-                                    cell.date.month == selectedDate.month &&
-                                    cell.date.day == selectedDate.day;
-                            final hasTask = taskDates.contains(_key(cell.date));
-                            return Expanded(
-                              child: GestureDetector(
-                                onTap: () => onSelectDate(cell.date),
-                                child: Center(
-                                  child: Container(
-                                    width: 29,
-                                    height: 29,
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? accent
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(7),
-                                    ),
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        Text(
-                                          '${cell.date.day}',
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: isSelected
-                                                ? FontWeight.w800
-                                                : (cell.inMonth
-                                                    ? FontWeight.w700
-                                                    : FontWeight.w500),
-                                            color: isSelected
-                                                ? (isDark
-                                                    ? AppColors.darkCanvas
-                                                    : Colors.white)
-                                                : (cell.inMonth
-                                                    ? primaryInk
-                                                    : muted.withAlpha(110)),
-                                            fontFeatures: AppTheme.tabularFeatures,
-                                          ),
-                                        ),
-                                        if (hasTask && !isSelected)
-                                          Positioned(
-                                            bottom: 2.5,
-                                            child: Container(
-                                              width: 3.5,
-                                              height: 3.5,
-                                              decoration: BoxDecoration(
-                                                color: accent,
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
+              ),
             ],
-          ),
-        ),
-      ],
-    );
-  }
-}
+          );
 
-class _CircleArrowBtn extends StatelessWidget {
-  const _CircleArrowBtn({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    required this.isDark,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border(isDark)),
-            color: AppColors.surface(isDark),
-          ),
-          child: Icon(icon, size: 17, color: AppColors.mutedText(isDark)),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Upcoming" staggered horizontal time-axis task rail matching the reference panel.
-class UpcomingScheduleRail extends StatelessWidget {
-  const UpcomingScheduleRail({
-    super.key,
-    required this.dateLabel,
-    required this.tasks,
-    required this.onTaskTap,
-    this.onMoreTap,
-  });
-
-  final String dateLabel;
-  final List<Task> tasks;
-  final ValueChanged<Task> onTaskTap;
-  final VoidCallback? onMoreTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final primaryInk = AppColors.primaryText(isDark);
-    final muted = AppColors.mutedText(isDark);
-    final shown = tasks.take(4).toList();
-    final stripeColors = [
-      AppColors.kpiIndigoEnd,
-      AppColors.chartCoral,
-      AppColors.kpiTealEnd,
-      AppColors.kpiMintEnd,
-    ];
-    final horizontalAligns = [0.06, 0.56, 0.20, 0.62];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Upcoming',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w800,
-                      color: primaryInk,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    dateLabel,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (onMoreTap != null)
-              TextButton(
-                onPressed: onMoreTap,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  minimumSize: Size.zero,
-                ),
-                child: const Text(
-                  'Schedule',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (final label in const ['10 Am', '11 Am', '12 Pm', '1 Pm'])
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: primaryInk,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (shown.isEmpty)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: dashboardCardDecoration(isDark: isDark, radius: 16),
-            child: Text(
-              'No upcoming tasks scheduled for this date.',
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
-          )
-        else
-          Stack(
+          final timelineMatrix = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Positioned.fill(
+              // Day selector row
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: List.generate(
-                    3,
-                    (_) => Container(
-                      width: 1,
-                      color: isDark
-                          ? AppColors.darkBorder.withAlpha(140)
-                          : const Color(0xFFE5E8F0),
-                    ),
-                  ),
-                ),
-              ),
-              Column(
-                children: [
-                  for (var i = 0; i < shown.length; i++)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: i == shown.length - 1 ? 0 : 18),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final task = shown[i];
-                          final maxCardW = (constraints.maxWidth * 0.68).clamp(150.0, 220.0);
-                          final leftOffset = ((constraints.maxWidth - maxCardW) *
-                                  horizontalAligns[i % horizontalAligns.length])
-                              .clamp(0.0, constraints.maxWidth - maxCardW);
-                          final peopleCount = math.max(task.assigneeIds.length, 1);
-                          return Align(
-                            alignment: Alignment.centerLeft,
-                            child: Padding(
-                              padding: EdgeInsets.only(left: leftOffset),
-                              child: SizedBox(
-                                width: maxCardW,
-                                child: Container(
-                                  decoration: dashboardCardDecoration(
-                                    isDark: isDark,
-                                    radius: 12,
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      onTap: () => onTaskTap(task),
-                                      child: IntrinsicHeight(
-                                        child: Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            Container(
-                                              width: 3.5,
-                                              color: stripeColors[
-                                                  i % stripeColors.length],
-                                            ),
-                                            Expanded(
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.fromLTRB(
-                                                  11,
-                                                  10,
-                                                  11,
-                                                  10,
-                                                ),
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      task.title,
-                                                      style: TextStyle(
-                                                        fontSize: 11.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: primaryInk,
-                                                      ),
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                    const SizedBox(height: 3),
-                                                    Text(
-                                                      '${peopleCount.toString().padLeft(2, '0')} ${peopleCount == 1 ? 'Person' : 'People'} · ${DemoConstants.formatDate(task.dueDate)}',
-                                                      style: TextStyle(
-                                                        fontSize: 10,
-                                                        fontWeight:
-                                                            FontWeight.w500,
-                                                        color: muted,
-                                                      ),
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
+                  children: [
+                    for (final d in dayOptions)
+                      Builder(
+                        builder: (context) {
+                          final selected = _sameDay(d, selectedDate);
+                          final label =
+                              '${d.day}${_weekdayInitials[d.weekday - 1]}';
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: InkWell(
+                              onTap: () => onSelectDate(d),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: selected ? blue : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: selected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: selected
+                                        ? (isDark
+                                            ? AppColors.darkCanvas
+                                            : Colors.white)
+                                        : muted,
+                                    fontFeatures: AppTheme.tabularFeatures,
                                   ),
                                 ),
                               ),
@@ -1980,12 +433,1319 @@ class UpcomingScheduleRail extends StatelessWidget {
                           );
                         },
                       ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              // Dotted grid canvas with horizontal task pill bars
+              SizedBox(
+                height: 204,
+                child: CustomPaint(
+                  painter: _DottedTimelineGridPainter(
+                    dotColor: isDark
+                        ? AppColors.darkBorder
+                        : const Color(0xFFDDE5F0),
+                    lineColor: blue.withAlpha(isDark ? 120 : 85),
+                    highlightFraction: _computeDayFraction(
+                      dayOptions,
+                      selectedDate,
                     ),
-                ],
+                  ),
+                  child: timelineTasks.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No tasks scheduled for this view',
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
+                        )
+                      : LayoutBuilder(
+                          builder: (context, gridConstraints) {
+                            const alignments = [0.76, 0.22, 0.62, 0.04];
+                            final rowCount = math.max(timelineTasks.length, 4);
+                            final rowHeight =
+                                (gridConstraints.maxHeight - 8) / rowCount;
+                            return Stack(
+                              children: [
+                                for (var i = 0; i < timelineTasks.length; i++)
+                                  Builder(
+                                    builder: (context) {
+                                      final t = timelineTasks[i];
+                                      final isFeatured = i == 1 ||
+                                          (timelineTasks.length == 1 && i == 0);
+                                      final barW = math
+                                          .min(
+                                            gridConstraints.maxWidth * 0.56,
+                                            214.0,
+                                          )
+                                          .clamp(146.0, gridConstraints.maxWidth);
+                                      final maxLeft =
+                                          (gridConstraints.maxWidth - barW)
+                                              .clamp(0.0, double.infinity);
+                                      final left = maxLeft *
+                                          alignments[i % alignments.length];
+                                      final assignee = t.assigneeIds.isNotEmpty
+                                          ? usersById[t.assigneeIds.first]
+                                          : null;
+
+                                      return Positioned(
+                                        left: left,
+                                        top: i * rowHeight + 6,
+                                        width: barW,
+                                        child: _TimelineTaskPill(
+                                          task: t,
+                                          assignee: assignee,
+                                          isFeaturedBlue: isFeatured,
+                                          isDark: isDark,
+                                          onTap: () => onOpenTask(t),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                ),
+              ),
+            ],
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              const SizedBox(height: 16),
+              if (isWide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 178, child: leftProgressPanel),
+                    const SizedBox(width: 18),
+                    Expanded(child: timelineMatrix),
+                  ],
+                )
+              else ...[
+                leftProgressPanel,
+                const SizedBox(height: 16),
+                timelineMatrix,
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  double _computeDayFraction(List<DateTime> days, DateTime selected) {
+    for (var i = 0; i < days.length; i++) {
+      if (_sameDay(days[i], selected)) {
+        return (i + 0.5) / days.length;
+      }
+    }
+    return 0.45;
+  }
+}
+
+class _DashedPillProgressRow extends StatelessWidget {
+  const _DashedPillProgressRow({
+    required this.label,
+    required this.fraction,
+    required this.isDark,
+  });
+
+  final String label;
+  final double fraction;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 30,
+      child: CustomPaint(
+        painter: _DashedRoundedBorderPainter(
+          color: (isDark ? AppColors.darkCanvas : Colors.white).withAlpha(115),
+          radius: 999,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final fillW = (constraints.maxWidth * fraction.clamp(0.45, 0.96))
+                .clamp(76.0, constraints.maxWidth);
+            return Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                width: fillW,
+                height: 30,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.centerLeft,
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkCanvas : Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: isDark
+                        ? AppColors.darkPrimaryInk
+                        : AppColors.obsidianInk,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelineTaskPill extends StatelessWidget {
+  const _TimelineTaskPill({
+    required this.task,
+    required this.assignee,
+    required this.isFeaturedBlue,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final Task task;
+  final AppUser? assignee;
+  final bool isFeaturedBlue;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final blue = AppColors.accent(isDark);
+    final pct = task.progress.clamp(0, 100);
+    final fg = isFeaturedBlue
+        ? (isDark ? AppColors.darkCanvas : Colors.white)
+        : AppColors.primaryText(isDark);
+    final subFg = isFeaturedBlue
+        ? (isDark ? AppColors.darkCanvas : Colors.white).withAlpha(210)
+        : AppColors.mutedText(isDark);
+
+    final inner = Material(
+      color: isFeaturedBlue ? blue : AppColors.surface(isDark),
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(5, 5, 6, 5),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 13,
+                backgroundColor: assignee?.avatarColor ??
+                    (isFeaturedBlue ? Colors.white.withAlpha(70) : blue),
+                foregroundColor: Colors.white,
+                child: Text(
+                  assignee?.initials ?? 'W',
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      task.title,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                        height: 1.15,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      DemoConstants.formatDate(task.dueDate),
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w500,
+                        color: subFg,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              if (isFeaturedBlue)
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkCanvas : Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    task.status == TaskStatus.done
+                        ? Icons.check_rounded
+                        : Icons.radio_button_checked_rounded,
+                    size: 13,
+                    color: AppColors.emeraldGreen,
+                  ),
+                )
+              else
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: AppColors.obsidianInk,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '$pct%',
+                    style: const TextStyle(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      fontFeatures: AppTheme.tabularFeatures,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (isFeaturedBlue) {
+      return Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+              color: blue.withAlpha(isDark ? 65 : 55),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: inner,
+      );
+    }
+
+    return CustomPaint(
+      painter: _DashedRoundedBorderPainter(
+        color: isDark ? AppColors.darkBorder : const Color(0xFFD5DEE9),
+        radius: 999,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(1),
+        child: inner,
+      ),
+    );
+  }
+}
+
+class _DottedTimelineGridPainter extends CustomPainter {
+  const _DottedTimelineGridPainter({
+    required this.dotColor,
+    required this.lineColor,
+    required this.highlightFraction,
+  });
+
+  final Color dotColor;
+  final Color lineColor;
+  final double highlightFraction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stepX = 16.0;
+    const stepY = 16.0;
+    final paint = Paint()..color = dotColor;
+    for (var y = 6.0; y < size.height; y += stepY) {
+      for (var x = 6.0; x < size.width; x += stepX) {
+        canvas.drawCircle(Offset(x, y), 1.0, paint);
+      }
+    }
+    final lx = size.width * highlightFraction.clamp(0.1, 0.9);
+    canvas.drawLine(
+      Offset(lx, 0),
+      Offset(lx, size.height),
+      Paint()
+        ..color = lineColor
+        ..strokeWidth = 1.4,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _DottedTimelineGridPainter oldDelegate) =>
+      oldDelegate.dotColor != dotColor ||
+      oldDelegate.lineColor != lineColor ||
+      oldDelegate.highlightFraction != highlightFraction;
+}
+
+class _DashedRoundedBorderPainter extends CustomPainter {
+  const _DashedRoundedBorderPainter({
+    required this.color,
+    required this.radius,
+  });
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius),
+    );
+    final path = Path()..addRRect(rrect);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    const dashLen = 4.0;
+    const gapLen = 3.2;
+    for (final metric in path.computeMetrics()) {
+      var dist = 0.0;
+      while (dist < metric.length) {
+        final end = math.min(dist + dashLen, metric.length);
+        canvas.drawPath(metric.extractPath(dist, end), paint);
+        dist += dashLen + gapLen;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRoundedBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
+}
+
+/// Top-right card: "Task Status" displaying bold overall completion % and
+/// 3 rounded 3D-feel priority bars (High = Blue, Medium = Emerald, Low = Amber).
+class TaskStatusCard extends StatelessWidget {
+  const TaskStatusCard({
+    super.key,
+    required this.tasks,
+    required this.onMoreTap,
+  });
+
+  final List<Task> tasks;
+  final VoidCallback onMoreTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryInk = AppColors.primaryText(isDark);
+    final muted = AppColors.mutedText(isDark);
+
+    final total = tasks.length;
+    final done = tasks.where((t) => t.status == TaskStatus.done).length;
+    final overallPct = total == 0 ? 0 : ((done / total) * 100).round();
+
+    int sharePct(bool Function(Task t) predicate) {
+      if (total == 0) return 0;
+      final count = tasks.where(predicate).length;
+      if (count == 0) return 0;
+      return ((count / total) * 100).round();
+    }
+
+    final highPct = sharePct(
+      (t) => t.priority == TaskPriority.high || t.priority == TaskPriority.urgent,
+    );
+    final medPct = sharePct((t) => t.priority == TaskPriority.medium);
+    final lowPct = sharePct((t) => t.priority == TaskPriority.low);
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Task Status',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: primaryInk,
+                    letterSpacing: -0.25,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'View task reports',
+                visualDensity: VisualDensity.compact,
+                onPressed: onMoreTap,
+                icon: Icon(Icons.more_vert_rounded, size: 19, color: muted),
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          Text(
+            '$overallPct%',
+            style: TextStyle(
+              fontSize: 34,
+              fontWeight: FontWeight.w800,
+              color: primaryInk,
+              letterSpacing: -1.0,
+              height: 1.05,
+              fontFeatures: AppTheme.tabularFeatures,
+            ),
+          ),
+          const SizedBox(height: 18),
+          _CylinderBarRow(
+            label: 'High Priority',
+            percentage: highPct,
+            startColor: AppColors.electricBlue,
+            endColor: AppColors.electricBlueLight,
+            capColor: const Color(0xFF0A62C4),
+            isDark: isDark,
+          ),
+          const SizedBox(height: 14),
+          _CylinderBarRow(
+            label: 'Medium Priority',
+            percentage: medPct,
+            startColor: AppColors.emeraldGreen,
+            endColor: AppColors.emeraldGreenLight,
+            capColor: const Color(0xFF0FA775),
+            isDark: isDark,
+          ),
+          const SizedBox(height: 14),
+          _CylinderBarRow(
+            label: 'Low Priority',
+            percentage: lowPct,
+            startColor: AppColors.warmAmber,
+            endColor: AppColors.warmAmberLight,
+            capColor: const Color(0xFFD1A00F),
+            isDark: isDark,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CylinderBarRow extends StatelessWidget {
+  const _CylinderBarRow({
+    required this.label,
+    required this.percentage,
+    required this.startColor,
+    required this.endColor,
+    required this.capColor,
+    required this.isDark,
+  });
+
+  final String label;
+  final int percentage;
+  final Color startColor;
+  final Color endColor;
+  final Color capColor;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = percentage.clamp(0, 100);
+    final visualFrac = clamped == 0 ? 0.22 : (clamped / 100.0).clamp(0.28, 0.98);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: AppColors.mutedText(isDark),
+          ),
+        ),
+        const SizedBox(height: 6),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final barW = (constraints.maxWidth * visualFrac)
+                .clamp(64.0, constraints.maxWidth);
+            return Container(
+              height: 30,
+              width: barW,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [startColor, endColor],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: startColor.withAlpha(isDark ? 55 : 44),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '$clamped%',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: AppTheme.tabularFeatures,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    width: 10,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: capColor.withAlpha(110),
+                      borderRadius: const BorderRadius.horizontal(
+                        right: Radius.circular(999),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ],
+    );
+  }
+}
+
+/// Bottom-left card: "Project Progress" with split Electric-Blue + Emerald-Green
+/// semi-circular arch gauge and 3-column summary counts below.
+class ProjectProgressArchCard extends StatelessWidget {
+  const ProjectProgressArchCard({
+    super.key,
+    required this.percentage,
+    required this.doneCount,
+    required this.inProgressCount,
+    required this.remainingCount,
+    required this.onMoreTap,
+  });
+
+  final int percentage;
+  final int doneCount;
+  final int inProgressCount;
+  final int remainingCount;
+  final VoidCallback onMoreTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryInk = AppColors.primaryText(isDark);
+    final muted = AppColors.mutedText(isDark);
+    final clamped = percentage.clamp(0, 100);
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Project Progress',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: primaryInk,
+                    letterSpacing: -0.25,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Open projects',
+                visualDensity: VisualDensity.compact,
+                onPressed: onMoreTap,
+                icon: Icon(Icons.more_vert_rounded, size: 19, color: muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: SizedBox(
+              width: 210,
+              height: 132,
+              child: CustomPaint(
+                painter: _SplitArchGaugePainter(
+                  fraction: clamped / 100.0,
+                  trackColor: isDark
+                      ? AppColors.darkSurfaceSubtle
+                      : const Color(0xFFEDF1F7),
+                ),
+                child: Align(
+                  alignment: const Alignment(0, 0.56),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$clamped%',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: primaryInk,
+                          letterSpacing: -0.8,
+                          height: 1.05,
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Project Completed',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _ArchStatCol(
+                  value: doneCount,
+                  label: 'Done',
+                  dotColor: AppColors.electricBlue,
+                  isDark: isDark,
+                ),
+              ),
+              Expanded(
+                child: _ArchStatCol(
+                  value: inProgressCount,
+                  label: 'Our Progress',
+                  dotColor: AppColors.emeraldGreen,
+                  isDark: isDark,
+                ),
+              ),
+              Expanded(
+                child: _ArchStatCol(
+                  value: remainingCount,
+                  label: 'Still Working',
+                  dotColor: muted,
+                  isDark: isDark,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArchStatCol extends StatelessWidget {
+  const _ArchStatCol({
+    required this.value,
+    required this.label,
+    required this.dotColor,
+    required this.isDark,
+  });
+
+  final int value;
+  final String label;
+  final Color dotColor;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$value',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primaryText(isDark),
+            fontFeatures: AppTheme.tabularFeatures,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.mutedText(isDark),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SplitArchGaugePainter extends CustomPainter {
+  const _SplitArchGaugePainter({
+    required this.fraction,
+    required this.trackColor,
+  });
+
+  final double fraction;
+  final Color trackColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeW = 24.0;
+    final radius = (math.min(size.width, size.height * 1.65) - strokeW) / 2;
+    final center = Offset(size.width / 2, size.height - 14);
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    canvas.drawArc(
+      rect,
+      math.pi * 0.94,
+      math.pi * 1.12,
+      false,
+      Paint()
+        ..color = trackColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeW
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final clamped = fraction.clamp(0.06, 1.0);
+    final totalSweep = math.pi * 1.12 * clamped;
+    final blueSweep = totalSweep * 0.62;
+    final greenSweep = totalSweep - blueSweep;
+
+    if (greenSweep > 0.02) {
+      canvas.drawArc(
+        rect,
+        math.pi * 0.94 + blueSweep,
+        greenSweep,
+        false,
+        Paint()
+          ..color = AppColors.emeraldGreen
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeW
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    canvas.drawArc(
+      rect,
+      math.pi * 0.94,
+      blueSweep,
+      false,
+      Paint()
+        ..color = AppColors.electricBlue
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeW
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SplitArchGaugePainter oldDelegate) =>
+      oldDelegate.fraction != fraction || oldDelegate.trackColor != trackColor;
+}
+
+/// Bottom-middle card: "Today's Activity List" with circular icon badges,
+/// highlighted electric-blue active row, and emerald checkmark toggle rings.
+class TodayActivityListCard extends StatelessWidget {
+  const TodayActivityListCard({
+    super.key,
+    required this.tasks,
+    required this.onTaskTap,
+    required this.onToggleDone,
+    required this.onMoreTap,
+  });
+
+  final List<Task> tasks;
+  final ValueChanged<Task> onTaskTap;
+  final ValueChanged<Task> onToggleDone;
+  final VoidCallback onMoreTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryInk = AppColors.primaryText(isDark);
+    final muted = AppColors.mutedText(isDark);
+    final blue = AppColors.accent(isDark);
+    final green = AppColors.emeraldGreen;
+
+    final shown = tasks.take(4).toList();
+    final icons = [
+      Icons.article_outlined,
+      Icons.forum_outlined,
+      Icons.assignment_outlined,
+      Icons.layers_outlined,
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  "Today's Activity List",
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: primaryInk,
+                    letterSpacing: -0.25,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Open all tasks',
+                visualDensity: VisualDensity.compact,
+                onPressed: onMoreTap,
+                icon: Icon(Icons.more_vert_rounded, size: 19, color: muted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'All caught up — no tasks scheduled for today.',
+                style: TextStyle(color: muted, fontSize: 12.5),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            for (var i = 0; i < shown.length; i++)
+              Builder(
+                builder: (context) {
+                  final task = shown[i];
+                  final isDone = task.status == TaskStatus.done;
+                  final isHighlighted =
+                      task.status == TaskStatus.inProgress || i == 1;
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: i == shown.length - 1 ? 0 : 8),
+                    child: InkWell(
+                      onTap: () => onTaskTap(task),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: isHighlighted
+                                    ? blue
+                                    : (isDark
+                                        ? AppColors.darkSurfaceSubtle
+                                        : const Color(0xFFF1F4F9)),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                icons[i % icons.length],
+                                size: 17,
+                                color: isHighlighted
+                                    ? (isDark
+                                        ? AppColors.darkCanvas
+                                        : Colors.white)
+                                    : primaryInk,
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    task.title,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDone ? muted : primaryInk,
+                                      decoration: isDone
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 1),
+                                  Text(
+                                    task.description.trim().isNotEmpty
+                                        ? task.description
+                                        : 'Due ${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: muted,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Tooltip(
+                              message: isDone ? 'Mark active' : 'Mark complete',
+                              child: InkWell(
+                                onTap: () => onToggleDone(task),
+                                customBorder: const CircleBorder(),
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: (isDone || isHighlighted)
+                                        ? green
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: (isDone || isHighlighted)
+                                          ? green
+                                          : AppColors.border(isDark),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: (isDone || isHighlighted)
+                                      ? Icon(
+                                          isDone
+                                              ? Icons.check_rounded
+                                              : Icons.circle,
+                                          size: isDone ? 14 : 7,
+                                          color: Colors.white,
+                                        )
+                                      : null,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom-right top card: "Team Insights" with fine vertical bar sparkline
+/// and overlapping real team member avatars.
+class TeamInsightsCard extends StatelessWidget {
+  const TeamInsightsCard({
+    super.key,
+    required this.tasks,
+    required this.members,
+    required this.onTap,
+  });
+
+  final List<Task> tasks;
+  final List<AppUser> members;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryInk = AppColors.primaryText(isDark);
+
+    // Derive 28 fine vertical bar heights deterministically from real tasks.
+    const barCount = 28;
+    final heights = List<double>.generate(barCount, (i) {
+      if (tasks.isEmpty) return (i % 5 + 1) * 0.14;
+      final t = tasks[i % tasks.length];
+      final base = ((t.progress + (i * 19)) % 85) + 15;
+      return (base / 100.0).clamp(0.16, 1.0);
+    });
+
+    return Container(
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Team Insights',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: primaryInk,
+                    letterSpacing: -0.25,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 36,
+                  child: CustomPaint(
+                    painter: _SparkBarsPainter(
+                      heights: heights,
+                      activeColor: AppColors.accent(isDark),
+                      inactiveColor: isDark
+                          ? AppColors.darkBorder
+                          : const Color(0xFFE7ECF3),
+                      activeCount: 18,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (members.isNotEmpty)
+                  UserAvatarStack(
+                    users: members,
+                    maxVisible: 4,
+                    radius: 13.5,
+                    backgroundColor: AppColors.surface(isDark),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SparkBarsPainter extends CustomPainter {
+  const _SparkBarsPainter({
+    required this.heights,
+    required this.activeColor,
+    required this.inactiveColor,
+    required this.activeCount,
+  });
+
+  final List<double> heights;
+  final Color activeColor;
+  final Color inactiveColor;
+  final int activeCount;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (heights.isEmpty) return;
+    final slotW = size.width / heights.length;
+    final barW = (slotW * 0.52).clamp(2.0, 5.0);
+    for (var i = 0; i < heights.length; i++) {
+      final h = (heights[i] * size.height).clamp(4.0, size.height);
+      final x = i * slotW + (slotW - barW) / 2;
+      final y = size.height - h;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, y, barW, h),
+          const Radius.circular(2),
+        ),
+        Paint()..color = i < activeCount ? activeColor : inactiveColor,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparkBarsPainter oldDelegate) =>
+      oldDelegate.heights != heights ||
+      oldDelegate.activeColor != activeColor ||
+      oldDelegate.inactiveColor != inactiveColor;
+}
+
+/// Bottom-right bottom card: Interactive client-side "Time Tracker" stopwatch
+/// tied to the current focus task with Start/Pause electric-blue circle button.
+class TimeTrackerCard extends StatefulWidget {
+  const TimeTrackerCard({
+    super.key,
+    required this.focusTaskTitle,
+  });
+
+  final String focusTaskTitle;
+
+  @override
+  State<TimeTrackerCard> createState() => _TimeTrackerCardState();
+}
+
+class _TimeTrackerCardState extends State<TimeTrackerCard> {
+  Timer? _timer;
+  int _elapsedSeconds = 0;
+  bool _running = false;
+
+  void _toggleTimer() {
+    if (_running) {
+      _timer?.cancel();
+      setState(() => _running = false);
+    } else {
+      setState(() => _running = true);
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() => _elapsedSeconds++);
+      });
+    }
+  }
+
+  void _resetTimer() {
+    _timer?.cancel();
+    setState(() {
+      _running = false;
+      _elapsedSeconds = 0;
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _formatDuration(int totalSeconds) {
+    final h = (totalSeconds ~/ 3600).toString().padLeft(2, '0');
+    final m = ((totalSeconds % 3600) ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryInk = AppColors.primaryText(isDark);
+    final muted = AppColors.mutedText(isDark);
+    final blue = AppColors.accent(isDark);
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Time Tracker',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: primaryInk,
+                    letterSpacing: -0.25,
+                  ),
+                ),
+              ),
+              if (_elapsedSeconds > 0)
+                IconButton(
+                  tooltip: 'Reset timer',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _resetTimer,
+                  icon: Icon(Icons.refresh_rounded, size: 18, color: muted),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _formatDuration(_elapsedSeconds),
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        color: primaryInk,
+                        letterSpacing: -0.6,
+                        height: 1.05,
+                        fontFeatures: AppTheme.tabularFeatures,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.focusTaskTitle,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: muted,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Tooltip(
+                message: _running ? 'Pause focus timer' : 'Start focus timer',
+                child: Material(
+                  color: blue,
+                  shape: const CircleBorder(),
+                  elevation: 0,
+                  child: InkWell(
+                    onTap: _toggleTimer,
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: blue.withAlpha(isDark ? 70 : 60),
+                            blurRadius: 12,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        _running
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: isDark ? AppColors.darkCanvas : Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -51,32 +51,32 @@ class ProjectCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: usePeachTone
               ? accent.withAlpha(isDark ? 125 : 95)
               : (isDark
                   ? AppColors.border(isDark)
-                  : AppColors.lightBorder.withAlpha(200)),
+                  : AppColors.lightBorder.withAlpha(220)),
           width: usePeachTone ? 1.2 : 1,
         ),
         boxShadow: isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(65),
+                  color: Colors.black.withAlpha(70),
                   blurRadius: 18,
-                  offset: const Offset(0, 8),
+                  offset: const Offset(0, 6),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: const Color(0xFF474E8A).withAlpha(13),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
+                  color: const Color(0xFF14294A).withAlpha(11),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
                 ),
                 BoxShadow(
-                  color: const Color(0xFF1C2038).withAlpha(5),
-                  blurRadius: 4,
+                  color: const Color(0xFF141922).withAlpha(4),
+                  blurRadius: 3,
                   offset: const Offset(0, 1),
                 ),
               ],
