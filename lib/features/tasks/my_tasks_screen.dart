@@ -8,6 +8,7 @@ import '../../core/widgets/app_empty_state.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/editorial_hero_widgets.dart';
 import '../../core/widgets/research_flow_widgets.dart';
+import '../../core/widgets/weekly_calendar_card.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
@@ -60,31 +61,8 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
   DeadlineFilter _deadlineFilter = DeadlineFilter.all;
   DateTime? _selectedDate;
 
-  static const List<String> _shortWeekdays = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
-
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
-
-  List<EditorialDayOption> _buildWeekDays(DateTime today, List<Task> tasks) {
-    return List.generate(7, (i) {
-      final d = today.add(Duration(days: i - 1));
-      final hasTasks = tasks.any((t) => _sameDay(t.dueDate, d));
-      return EditorialDayOption(
-        date: d,
-        dayNumber: d.day.toString().padLeft(2, '0'),
-        weekdayShort: _shortWeekdays[d.weekday - 1],
-        hasTasks: hasTasks,
-      );
-    });
-  }
 
   List<Task> _filterTasks(AppState appState) {
     final user = appState.userState.currentUser;
@@ -298,21 +276,8 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TealCalendarHeaderCard(
-                          headerTitle: _selectedDate == null
-                              ? DemoConstants.formatDate(today)
-                              : DemoConstants.formatDate(_selectedDate!),
-                          subtitle: '${filtered.length} matching tasks',
-                          days: _buildWeekDays(today, appState.visibleTasks),
-                          selectedDate: _selectedDate,
-                          showAllDayOption: true,
-                          onSelectDate: (d) =>
-                              setState(() => _selectedDate = d),
-                          ctaLabel: 'Create New Task',
-                          onCtaTap: () => Navigator.of(context)
-                              .pushNamed(RouteNames.taskEdit),
-                        ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
+                        // Assigned / status filters
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(
@@ -336,23 +301,6 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                           scrollDirection: Axis.horizontal,
                           child: Row(
                             children: [
-                              _FilterDropdown<TaskGroupMode>(
-                                value: _groupMode,
-                                items: TaskGroupMode.values
-                                    .map(
-                                      (m) => DropdownMenuItem<TaskGroupMode>(
-                                        value: m,
-                                        child: Text('Group: ${m.label}'),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (v) {
-                                  if (v != null) {
-                                    setState(() => _groupMode = v);
-                                  }
-                                },
-                              ),
-                              const SizedBox(width: 8),
                               _FilterDropdown<TaskStatus?>(
                                 value: _statusFilter,
                                 items: [
@@ -408,6 +356,99 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 16),
+                        // Google Calendar-like weekly view synchronized with workspace tasks
+                        WeeklyCalendarCard(
+                          tasks: appState.visibleTasks,
+                          usersById: appState.userState.usersById,
+                          teamMembers: appState.userState.users,
+                          selectedDate: _selectedDate,
+                          initialWeekAnchor: _selectedDate ?? today,
+                          onSelectDate: (d) =>
+                              setState(() => _selectedDate = d),
+                          onOpenTask: (t) => Navigator.of(context).pushNamed(
+                            RouteNames.taskDetail,
+                            arguments: t.id,
+                          ),
+                          onToggleTaskDone: (t) {
+                            final nextStatus = t.status == TaskStatus.done
+                                ? TaskStatus.todo
+                                : TaskStatus.done;
+                            appState.taskState.updateTaskStatus(
+                              t.id,
+                              nextStatus,
+                              actorId: currentUser.id,
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        // Group Dropdown & Matching Tasks summary
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 10,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _FilterDropdown<TaskGroupMode>(
+                                  value: _groupMode,
+                                  items: TaskGroupMode.values
+                                      .map(
+                                        (m) => DropdownMenuItem<TaskGroupMode>(
+                                          value: m,
+                                          child: Text('Group: ${m.label}'),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => _groupMode = v);
+                                    }
+                                  },
+                                ),
+                                if (_selectedDate != null) ...[
+                                  const SizedBox(width: 6),
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        setState(() => _selectedDate = null),
+                                    icon: const Icon(Icons.close_rounded, size: 15),
+                                    label: Text(
+                                      DemoConstants.formatDate(_selectedDate!),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${filtered.length} matching ${filtered.length == 1 ? 'task' : 'tasks'}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.mutedText(
+                                          Theme.of(context).brightness ==
+                                              Brightness.dark,
+                                        ),
+                                        fontFeatures: AppTheme.tabularFeatures,
+                                      ),
+                                ),
+                                const SizedBox(width: 12),
+                                FilledButton.icon(
+                                  onPressed: () => Navigator.of(context)
+                                      .pushNamed(RouteNames.taskEdit),
+                                  icon: const Icon(Icons.add_rounded, size: 17),
+                                  label: const Text('Create New Task'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                         if (filtered.isNotEmpty) ...[
                           const SizedBox(height: 14),
                           AppCard(
@@ -427,7 +468,7 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                         const SizedBox(height: 18),
                         if (filtered.isEmpty)
                           AppCard(
-                            showShadow: true,
+                            showShadow: false,
                             child: AppEmptyState(
                               title: 'No matching tasks',
                               message:
@@ -546,10 +587,10 @@ class _FilterDropdown<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.subtleSurface(isDark),
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.surface(isDark),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.border(isDark)),
       ),
       child: DropdownButtonHideUnderline(
@@ -559,7 +600,7 @@ class _FilterDropdown<T> extends StatelessWidget {
           dropdownColor: AppColors.surface(isDark),
           style: theme.textTheme.bodySmall?.copyWith(
             color: AppColors.primaryText(isDark),
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             fontFeatures: AppTheme.tabularFeatures,
           ),
           items: items,

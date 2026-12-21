@@ -1,0 +1,798 @@
+import 'package:material_ui/material_ui.dart';
+import '../../app/app_theme.dart';
+import '../../data/models/app_user.dart';
+import '../../data/models/task.dart';
+import '../../data/models/task_status.dart';
+import '../constants/app_colors.dart';
+import '../constants/demo_constants.dart';
+import '../constants/member_colors.dart';
+import 'app_card.dart';
+import 'status_chip.dart';
+
+/// Google Calendar-inspired weekly calendar view synchronized directly with
+/// existing workspace tasks and member color coding.
+class WeeklyCalendarCard extends StatefulWidget {
+  const WeeklyCalendarCard({
+    super.key,
+    required this.tasks,
+    required this.usersById,
+    required this.teamMembers,
+    this.selectedDate,
+    this.onSelectDate,
+    this.onOpenTask,
+    this.onToggleTaskDone,
+    this.initialWeekAnchor,
+    this.showHeaderLegend = true,
+  });
+
+  final List<Task> tasks;
+  final Map<String, AppUser> usersById;
+  final List<AppUser> teamMembers;
+  final DateTime? selectedDate;
+  final ValueChanged<DateTime?>? onSelectDate;
+  final ValueChanged<Task>? onOpenTask;
+  final ValueChanged<Task>? onToggleTaskDone;
+  final DateTime? initialWeekAnchor;
+  final bool showHeaderLegend;
+
+  @override
+  State<WeeklyCalendarCard> createState() => _WeeklyCalendarCardState();
+}
+
+class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
+  late DateTime _weekStart;
+
+  static const List<String> _weekdaysShort = [
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  static const List<String> _monthNamesShort = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  static DateTime _startOfWeek(DateTime date) {
+    final normalized = DateTime(date.year, date.month, date.day);
+    return normalized.subtract(Duration(days: normalized.weekday - 1));
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  static int _sortMinutes(String dueTimeLabel) {
+    final upper = dueTimeLabel.trim().toUpperCase();
+    final match =
+        RegExp(r'(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?').firstMatch(upper);
+    if (match == null) return 9 * 60;
+    var hour = int.tryParse(match.group(1) ?? '') ?? 9;
+    final minute = int.tryParse(match.group(2) ?? '') ?? 0;
+    final meridiem = match.group(3);
+    if (meridiem == 'PM' && hour < 12) hour += 12;
+    if (meridiem == 'AM' && hour == 12) hour = 0;
+    return (hour.clamp(0, 23) * 60) + minute.clamp(0, 59);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final anchor =
+        widget.initialWeekAnchor ?? widget.selectedDate ?? DateTime.now();
+    _weekStart = _startOfWeek(anchor);
+  }
+
+  @override
+  void didUpdateWidget(covariant WeeklyCalendarCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedDate != null &&
+        widget.selectedDate != oldWidget.selectedDate) {
+      final selWeek = _startOfWeek(widget.selectedDate!);
+      if (!_sameDay(selWeek, _weekStart)) {
+        _weekStart = selWeek;
+      }
+    }
+  }
+
+  String _weekRangeLabel(List<DateTime> days) {
+    final first = days.first;
+    final last = days.last;
+    final firstMonth = _monthNamesShort[first.month - 1];
+    final lastMonth = _monthNamesShort[last.month - 1];
+    if (first.year != last.year) {
+      return '$firstMonth ${first.day}, ${first.year} – $lastMonth ${last.day}, ${last.year}';
+    }
+    if (first.month != last.month) {
+      return '$firstMonth ${first.day} – $lastMonth ${last.day}, ${first.year}';
+    }
+    return '$firstMonth ${first.day}–${last.day}, ${first.year}';
+  }
+
+  void _goToPreviousWeek() {
+    setState(() {
+      _weekStart = _weekStart.subtract(const Duration(days: 7));
+    });
+  }
+
+  void _goToNextWeek() {
+    setState(() {
+      _weekStart = _weekStart.add(const Duration(days: 7));
+    });
+  }
+
+  void _goToToday() {
+    final today = DateTime.now();
+    setState(() {
+      _weekStart = _startOfWeek(today);
+    });
+    widget.onSelectDate?.call(DateTime(today.year, today.month, today.day));
+  }
+
+  void _showEventDetails(BuildContext context, Task task) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final memberColor = MemberColors.colorForTask(task, isDark: isDark);
+    final statusColor = MemberColors.statusColor(task.status, isDark: isDark);
+    final statusIcon = MemberColors.statusIcon(task.status);
+    final assignees = task.assigneeIds
+        .map((id) => widget.usersById[id])
+        .whereType<AppUser>()
+        .toList();
+    final owner = widget.usersById[task.ownerId];
+    final isDone = task.status == TaskStatus.done;
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    margin: const EdgeInsets.only(right: 10, top: 8),
+                    decoration: BoxDecoration(
+                      color: memberColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          task.title,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            decoration:
+                                isDone ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 15,
+                              color: AppColors.mutedText(isDark),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.mutedText(isDark),
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: AppTheme.tabularFeatures,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  StatusChip(
+                    label: task.status.label,
+                    color: statusColor,
+                    icon: statusIcon,
+                  ),
+                  StatusChip.fromPriority(task.priority),
+                  if (task.restricted)
+                    StatusChip(
+                      label: 'Restricted',
+                      color: AppColors.warning(isDark),
+                      icon: Icons.lock_outline_rounded,
+                    ),
+                ],
+              ),
+              if (task.description.trim().isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  task.description.trim(),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: AppColors.primaryText(isDark),
+                    height: 1.45,
+                  ),
+                ),
+              ],
+              if (assignees.isNotEmpty || owner != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  assignees.isNotEmpty ? 'Assigned To' : 'Owner',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: AppColors.mutedText(isDark),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (assignees.isNotEmpty)
+                      ...assignees.map((u) {
+                        final uColor =
+                            MemberColors.colorForUserId(u.id, isDark: isDark);
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: MemberColors.softTint(
+                              uColor,
+                              isDark: isDark,
+                            ),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: uColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                u.displayName,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primaryText(isDark),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      })
+                    else if (owner != null)
+                      Text(
+                        owner.displayName,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  if (widget.onToggleTaskDone != null) ...[
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.of(sheetCtx).pop();
+                          widget.onToggleTaskDone!(task);
+                        },
+                        icon: Icon(
+                          isDone
+                              ? Icons.replay_rounded
+                              : Icons.check_circle_outline_rounded,
+                          size: 18,
+                        ),
+                        label: Text(isDone ? 'Reopen' : 'Mark Done'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  if (widget.onOpenTask != null)
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          Navigator.of(sheetCtx).pop();
+                          widget.onOpenTask!(task);
+                        },
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: const Text('Open Task'),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accent = AppColors.accent(isDark);
+    final onAccent = AppColors.onAccent(isDark);
+    final primaryInk = AppColors.primaryText(isDark);
+    final muted = AppColors.mutedText(isDark);
+    final border = AppColors.border(isDark);
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final days = List.generate(7, (i) => _weekStart.add(Duration(days: i)));
+
+    final tasksByDay = <int, List<Task>>{};
+    for (var i = 0; i < days.length; i++) {
+      final day = days[i];
+      final matching = widget.tasks
+          .where((t) => _sameDay(t.dueDate, day))
+          .toList()
+        ..sort((a, b) =>
+            _sortMinutes(a.dueTimeLabel).compareTo(_sortMinutes(b.dueTimeLabel)));
+      tasksByDay[i] = matching;
+    }
+
+    final totalThisWeek =
+        tasksByDay.values.fold<int>(0, (sum, list) => sum + list.length);
+    final isCurrentWeek = days.any((d) => _sameDay(d, today));
+
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      borderRadius: 16,
+      showShadow: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header controls: Title + week range + Prev / Today / Next
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.elevatedSurface(isDark),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: border),
+                    ),
+                    child: Icon(
+                      Icons.calendar_view_week_rounded,
+                      size: 18,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _weekRangeLabel(days),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: primaryInk,
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                      ),
+                      Text(
+                        '$totalThisWeek ${totalThisWeek == 1 ? 'event' : 'events'} scheduled this week',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: muted,
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  OutlinedButton(
+                    onPressed: _goToToday,
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      side: BorderSide(
+                        color: isCurrentWeek ? border : accent,
+                      ),
+                      foregroundColor: isCurrentWeek ? primaryInk : accent,
+                    ),
+                    child: const Text(
+                      'Today',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Previous week',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _goToPreviousWeek,
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  IconButton(
+                    tooltip: 'Next week',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _goToNextWeek,
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                  if (widget.selectedDate != null && widget.onSelectDate != null)
+                    TextButton(
+                      onPressed: () => widget.onSelectDate!(null),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: const Text('All'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          if (widget.showHeaderLegend && widget.teamMembers.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final member in widget.teamMembers.take(8)) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: MemberColors.colorForUserId(
+                                member.id,
+                                isDark: isDark,
+                              ),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            member.displayName,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: muted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          // 7-day Google Calendar-style horizontal weekly grid
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const minColumnWidth = 104.0;
+              final needsScroll = constraints.maxWidth < minColumnWidth * 7;
+              final colWidth = needsScroll
+                  ? minColumnWidth
+                  : constraints.maxWidth / 7;
+
+              final gridContent = SizedBox(
+                width: colWidth * 7,
+                child: Column(
+                  children: [
+                    // Weekday + Date headers
+                    Row(
+                      children: List.generate(7, (i) {
+                        final day = days[i];
+                        final isToday = _sameDay(day, today);
+                        final isSelected = widget.selectedDate != null &&
+                            _sameDay(day, widget.selectedDate!);
+                        return SizedBox(
+                          width: colWidth,
+                          child: InkWell(
+                            onTap: widget.onSelectDate == null
+                                ? null
+                                : () {
+                                    if (isSelected) {
+                                      widget.onSelectDate!(null);
+                                    } else {
+                                      widget.onSelectDate!(day);
+                                    }
+                                  },
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected && !isToday
+                                    ? AppColors.elevatedSurface(isDark)
+                                    : Colors.transparent,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(10),
+                                ),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: isToday || isSelected
+                                        ? accent
+                                        : border,
+                                    width: isToday || isSelected ? 2 : 1,
+                                  ),
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _weekdaysShort[i].toUpperCase(),
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.4,
+                                      color: isToday ? accent : muted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Container(
+                                    width: 30,
+                                    height: 30,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: isToday
+                                          ? accent
+                                          : (isSelected
+                                              ? accent.withAlpha(
+                                                  isDark ? 65 : 32)
+                                              : Colors.transparent),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Text(
+                                      '${day.day}',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: isToday
+                                            ? onAccent
+                                            : (isSelected
+                                                ? accent
+                                                : primaryInk),
+                                        fontFeatures: AppTheme.tabularFeatures,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    // Event columns
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: List.generate(7, (i) {
+                          final day = days[i];
+                          final isToday = _sameDay(day, today);
+                          final isSelected = widget.selectedDate != null &&
+                              _sameDay(day, widget.selectedDate!);
+                          final dayTasks = tasksByDay[i] ?? const [];
+
+                          return Container(
+                            width: colWidth,
+                            constraints: const BoxConstraints(minHeight: 112),
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: isToday
+                                  ? accent.withAlpha(isDark ? 16 : 10)
+                                  : (isSelected
+                                      ? AppColors.subtleSurface(isDark)
+                                      : Colors.transparent),
+                              border: Border(
+                                left: i == 0
+                                    ? BorderSide.none
+                                    : BorderSide(color: border, width: 0.8),
+                              ),
+                            ),
+                            child: dayTasks.isEmpty
+                                ? Align(
+                                    alignment: Alignment.topCenter,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: Text(
+                                        '—',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: muted.withAlpha(110),
+                                        ),
+                                      ),
+                                    ),
+                                  )
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final task in dayTasks)
+                                        _WeeklyEventChip(
+                                          task: task,
+                                          isDark: isDark,
+                                          assignee: task.assigneeIds.isNotEmpty
+                                              ? widget.usersById[
+                                                  task.assigneeIds.first]
+                                              : widget.usersById[task.ownerId],
+                                          onTap: () =>
+                                              _showEventDetails(context, task),
+                                        ),
+                                    ],
+                                  ),
+                          );
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+
+              return Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: needsScroll
+                    ? SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: gridContent,
+                      )
+                    : gridContent,
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeeklyEventChip extends StatelessWidget {
+  const _WeeklyEventChip({
+    required this.task,
+    required this.isDark,
+    required this.assignee,
+    required this.onTap,
+  });
+
+  final Task task;
+  final bool isDark;
+  final AppUser? assignee;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = MemberColors.colorForTask(task, isDark: isDark);
+    final statusColor = MemberColors.statusColor(task.status, isDark: isDark);
+    final isDone = task.status == TaskStatus.done;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Material(
+        color: MemberColors.softTint(color, isDark: isDark),
+        borderRadius: BorderRadius.circular(7),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(7),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              border: Border(
+                left: BorderSide(color: color, width: 2.5),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      MemberColors.statusIcon(task.status),
+                      size: 10.5,
+                      color: statusColor,
+                    ),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: Text(
+                        task.dueTimeLabel,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                          fontFeatures: AppTheme.tabularFeatures,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  task.title,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                    color: AppColors.primaryText(isDark),
+                    decoration: isDone ? TextDecoration.lineThrough : null,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (assignee != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    assignee!.displayName.split(' ').first,
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.mutedText(isDark),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

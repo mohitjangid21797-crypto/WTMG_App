@@ -429,25 +429,15 @@ class EditorialTopBar extends StatelessWidget {
           ] else if (avatarInitials != null) ...[
             GestureDetector(
               onTap: onAvatarTap,
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: accent.withAlpha(isDark ? 160 : 90),
-                    width: 1.4,
-                  ),
-                ),
-                child: CircleAvatar(
-                  radius: 20,
-                  backgroundColor: avatarColor ?? accent,
-                  foregroundColor: Colors.white,
-                  child: Text(
-                    avatarInitials!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: avatarColor ?? accent,
+                foregroundColor: Colors.white,
+                child: Text(
+                  avatarInitials!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -622,18 +612,10 @@ class TealProgressHeroCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: AppColors.canalHeroGradient(isDark: isDark),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.accent(isDark).withAlpha(isDark ? 90 : 40),
+          color: AppColors.accent(isDark).withAlpha(isDark ? 70 : 30),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? Colors.black : AppColors.canalLight)
-                .withAlpha(isDark ? 90 : 38),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -678,14 +660,14 @@ class TealProgressHeroCard extends StatelessWidget {
                       const SizedBox(height: 14),
                       Material(
                         color: isDark ? AppColors.canalDark : Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                         child: InkWell(
                           onTap: onButtonTap,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 9,
+                              horizontal: 14,
+                              vertical: 8.5,
                             ),
                             child: Text(
                               buttonLabel,
@@ -693,7 +675,7 @@ class TealProgressHeroCard extends StatelessWidget {
                                 color: isDark
                                     ? AppColors.darkCanvas
                                     : AppColors.canalLight,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 12.5,
                               ),
                             ),
@@ -847,19 +829,10 @@ class _VerticalDayTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 7),
         decoration: BoxDecoration(
           color: selected ? accent : unselectedBg,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: selected ? accent : theme.colorScheme.outlineVariant,
           ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: accent.withAlpha(isDark ? 95 : 55),
-                    blurRadius: 12,
-                    offset: const Offset(0, 5),
-                  ),
-                ]
-              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -946,25 +919,10 @@ class TealCalendarHeaderCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: theme.colorScheme.outlineVariant,
         ),
-        boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.black.withAlpha(75),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: AppColors.lightPrimaryInk.withAlpha(10),
-                  blurRadius: 16,
-                  offset: const Offset(0, 5),
-                ),
-              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -1156,10 +1114,10 @@ class BentoScheduleCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: tone == BentoTone.teal
-              ? accent.withAlpha(110)
+              ? accent.withAlpha(100)
               : theme.colorScheme.outlineVariant,
         ),
       ),

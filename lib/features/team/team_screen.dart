@@ -1,154 +1,226 @@
 import 'package:material_ui/material_ui.dart';
 import '../../app/app_theme.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/member_colors.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
-import '../../core/widgets/status_chip.dart';
-import '../../data/models/academic_rank.dart';
 import '../../data/models/app_user.dart';
 import '../../state/app_state.dart';
 
+/// Research Team directory with a single Add Member action, full member
+/// management (add, edit, remove), and deterministic individual color coding.
 class TeamScreen extends StatelessWidget {
   const TeamScreen({super.key});
 
-  Future<void> _showAddLocalMemberDialog(
+  Future<void> _showMemberDialog(
     BuildContext context,
-    AppState appState,
-  ) async {
-    final nameController = TextEditingController();
-    final emailController = TextEditingController();
-    final focusController = TextEditingController();
-    var rank = AcademicRank.phd;
-    String? supervisorId;
+    AppState appState, {
+    AppUser? existingMember,
+  }) async {
+    final isEditing = existingMember != null;
+    final nameController =
+        TextEditingController(text: existingMember?.displayName ?? '');
+    final emailController =
+        TextEditingController(text: existingMember?.emailPlaceholder ?? '');
+    final focusController =
+        TextEditingController(text: existingMember?.researchFocus ?? '');
+    String? supervisorId = (existingMember != null &&
+            existingMember.supervisorIds.isNotEmpty)
+        ? existingMember.supervisorIds.first
+        : null;
+    String? errorText;
 
-    final created = await showDialog<bool>(
+    final eligibleSupervisors = appState.userState.users
+        .where((u) => existingMember == null || u.id != existingMember.id)
+        .toList();
+
+    if (supervisorId != null &&
+        !eligibleSupervisors.any((u) => u.id == supervisorId)) {
+      supervisorId = null;
+    }
+
+    final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-          title: const Text('Add Local Directory Member'),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: SizedBox(
-              width: double.maxFinite,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Full Name',
-                        hintText: 'e.g., Dr. Elena Alvarez',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email Address',
-                        hintText: 'name@university.edu',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<AcademicRank>(
-                      initialValue: rank,
-                      isExpanded: true,
-                      decoration:
-                          const InputDecoration(labelText: 'Academic Rank'),
-                      items: AcademicRank.values
-                          .map(
-                            (r) => DropdownMenuItem(
-                              value: r,
-                              child: Text(
-                                r.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) setDialogState(() => rank = v);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: focusController,
-                      decoration: const InputDecoration(
-                        labelText: 'Research Focus',
-                        hintText: 'e.g., Sediment transport & field hydrology',
-                      ),
-                    ),
-                    if (appState.userState.users.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String?>(
-                        initialValue: supervisorId,
-                        isExpanded: true,
+        builder: (ctx, setDialogState) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          return AlertDialog(
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            title: Text(isEditing ? 'Edit Team Member' : 'Add Team Member'),
+            content: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: nameController,
+                        textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Supervisor (Optional)',
+                          labelText: 'Full Name',
+                          hintText: 'e.g., Dr. Elena Alvarez',
                         ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text(
-                              'None',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'Email Address',
+                          hintText: 'name@university.edu',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: focusController,
+                        decoration: const InputDecoration(
+                          labelText: 'Research Focus',
+                          hintText: 'e.g., Sediment transport & field hydrology',
+                        ),
+                      ),
+                      if (eligibleSupervisors.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String?>(
+                          initialValue: supervisorId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Supervisor (Optional)',
                           ),
-                          ...appState.userState.users.map(
-                            (u) => DropdownMenuItem<String?>(
-                              value: u.id,
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
                               child: Text(
-                                u.displayName,
+                                'None',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                          ),
-                        ],
-                        onChanged: (v) =>
-                            setDialogState(() => supervisorId = v),
-                      ),
+                            ...eligibleSupervisors.map(
+                              (u) => DropdownMenuItem<String?>(
+                                value: u.id,
+                                child: Text(
+                                  u.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (v) =>
+                              setDialogState(() => supervisorId = v),
+                        ),
+                      ],
+                      if (errorText != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          errorText!,
+                          style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                                color: AppColors.danger(isDark),
+                              ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Add Member'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final name = nameController.text.trim();
+                  final email = emailController.text.trim();
+                  if (name.isEmpty) {
+                    setDialogState(
+                      () => errorText = 'Please enter a full name.',
+                    );
+                    return;
+                  }
+                  if (email.isNotEmpty && !email.contains('@')) {
+                    setDialogState(
+                      () => errorText = 'Please enter a valid email address.',
+                    );
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop(true);
+                },
+                child: Text(isEditing ? 'Save Changes' : 'Add Member'),
+              ),
+            ],
+          );
+        },
       ),
     );
 
-    if (created == true && nameController.text.trim().isNotEmpty) {
-      appState.userState.addLocalDirectoryMember(
-        displayName: nameController.text.trim(),
-        email: emailController.text.trim(),
-        academicRank: rank,
-        researchFocus: focusController.text.trim(),
-        supervisorIds: supervisorId == null ? const [] : [supervisorId!],
-      );
+    if (saved == true && nameController.text.trim().isNotEmpty) {
+      if (isEditing) {
+        appState.updateTeamMember(
+          existingMember.id,
+          displayName: nameController.text.trim(),
+          email: emailController.text.trim(),
+          researchFocus: focusController.text.trim(),
+          supervisorIds: supervisorId == null ? const [] : [supervisorId!],
+        );
+      } else {
+        appState.addTeamMember(
+          displayName: nameController.text.trim(),
+          email: emailController.text.trim(),
+          researchFocus: focusController.text.trim(),
+          supervisorIds: supervisorId == null ? const [] : [supervisorId!],
+        );
+      }
     }
 
     nameController.dispose();
     emailController.dispose();
     focusController.dispose();
+  }
+
+  Future<void> _confirmRemoveMember(
+    BuildContext context,
+    AppState appState,
+    AppUser member,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove Team Member?'),
+        content: Text(
+          'Remove ${member.displayName} from the team directory? Existing supervision links referencing this member will be cleared.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor:
+                  AppColors.danger(Theme.of(dialogContext).brightness == Brightness.dark),
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      appState.removeTeamMember(member.id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Removed ${member.displayName}.')),
+      );
+    }
   }
 
   @override
@@ -157,9 +229,12 @@ class TeamScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final accent = AppColors.accent(isDark);
-    final warning = AppColors.warning(isDark);
+    final muted = AppColors.mutedText(isDark);
     final users = appState.userState.users;
     final usersById = appState.userState.usersById;
+    final currentUserId = appState.userState.currentUser.id;
+    final canManageMembers =
+        appState.isLocalWorkspaceMode || appState.canManageUsersOrApprovals;
 
     String mentorSummary(AppUser user) {
       final links = <String>[];
@@ -189,18 +264,10 @@ class TeamScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Research Team'),
-        actions: [
-          if (appState.isLocalWorkspaceMode)
-            IconButton(
-              tooltip: 'Add local member',
-              icon: const Icon(Icons.person_add_outlined),
-              onPressed: () => _showAddLocalMemberDialog(context, appState),
-            ),
-        ],
       ),
-      floatingActionButton: appState.isLocalWorkspaceMode
+      floatingActionButton: canManageMembers
           ? FloatingActionButton.extended(
-              onPressed: () => _showAddLocalMemberDialog(context, appState),
+              onPressed: () => _showMemberDialog(context, appState),
               icon: const Icon(Icons.person_add_outlined),
               label: const Text('Add Member'),
             )
@@ -210,23 +277,24 @@ class TeamScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppCard(
-                backgroundColor: AppColors.subtleSurface(isDark),
-                borderColor: accent.withAlpha(isDark ? 105 : 85),
-                showShadow: false,
-                padding: const EdgeInsets.all(14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.subtleSurface(isDark),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.info_outline,
-                      size: 18,
-                      color: accent,
+                      size: 17,
+                      color: muted,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Verified members enter after email verification and Owner/Developer approval. Academic ranks determine senior list visibility; personal lists and restricted tasks stay private.',
-                        style: theme.textTheme.bodySmall,
+                        'Verified members appear after email verification and administrator approval. Personal lists and restricted tasks stay private.',
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
                       ),
                     ),
                   ],
@@ -238,6 +306,8 @@ class TeamScreen extends StatelessWidget {
                 subtitle: '${users.length} researchers',
               ),
               ...users.map((user) {
+                final memberColor =
+                    MemberColors.colorForUserId(user.id, isDark: isDark);
                 final visibleAssignedCount = appState.visibleTasks
                     .where((t) => t.assigneeIds.contains(user.id))
                     .length;
@@ -259,23 +329,15 @@ class TeamScreen extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: accent,
-                              width: 1.8,
-                            ),
-                          ),
-                          child: CircleAvatar(
-                            radius: 22,
-                            backgroundColor: user.avatarColor,
-                            foregroundColor: Colors.white,
-                            child: Text(
-                              user.initials,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
+                        CircleAvatar(
+                          radius: 21,
+                          backgroundColor: memberColor,
+                          foregroundColor: Colors.white,
+                          child: Text(
+                            user.initials,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -284,59 +346,119 @@ class TeamScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                user.displayName,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                '$visibleAssignedCount visible ${visibleAssignedCount == 1 ? 'task' : 'tasks'}',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: accent,
-                                  fontWeight: FontWeight.w600,
-                                  fontFeatures: AppTheme.tabularFeatures,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
+                              Row(
                                 children: [
-                                  StatusChip(
-                                    label: user.academicRank.label,
-                                    color: user.academicRank.isSeniorRole
-                                        ? accent
-                                        : AppColors.success(isDark),
-                                  ),
-                                  ...user.effectiveAdminRoles.map(
-                                    (role) => StatusChip(
-                                      label: 'Admin: ${role.label}',
-                                      color: AppColors.violet(isDark),
+                                  Expanded(
+                                    child: Text(
+                                      user.displayName,
+                                      style:
+                                          theme.textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 15,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
+                                  ),
+                                  if (canManageMembers) ...[
+                                    IconButton(
+                                      tooltip: 'Edit member',
+                                      visualDensity: VisualDensity.compact,
+                                      icon: Icon(
+                                        Icons.edit_outlined,
+                                        size: 18,
+                                        color: muted,
+                                      ),
+                                      onPressed: () => _showMemberDialog(
+                                        context,
+                                        appState,
+                                        existingMember: user,
+                                      ),
+                                    ),
+                                    if (user.id != currentUserId)
+                                      IconButton(
+                                        tooltip: 'Remove member',
+                                        visualDensity: VisualDensity.compact,
+                                        icon: Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 18,
+                                          color: AppColors.danger(isDark)
+                                              .withAlpha(200),
+                                        ),
+                                        onPressed: () => _confirmRemoveMember(
+                                          context,
+                                          appState,
+                                          user,
+                                        ),
+                                      ),
+                                  ],
+                                ],
+                              ),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          color: memberColor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        '$visibleAssignedCount visible ${visibleAssignedCount == 1 ? 'task' : 'tasks'}',
+                                        style:
+                                            theme.textTheme.labelSmall?.copyWith(
+                                          color: AppColors.primaryText(isDark),
+                                          fontWeight: FontWeight.w600,
+                                          fontFeatures: AppTheme.tabularFeatures,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   if (menteeCount > 0)
-                                    StatusChip(
-                                      label: 'Supervises $menteeCount',
-                                      color: warning,
-                                      icon: Icons.supervisor_account_outlined,
+                                    Text(
+                                      '· Supervises $menteeCount',
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color: muted,
+                                        fontWeight: FontWeight.w500,
+                                        fontFeatures: AppTheme.tabularFeatures,
+                                      ),
                                     ),
+                                  ...user.effectiveAdminRoles.map(
+                                    (role) => Text(
+                                      '· ${role.label}',
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color: accent,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                               if (user.researchFocus.isNotEmpty) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
                                 Text(
                                   user.researchFocus,
-                                  style: theme.textTheme.bodySmall,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: AppColors.primaryText(isDark)
+                                        .withAlpha(220),
+                                  ),
                                 ),
                               ],
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 4),
                               Text(
                                 mentorSummary(user),
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: AppColors.mutedText(isDark),
+                                  color: muted,
                                 ),
                               ),
                             ],
@@ -347,51 +469,7 @@ class TeamScreen extends StatelessWidget {
                   ),
                 );
               }),
-              const SizedBox(height: 16),
-              const AppSectionHeader(
-                title: 'Academic Rank Reference',
-                subtitle: '7 supported ranks in WTMG',
-              ),
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < AcademicRank.values.length; i++) ...[
-                      if (i > 0)
-                        Divider(
-                          height: 1,
-                          color: AppColors.border(isDark),
-                        ),
-                      ListTile(
-                        dense: true,
-                        leading: CircleAvatar(
-                          radius: 13,
-                          backgroundColor: AppColors.subtleSurface(isDark),
-                          child: Text(
-                            '${i + 1}',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: AppTheme.tabularFeatures,
-                            ),
-                          ),
-                        ),
-                        title: Text(AcademicRank.values[i].label),
-                        trailing: Text(
-                          AcademicRank.values[i].isSeniorRole
-                              ? 'Senior visibility tier'
-                              : 'Standard tier',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: AcademicRank.values[i].isSeniorRole
-                                ? accent
-                                : AppColors.mutedText(isDark),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 72),
+              const SizedBox(height: 76),
             ],
           ),
         ),

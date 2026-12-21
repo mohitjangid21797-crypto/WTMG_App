@@ -1,6 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import '../../app/app_theme.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
@@ -27,9 +25,6 @@ class _ListsScreenState extends State<ListsScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final accent = AppColors.accent(isDark);
     final currentUser = appState.userState.currentUser;
     final visibleLists = appState.visibleLists;
 
@@ -43,7 +38,6 @@ class _ListsScreenState extends State<ListsScreen> {
       ('all', 'All Visible'),
       ('personal', 'Personal'),
       ('work', 'Work Lists'),
-      ('catalog', 'Templates'),
     ];
 
     final workCount =
@@ -115,180 +109,7 @@ class _ListsScreenState extends State<ListsScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        if (_tab == 'catalog')
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'List Templates',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Start a new list pre-seeded with structured research tasks.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: AppColors.mutedText(isDark),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              ...List.generate(
-                                appState.listState.templates.length,
-                                (i) {
-                                  final tpl = appState.listState.templates[i];
-                                  final useSubtle = i.isEven;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    child: AppCard(
-                                      backgroundColor: useSubtle
-                                          ? AppColors.subtleSurface(isDark)
-                                          : AppColors.surface(isDark),
-                                      showShadow: true,
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Container(
-                                            width: 44,
-                                            height: 44,
-                                            decoration: BoxDecoration(
-                                              color: useSubtle
-                                                  ? AppColors.surface(isDark)
-                                                  : AppColors.subtleSurface(
-                                                      isDark,
-                                                    ),
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              border: Border.all(
-                                                color: AppColors.border(isDark),
-                                              ),
-                                            ),
-                                            child: Icon(
-                                              Icons
-                                                  .auto_awesome_mosaic_outlined,
-                                              color: accent,
-                                              size: 20,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  tpl.name,
-                                                  style: theme
-                                                      .textTheme.titleSmall
-                                                      ?.copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  tpl.description,
-                                                  style: theme
-                                                      .textTheme.bodySmall
-                                                      ?.copyWith(
-                                                    color: AppColors.mutedText(
-                                                      isDark,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 6),
-                                                Text(
-                                                  '${tpl.defaultType.label} list · ${tpl.sampleTaskTitles.length} starter tasks',
-                                                  style: theme
-                                                      .textTheme.labelSmall
-                                                      ?.copyWith(
-                                                    fontFeatures:
-                                                        AppTheme.tabularFeatures,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          FilledButton(
-                                            onPressed: () {
-                                              final created = appState
-                                                  .createListFromTemplate(tpl);
-                                              Navigator.of(context).pushNamed(
-                                                RouteNames.listDetail,
-                                                arguments: created.id,
-                                              );
-                                            },
-                                            child: const Text('Use'),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 20),
-                              Text(
-                                'Categories',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              ...appState.listState.categories.map(
-                                (cat) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: AppCard(
-                                    showShadow: true,
-                                    padding: const EdgeInsets.all(14),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 40,
-                                          height: 40,
-                                          decoration: BoxDecoration(
-                                            color: cat.displayColor
-                                                .withAlpha(24),
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                          ),
-                                          child: Icon(
-                                            cat.iconData,
-                                            color: cat.displayColor,
-                                            size: 20,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                cat.name,
-                                                style:
-                                                    theme.textTheme.titleSmall,
-                                              ),
-                                              Text(
-                                                cat.description,
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                  color: AppColors.mutedText(
-                                                    isDark,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        else if (filteredLists.isEmpty)
+                        if (filteredLists.isEmpty)
                           AppCard(
                             showShadow: true,
                             child: AppEmptyState(

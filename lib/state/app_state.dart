@@ -13,6 +13,7 @@ import '../data/models/task_comment.dart';
 import '../data/models/task_priority.dart';
 import '../data/models/task_status.dart';
 import '../data/models/work_list.dart';
+import '../data/services/google_drive_backup_service.dart';
 import '../data/services/wtmg_api_client.dart';
 import 'demo_user_state.dart';
 import 'list_state.dart';
@@ -32,6 +33,8 @@ class AppState extends ChangeNotifier {
   }
 
   static const String localModeServerMarker = '__wtmg_local_workspace__';
+  static const String defaultServerUrl =
+      String.fromEnvironment('WTMG_SERVER_URL');
 
   final SessionStorage _storage;
   final WtmgApiClient _api;
@@ -68,6 +71,13 @@ class AppState extends ChangeNotifier {
       _serverUrl.trim().isNotEmpty && _serverUrl != localModeServerMarker;
   bool get hasWorkspaceConfigured =>
       isServerConfigured || _isLocalWorkspaceMode;
+  String get workspaceAccountEmail {
+    final configured = userState.groupDetails.workspaceEmail.trim();
+    if (configured.isNotEmpty) return configured;
+    final current = userState.currentUserOrNull?.emailPlaceholder.trim() ?? '';
+    if (current.isNotEmpty) return current;
+    return (_pendingEmail ?? '').trim();
+  }
   bool get isOfflineCached => _accountState == AccountState.offlineCached;
   String? get statusMessage => _statusMessage;
   String? get pendingEmail => _pendingEmail;
@@ -154,6 +164,9 @@ class AppState extends ChangeNotifier {
 
       if (savedUrl != null && savedUrl.trim().isNotEmpty) {
         _serverUrl = savedUrl.trim();
+        _isLocalWorkspaceMode = false;
+      } else if (defaultServerUrl.trim().isNotEmpty) {
+        _serverUrl = defaultServerUrl.trim().replaceAll(RegExp(r'/+$'), '');
         _isLocalWorkspaceMode = false;
       } else {
         _serverUrl = '';
@@ -308,36 +321,73 @@ class AppState extends ChangeNotifier {
   Future<({bool ok, String? errorMessage, AccountState nextState})> signIn({
     required String email,
     required String password,
+    AcademicRank? expectedRole,
     String? overrideServerUrl,
   }) async {
-    final targetServer =
-        (overrideServerUrl ?? _serverUrl).trim().replaceAll(RegExp(r'/+$'), '');
-    if (targetServer.isEmpty) {
+    final candidateServer = (overrideServerUrl ??
+            (_serverUrl.trim().isNotEmpty ? _serverUrl : defaultServerUrl))
+        .trim()
+        .replaceAll(RegExp(r'/+$'), '');
+    if (candidateServer.isEmpty || candidateServer == localModeServerMarker) {
       return (
         ok: false,
-        errorMessage: 'Configure your workspace server URL first.',
+        errorMessage:
+            'Workspace server is not configured. Rebuild with --dart-define=WTMG_SERVER_URL=<your-server-url>.',
         nextState: AccountState.signedOut,
       );
     }
 
-    _serverUrl = targetServer;
+    _serverUrl = candidateServer;
     _isLocalWorkspaceMode = false;
-    await _storage.writeServerUrl(targetServer);
+    await _storage.writeServerUrl(candidateServer);
 
     try {
       final session = await _api.login(
-        serverUrl: targetServer,
+        serverUrl: candidateServer,
         email: email,
         password: password,
       );
+
+      if (expectedRole != null && session.user.academicRank != expectedRole) {
+        try {
+          await _api.logout(
+            serverUrl: candidateServer,
+            token: session.token,
+            allDevices: false,
+          );
+        } catch (_) {
+          // Best-effort revocation if role does not match.
+        }
+        await _storage.deleteSessionToken();
+        _sessionToken = null;
+        _accountState = AccountState.signedOut;
+        final mismatchMsg =
+            'Selected role (${expectedRole.label}) does not match your approved account role (${session.user.academicRank.label}).';
+        _statusMessage = mismatchMsg;
+        notifyListeners();
+        return (
+          ok: false,
+          errorMessage: mismatchMsg,
+          nextState: AccountState.signedOut,
+        );
+      }
+
       _sessionToken = session.token;
       _pendingEmail = session.user.emailPlaceholder;
       await _storage.writeSessionToken(session.token);
 
       final gd = _groupDetailsFromMap(session.groupDetails);
+      final normalizedEmail = session.user.emailPlaceholder.trim().toLowerCase();
+      final effectiveGroupDetails = (gd ?? userState.groupDetails).copyWith(
+        workspaceEmail: (gd?.workspaceEmail.isNotEmpty ?? false)
+            ? gd!.workspaceEmail
+            : (userState.groupDetails.workspaceEmail.isNotEmpty
+                ? userState.groupDetails.workspaceEmail
+                : normalizedEmail),
+      );
       userState.applyServerUserSession(
         currentUser: session.user,
-        groupDetails: gd,
+        groupDetails: effectiveGroupDetails,
       );
       _accountState = AccountState.approved;
       _statusMessage = null;
@@ -377,16 +427,25 @@ class AppState extends ChangeNotifier {
     String requestedSupervisorId = '',
     String note = '',
   }) async {
-    if (!isServerConfigured) {
+    final targetServer =
+        (_serverUrl.trim().isNotEmpty ? _serverUrl : defaultServerUrl)
+            .trim()
+            .replaceAll(RegExp(r'/+$'), '');
+    if (targetServer.isEmpty || targetServer == localModeServerMarker) {
       return (
         ok: false,
-        message: 'Connect to your WTMG server before submitting a registration.',
+        message:
+            'Workspace server is not configured. Rebuild with --dart-define=WTMG_SERVER_URL=<your-server-url>.',
         mailConfigured: false,
       );
     }
+    if (_serverUrl != targetServer) {
+      _serverUrl = targetServer;
+      await _storage.writeServerUrl(targetServer);
+    }
     try {
       final res = await _api.register(
-        serverUrl: _serverUrl,
+        serverUrl: targetServer,
         displayName: displayName,
         email: email,
         password: password,
@@ -627,6 +686,7 @@ class AppState extends ChangeNotifier {
       policySummary: gd['policySummary'] as String?,
       seniorVisibilityDefault: gd['seniorVisibilityDefault'] as bool?,
       requireApprovalForNewMembers: gd['requireApprovalForNewMembers'] as bool?,
+      workspaceEmail: gd['workspaceEmail'] as String?,
     );
   }
 
@@ -1079,68 +1139,53 @@ class AppState extends ChangeNotifier {
     _persistWorkspaceCache();
   }
 
-  WorkList createListFromTemplate(ListTemplate template, {String? customName}) {
-    final owner = userState.currentUser;
-    Category? targetCategory;
-    for (final c in listState.categories) {
-      if (c.id == template.categoryId ||
-          c.name.toLowerCase() == template.categoryId.toLowerCase()) {
-        targetCategory = c;
-        break;
-      }
-    }
-    if (targetCategory == null) {
-      targetCategory = Category(
-        id: 'cat-${DateTime.now().millisecondsSinceEpoch}',
-        name: template.categoryId,
-        iconLabel: 'modeling',
-        displayColor: const Color(0xFF1D4ED8),
-        description: 'Created for ${template.name}',
-      );
-      listState.addCategory(targetCategory);
-    }
-
-    final listId = 'lst-${DateTime.now().millisecondsSinceEpoch}';
-    final created = WorkList(
-      id: listId,
-      name: (customName == null || customName.trim().isEmpty)
-          ? template.name
-          : customName.trim(),
-      description: template.description,
-      type: template.defaultType,
-      ownerId: owner.id,
-      categoryId: targetCategory.id,
-      visibilityLabel: template.defaultType == WorkListType.personal
-          ? 'Personal list · Private to owner'
-          : 'Work list · Senior & team visibility',
-      seniorVisibilityEnabled: template.defaultType == WorkListType.work,
+  AppUser addTeamMember({
+    required String displayName,
+    required String email,
+    String researchFocus = '',
+    List<String> supervisorIds = const [],
+  }) {
+    final created = userState.addLocalDirectoryMember(
+      displayName: displayName,
+      email: email,
+      academicRank: AcademicRank.other,
+      researchFocus: researchFocus,
+      supervisorIds: supervisorIds,
     );
-    listState.addList(created);
-    final now = DateTime.now();
-    for (var i = 0; i < template.sampleTaskTitles.length; i++) {
-      taskState.createNewTask(
-        title: template.sampleTaskTitles[i],
-        description: 'Created from template "${template.name}".',
-        listId: created.id,
-        ownerId: owner.id,
-        priority: TaskPriority.medium,
-        categoryId: targetCategory.id,
-        startDate: now,
-        dueDate: now.add(const Duration(days: 7)),
-        dueTimeLabel: '17:00',
-        assigneeIds: [owner.id],
-        collaboratorIds: const [],
-        reviewerIds: const [],
-        watcherIds: const [],
-        restricted: false,
-      );
-    }
     _persistWorkspaceCache();
     return created;
   }
 
+  void updateTeamMember(
+    String userId, {
+    required String displayName,
+    required String email,
+    String? researchFocus,
+    List<String>? supervisorIds,
+  }) {
+    userState.updateLocalDirectoryMember(
+      userId,
+      displayName: displayName,
+      email: email,
+      researchFocus: researchFocus,
+      supervisorIds: supervisorIds,
+    );
+    _persistWorkspaceCache();
+  }
+
+  void removeTeamMember(String userId) {
+    userState.removeLocalDirectoryMember(userId);
+    _persistWorkspaceCache();
+  }
+
   String exportWorkspaceJson() {
     final payload = {
+      'version': 2,
+      'exportedAt': DateTime.now().toUtc().toIso8601String(),
+      'workspaceEmail': workspaceAccountEmail,
+      'settings': {
+        'themeMode': _themeMode.name,
+      },
       'groupDetails': {
         'groupName': userState.groupDetails.groupName,
         'institution': userState.groupDetails.institution,
@@ -1149,6 +1194,7 @@ class AppState extends ChangeNotifier {
         'seniorVisibilityDefault': userState.groupDetails.seniorVisibilityDefault,
         'requireApprovalForNewMembers':
             userState.groupDetails.requireApprovalForNewMembers,
+        'workspaceEmail': workspaceAccountEmail,
       },
       'currentUserId': userState.currentUser.id,
       'users': userState.users.map((u) => u.toJson()).toList(),
@@ -1216,11 +1262,34 @@ class AppState extends ChangeNotifier {
                 'reviewNotes': t.reviewNotes,
               })
           .toList(),
+      'calendarEvents': taskState.allTasks
+          .map((t) => {
+                'taskId': t.id,
+                'title': t.title,
+                'startDate': t.startDate.toIso8601String(),
+                'dueDate': t.dueDate.toIso8601String(),
+                'dueTimeLabel': t.dueTimeLabel,
+                'assigneeIds': t.assigneeIds,
+                'status': t.status.name,
+              })
+          .toList(),
+      'comments': taskState.allComments
+          .map((c) => {
+                'id': c.id,
+                'taskId': c.taskId,
+                'authorId': c.authorId,
+                'text': c.text,
+                'createdAt': c.createdAt.toIso8601String(),
+                'kind': c.kind.name,
+              })
+          .toList(),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
 
   bool importWorkspaceJson(String raw) {
+    final validation = GoogleDriveBackupService.validateBackupJson(raw);
+    if (!validation.isValid) return false;
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final rawUsers = (data['users'] as List<dynamic>? ?? []);
@@ -1341,9 +1410,38 @@ class AppState extends ChangeNotifier {
         );
       }).toList();
 
+      final rawComments = (data['comments'] as List<dynamic>? ?? []);
+      final parsedComments = rawComments
+          .whereType<Map<String, dynamic>>()
+          .map((m) => TaskComment(
+                id: m['id'] as String? ?? '',
+                taskId: m['taskId'] as String? ?? '',
+                authorId: m['authorId'] as String? ?? parsedUsers.first.id,
+                text: m['text'] as String? ?? '',
+                createdAt: DateTime.tryParse(m['createdAt'] as String? ?? '') ??
+                    DateTime.now(),
+                kind: (m['kind'] as String?) == 'activity'
+                    ? TaskCommentKind.activity
+                    : TaskCommentKind.comment,
+              ))
+          .where((c) => c.id.isNotEmpty && c.taskId.isNotEmpty)
+          .toList();
+
+      final settings = data['settings'] as Map<String, dynamic>?;
+      final themeName = settings?['themeMode'] as String?;
+      if (themeName != null) {
+        _themeMode = ThemeMode.values.firstWhere(
+          (m) => m.name == themeName,
+          orElse: () => _themeMode,
+        );
+      }
+
+      final topWorkspaceEmail = (data['workspaceEmail'] as String? ?? '').trim();
       final gd = data['groupDetails'] as Map<String, dynamic>?;
       final groupDetails = gd == null
-          ? DemoData.initialGroupDetails
+          ? DemoData.initialGroupDetails.copyWith(
+              workspaceEmail: topWorkspaceEmail,
+            )
           : DemoData.initialGroupDetails.copyWith(
               groupName: gd['groupName'] as String?,
               institution: gd['institution'] as String?,
@@ -1352,6 +1450,9 @@ class AppState extends ChangeNotifier {
               seniorVisibilityDefault: gd['seniorVisibilityDefault'] as bool?,
               requireApprovalForNewMembers:
                   gd['requireApprovalForNewMembers'] as bool?,
+              workspaceEmail: (gd['workspaceEmail'] as String?)?.trim().isNotEmpty == true
+                  ? (gd['workspaceEmail'] as String).trim()
+                  : topWorkspaceEmail,
             );
 
       userState.replaceState(
@@ -1367,7 +1468,7 @@ class AppState extends ChangeNotifier {
       );
       taskState.replaceState(
         tasks: parsedTasks,
-        comments: const <TaskComment>[],
+        comments: parsedComments,
       );
       notifyListeners();
       return true;

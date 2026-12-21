@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_strings.dart';
 import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
+import '../../data/models/academic_rank.dart';
 import '../../data/models/account_status.dart';
 import '../../state/app_state.dart';
 
+/// Modern Login / Sign Up entry screen replacing the legacy Setup Workspace view.
+/// Reuses [AcademicRank.values] directly for role selection and delegates
+/// authentication and approval requests to the existing WTMG backend.
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
 
@@ -15,63 +18,97 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final TextEditingController _serverController = TextEditingController();
+  static final RegExp _emailRegex = RegExp(
+    r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$',
+  );
+
+  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  String? _errorText;
+
+  AcademicRank? _selectedRank;
+  bool _isSignUpMode = false;
+  bool _obscurePassword = true;
   bool _submitting = false;
   bool _initialized = false;
+  String? _errorText;
+  String? _infoText;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_initialized) {
       final appState = AppStateScope.of(context);
-      _serverController.text = appState.serverUrl;
       if (appState.pendingEmail != null && appState.pendingEmail!.isNotEmpty) {
         _emailController.text = appState.pendingEmail!;
       } else if (appState.userState.hasUsers) {
         _emailController.text = appState.userState.currentUser.emailPlaceholder;
       }
+      _selectedRank = appState.pendingRequestedRank;
       _initialized = true;
     }
   }
 
   @override
   void dispose() {
-    _serverController.dispose();
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  Future<void> _handleSignIn(AppState appState) async {
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-    final server = _serverController.text.trim();
+  String? _validateEmail(String? raw) {
+    final value = (raw ?? '').trim();
+    if (value.isEmpty) return 'Enter your email address.';
+    if (!_emailRegex.hasMatch(value)) return 'Enter a valid email address.';
+    return null;
+  }
 
-    if (server.isEmpty) {
-      setState(() => _errorText = 'Enter your workspace server URL.');
+  String? _validatePassword(String? raw) {
+    final value = raw ?? '';
+    if (value.isEmpty) return 'Enter your password.';
+    if (_isSignUpMode) {
+      if (value.length < 8) return 'Password must be at least 8 characters.';
+      if (!RegExp(r'[A-Z]').hasMatch(value)) {
+        return 'Include at least one uppercase letter.';
+      }
+      if (!RegExp(r'[a-z]').hasMatch(value)) {
+        return 'Include at least one lowercase letter.';
+      }
+      if (!RegExp(r'\d').hasMatch(value)) {
+        return 'Include at least one number.';
+      }
+    }
+    return null;
+  }
+
+  Future<void> _handleLogin(AppState appState) async {
+    if (_isSignUpMode) {
+      setState(() {
+        _isSignUpMode = false;
+        _errorText = null;
+        _infoText = null;
+      });
       return;
     }
-    if (email.isEmpty || !email.contains('@')) {
-      setState(() => _errorText = 'Please enter a valid institutional email.');
-      return;
-    }
-    if (password.isEmpty) {
-      setState(() => _errorText = 'Please enter your account password.');
+
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_selectedRank == null) {
+      setState(() => _errorText = 'Please select your role.');
       return;
     }
 
     setState(() {
       _errorText = null;
+      _infoText = null;
       _submitting = true;
     });
 
     final result = await appState.signIn(
-      email: email,
-      password: password,
-      overrideServerUrl: server,
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+      expectedRole: _selectedRank,
     );
 
     if (!mounted) return;
@@ -97,205 +134,481 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() => _errorText = result.errorMessage ?? 'Unable to sign in.');
   }
 
+  Future<void> _handleSignUp(AppState appState) async {
+    if (!_isSignUpMode) {
+      setState(() {
+        _isSignUpMode = true;
+        _errorText = null;
+        _infoText = null;
+      });
+      return;
+    }
+
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_selectedRank == null) {
+      setState(() => _errorText = 'Please select your role.');
+      return;
+    }
+
+    final email = _emailController.text.trim().toLowerCase();
+    final derivedName = _nameController.text.trim().isNotEmpty
+        ? _nameController.text.trim()
+        : email.split('@').first.replaceAll(RegExp(r'[._\-]+'), ' ');
+
+    setState(() {
+      _errorText = null;
+      _infoText = null;
+      _submitting = true;
+    });
+
+    final result = await appState.registerAccount(
+      displayName: derivedName,
+      email: email,
+      password: _passwordController.text,
+      requestedAcademicRank: _selectedRank!,
+    );
+
+    if (!mounted) return;
+    setState(() => _submitting = false);
+
+    if (!result.ok) {
+      setState(() => _errorText = result.message);
+      return;
+    }
+
+    _passwordController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(result.message)),
+    );
+    Navigator.of(context).pushReplacementNamed(RouteNames.authConfirmEmail);
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final isExpired = appState.accountState == AccountState.sessionExpired;
+    final accent = AppColors.accent(isDark);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Sign In'),
-      ),
-      body: SingleChildScrollView(
-        child: ContentWidth(
-          maxWidth: 480,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: AppColors.azureHeroGradient(isDark: isDark),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: AppColors.canalDark.withAlpha(isDark ? 65 : 0),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.accent(isDark)
-                          .withAlpha(isDark ? 28 : 44),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: AppColors.canalDark.withAlpha(42),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppColors.canalDark.withAlpha(80),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 28),
+            child: ContentWidth(
+              maxWidth: 440,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Editorial brand lockup
+                  Column(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.workspaces_rounded,
+                          color: AppColors.onAccent(isDark),
+                          size: 24,
                         ),
                       ),
-                      child: const Icon(
-                        Icons.workspaces_rounded,
-                        color: Colors.white,
-                        size: 24,
+                      const SizedBox(height: 14),
+                      Text(
+                        'WTMG Workspace',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.5,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(height: 6),
+                      Text(
+                        _isSignUpMode
+                            ? 'Request access with administrator approval'
+                            : 'Sign in with your approved workspace account',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.mutedText(isDark),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                  if (isExpired) ...[
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning(isDark)
+                            .withAlpha(isDark ? 32 : 18),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
                         children: [
-                          Text(
-                            'WTMG Research Workspace',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                            ),
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 18,
+                            color: AppColors.warning(isDark),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            AppStrings.authDemoNotice,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.white.withAlpha(220),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              appState.statusMessage ??
+                                  'Your session expired. Log in again to continue.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.warning(isDark),
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
                   ],
-                ),
-              ),
-              if (isExpired) ...[
-                const SizedBox(height: 12),
-                AppCard(
-                  backgroundColor:
-                      AppColors.warning(isDark).withAlpha(isDark ? 36 : 24),
-                  borderColor: AppColors.warning(isDark).withAlpha(110),
-                  padding: const EdgeInsets.all(14),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        color: AppColors.warning(isDark),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          appState.statusMessage ??
-                              'Your session expired. Sign in again to restore access.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.warning(isDark),
-                            fontWeight: FontWeight.w700,
+                  const SizedBox(height: 22),
+                  AppCard(
+                    padding: const EdgeInsets.all(24),
+                    showShadow: true,
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Segmented Login / Sign Up switcher
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: AppColors.subtleSurface(isDark),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppColors.border(isDark),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: _AuthModeTab(
+                                    label: 'Login',
+                                    selected: !_isSignUpMode,
+                                    onTap: _submitting
+                                        ? null
+                                        : () => setState(() {
+                                              _isSignUpMode = false;
+                                              _errorText = null;
+                                              _infoText = null;
+                                            }),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: _AuthModeTab(
+                                    label: 'Sign Up',
+                                    selected: _isSignUpMode,
+                                    onTap: _submitting
+                                        ? null
+                                        : () => setState(() {
+                                              _isSignUpMode = true;
+                                              _errorText = null;
+                                              _infoText = null;
+                                            }),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 18),
+                          if (_isSignUpMode) ...[
+                            TextFormField(
+                              controller: _nameController,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Full Name',
+                                hintText: 'Enter your full name',
+                                prefixIcon: Icon(Icons.person_outline),
+                              ),
+                              validator: (v) {
+                                if (!_isSignUpMode) return null;
+                                if (v == null || v.trim().isEmpty) {
+                                  return 'Enter your full name.';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          TextFormField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autocorrect: false,
+                            decoration: const InputDecoration(
+                              labelText: 'Email Address',
+                              hintText: 'name@university.edu',
+                              prefixIcon: Icon(Icons.email_outlined),
+                            ),
+                            validator: _validateEmail,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _passwordController,
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              helperText: _isSignUpMode
+                                  ? 'Min 8 chars with uppercase, lowercase, and a number'
+                                  : null,
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? 'Show password'
+                                    : 'Hide password',
+                                onPressed: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                              ),
+                            ),
+                            validator: _validatePassword,
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<AcademicRank>(
+                            initialValue: _selectedRank,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Role',
+                              prefixIcon: Icon(Icons.badge_outlined),
+                            ),
+                            hint: const Text('Select your role'),
+                            items: AcademicRank.values
+                                .map(
+                                  (rank) => DropdownMenuItem<AcademicRank>(
+                                    value: rank,
+                                    child: Text(
+                                      rank.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: _submitting
+                                ? null
+                                : (value) =>
+                                    setState(() => _selectedRank = value),
+                            validator: (value) => value == null
+                                ? 'Please select your role.'
+                                : null,
+                          ),
+                          if (_isSignUpMode) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.subtleSurface(isDark),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.verified_user_outlined,
+                                    size: 17,
+                                    color: accent,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'New accounts require email verification and administrator approval (Approve/Reject) before Dashboard access is granted.',
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: AppColors.mutedText(isDark),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          if (_errorText != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.danger(isDark)
+                                    .withAlpha(isDark ? 32 : 16),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.error_outline_rounded,
+                                    size: 17,
+                                    color: AppColors.danger(isDark),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _errorText!,
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: AppColors.danger(isDark),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          if (_infoText != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              _infoText!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.success(isDark),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 18),
+                          if (!_isSignUpMode) ...[
+                            FilledButton.icon(
+                              onPressed: _submitting
+                                  ? null
+                                  : () => _handleLogin(appState),
+                              icon: _submitting
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.login_rounded),
+                              label: Text(_submitting ? 'Logging In...' : 'Login'),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: _submitting
+                                  ? null
+                                  : () => _handleSignUp(appState),
+                              icon: const Icon(Icons.person_add_alt_1_outlined),
+                              label: const Text('Sign Up'),
+                            ),
+                          ] else ...[
+                            FilledButton.icon(
+                              onPressed: _submitting
+                                  ? null
+                                  : () => _handleSignUp(appState),
+                              icon: _submitting
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.person_add_alt_1_outlined),
+                              label: Text(
+                                _submitting
+                                    ? 'Submitting Request...'
+                                    : 'Sign Up',
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              onPressed: _submitting
+                                  ? null
+                                  : () => _handleLogin(appState),
+                              icon: const Icon(Icons.login_rounded),
+                              label: const Text('Login'),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 6,
+                            children: [
+                              TextButton(
+                                onPressed: _submitting
+                                    ? null
+                                    : () => Navigator.of(context)
+                                        .pushReplacementNamed(
+                                          RouteNames.authResetPassword,
+                                        ),
+                                child: const Text('Reset Password'),
+                              ),
+                              TextButton(
+                                onPressed: _submitting
+                                    ? null
+                                    : () => Navigator.of(context)
+                                        .pushReplacementNamed(
+                                          RouteNames.authConfirmEmail,
+                                        ),
+                                child: const Text('Verify Email'),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              AppCard(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: _serverController,
-                      keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(
-                        labelText: 'Workspace Server URL',
-                        hintText: 'https://wtmg.example.edu',
-                        prefixIcon: Icon(Icons.dns_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Institutional Email',
-                        prefixIcon: Icon(Icons.email_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _passwordController,
-                      obscureText: true,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _handleSignIn(appState),
-                      decoration: const InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: Icon(Icons.lock_outline),
-                      ),
-                    ),
-                    if (_errorText != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        _errorText!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.danger(isDark),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    FilledButton.icon(
-                      onPressed:
-                          _submitting ? null : () => _handleSignIn(appState),
-                      icon: const Icon(Icons.login_rounded),
-                      label: Text(_submitting
-                          ? 'Signing In...'
-                          : 'Sign In to Workspace'),
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton(
-                          onPressed: () {
-                            if (_serverController.text.trim().isNotEmpty) {
-                              appState.saveServerEndpoint(_serverController.text);
-                            }
-                            Navigator.of(context)
-                                .pushReplacementNamed(RouteNames.authSignUp);
-                          },
-                          child: const Text('Request Access'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () => Navigator.of(context)
-                              .pushReplacementNamed(
-                            RouteNames.authResetPassword,
-                          ),
-                          child: const Text('Reset Password'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () => Navigator.of(context)
-                              .pushReplacementNamed(
-                            RouteNames.authConfirmEmail,
-                          ),
-                          child: const Text('Verify Email'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    TextButton(
-                      onPressed: () => appState.signOut(clearServerUrl: true),
-                      child: const Text('Switch Server or Use Local Mode'),
-                    ),
-                  ],
-                ),
+                ],
               ),
-            ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthModeTab extends StatelessWidget {
+  const _AuthModeTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Material(
+      color: selected ? AppColors.surface(isDark) : Colors.transparent,
+      borderRadius: BorderRadius.circular(7),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(7),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: selected
+                  ? AppColors.primaryText(isDark)
+                  : AppColors.mutedText(isDark),
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
       ),

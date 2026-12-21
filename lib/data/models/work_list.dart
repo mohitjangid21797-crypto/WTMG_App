@@ -55,21 +55,3 @@ class WorkList {
     );
   }
 }
-
-class ListTemplate {
-  const ListTemplate({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.defaultType,
-    required this.categoryId,
-    required this.sampleTaskTitles,
-  });
-
-  final String id;
-  final String name;
-  final String description;
-  final WorkListType defaultType;
-  final String categoryId;
-  final List<String> sampleTaskTitles;
-}

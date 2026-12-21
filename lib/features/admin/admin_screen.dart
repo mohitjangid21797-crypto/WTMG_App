@@ -52,7 +52,7 @@ class AdminScreen extends StatelessWidget {
         'Owner / Developer',
       ),
       (
-        'Categories & Templates',
+        'Categories',
         '${appState.listState.categories.length} shared categories',
         Icons.category_outlined,
         RouteNames.adminCategories,

@@ -20,8 +20,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
   AcademicRank _selectedRank = AcademicRank.mtech;
+  bool _obscurePassword = true;
   String? _errorText;
   bool _submitting = false;
+
+  static final RegExp _emailRegex = RegExp(
+    r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$',
+  );
 
   @override
   void dispose() {
@@ -83,15 +88,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Request Research Group Access',
+                    'Create Account Request',
                     style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Server: ${appState.isServerConfigured ? appState.serverUrl : "Not configured"}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppColors.mutedText(isDark),
-                    ),
                   ),
                   const SizedBox(height: 12),
                   Container(
@@ -131,22 +129,50 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       hintText: 'name@university.edu',
                       prefixIcon: Icon(Icons.email_outlined),
                     ),
-                    validator: (v) => (v == null || !v.contains('@'))
-                        ? 'Please enter a valid email address'
-                        : null,
+                    validator: (v) {
+                      final trimmed = (v ?? '').trim();
+                      if (!_emailRegex.hasMatch(trimmed)) {
+                        return 'Please enter a valid email address';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _passwordController,
-                    obscureText: true,
+                    obscureText: _obscurePassword,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Password (min 8 characters)',
-                      prefixIcon: Icon(Icons.lock_outline),
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      helperText:
+                          'Min 8 chars with uppercase, lowercase, and a number',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        tooltip: _obscurePassword
+                            ? 'Show password'
+                            : 'Hide password',
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
                     ),
-                    validator: (v) => (v == null || v.length < 8)
-                        ? 'Use at least 8 characters'
-                        : null,
+                    validator: (v) {
+                      final value = v ?? '';
+                      if (value.length < 8) {
+                        return 'Use at least 8 characters';
+                      }
+                      if (!RegExp(r'[A-Z]').hasMatch(value) ||
+                          !RegExp(r'[a-z]').hasMatch(value) ||
+                          !RegExp(r'\d').hasMatch(value)) {
+                        return 'Include uppercase, lowercase, and a number';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<AcademicRank>(

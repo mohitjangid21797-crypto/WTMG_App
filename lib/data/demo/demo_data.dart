@@ -60,6 +60,7 @@ class DemoGroupDetails {
     required this.policySummary,
     required this.seniorVisibilityDefault,
     required this.requireApprovalForNewMembers,
+    this.workspaceEmail = '',
   });
 
   final String groupName;
@@ -68,6 +69,7 @@ class DemoGroupDetails {
   final String policySummary;
   final bool seniorVisibilityDefault;
   final bool requireApprovalForNewMembers;
+  final String workspaceEmail;
 
   DemoGroupDetails copyWith({
     String? groupName,
@@ -76,6 +78,7 @@ class DemoGroupDetails {
     String? policySummary,
     bool? seniorVisibilityDefault,
     bool? requireApprovalForNewMembers,
+    String? workspaceEmail,
   }) {
     return DemoGroupDetails(
       groupName: groupName ?? this.groupName,
@@ -86,6 +89,7 @@ class DemoGroupDetails {
           seniorVisibilityDefault ?? this.seniorVisibilityDefault,
       requireApprovalForNewMembers:
           requireApprovalForNewMembers ?? this.requireApprovalForNewMembers,
+      workspaceEmail: workspaceEmail ?? this.workspaceEmail,
     );
   }
 }

@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_theme.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
+import '../../core/constants/member_colors.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/dashboard_widgets.dart';
+import '../../core/widgets/weekly_calendar_card.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
@@ -130,16 +132,16 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
-                color: isDark ? Colors.white : AppColors.obsidianInk,
-                shape: BoxShape.circle,
+                color: accent,
+                borderRadius: BorderRadius.circular(9),
               ),
               child: Icon(
                 Icons.workspaces_rounded,
-                size: 19,
-                color: isDark ? AppColors.obsidianInk : Colors.white,
+                size: 18,
+                color: AppColors.onAccent(isDark),
               ),
             ),
             const SizedBox(width: 11),
@@ -187,8 +189,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   Navigator.of(context).pushNamed(RouteNames.notifications),
               icon: Badge(
                 isLabelVisible: unread > 0,
-                smallSize: 7.5,
-                backgroundColor: AppColors.emeraldGreen,
+                smallSize: 7,
+                backgroundColor: AppColors.emeraldGreenLight,
                 child: Icon(
                   Icons.notifications_none_rounded,
                   size: 21,
@@ -204,7 +206,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: CircleAvatar(
                 radius: 17,
-                backgroundColor: currentUser.avatarColor,
+                backgroundColor: MemberColors.colorForUserId(
+                  currentUser.id,
+                  isDark: isDark,
+                ),
                 foregroundColor: Colors.white,
                 child: Text(
                   currentUser.initials,
@@ -229,7 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (currentUser.academicRank.isSeniorRole) ...[
             const SizedBox(height: 16),
             AppCard(
-              showShadow: true,
+              showShadow: false,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -312,7 +317,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 20),
           const AppSectionHeader(title: 'Recent Activity'),
           AppCard(
-            showShadow: true,
+            showShadow: false,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: appState.taskState.recentActivity.isEmpty
                 ? const Padding(
@@ -338,9 +343,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               contentPadding: EdgeInsets.zero,
                               dense: true,
                               leading: CircleAvatar(
-                                radius: 17,
-                                backgroundColor:
-                                    author?.avatarColor ?? accent,
+                                radius: 16,
+                                backgroundColor: MemberColors.colorForUserId(
+                                  c.authorId,
+                                  isDark: isDark,
+                                ),
                                 foregroundColor: Colors.white,
                                 child: Text(
                                   author?.initials ?? 'U',
@@ -489,6 +496,24 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 16),
                         insightsAndTimerColumn,
                       ],
+                      const SizedBox(height: 16),
+                      WeeklyCalendarCard(
+                        tasks: visibleTasks,
+                        usersById: appState.userState.usersById,
+                        teamMembers: teamMembers,
+                        selectedDate: _selectedDate,
+                        initialWeekAnchor: today,
+                        onSelectDate: (d) {
+                          if (d != null) {
+                            setState(() => _selectedDate = d);
+                          }
+                        },
+                        onOpenTask: (t) => Navigator.of(context).pushNamed(
+                          RouteNames.taskDetail,
+                          arguments: t.id,
+                        ),
+                        onToggleTaskDone: toggleTaskDone,
+                      ),
                       buildBelowFoldDetails(constraints.maxWidth >= 820),
                     ],
                   ),

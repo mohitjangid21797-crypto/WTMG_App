@@ -14,7 +14,6 @@ import '../features/calendar/calendar_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/lists/lists_screen.dart';
 import '../features/notifications/notifications_screen.dart';
-import '../features/onboarding/workspace_setup_screen.dart';
 import '../features/projects/projects_screen.dart';
 import '../features/reports/reports_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -74,7 +73,7 @@ class _AppShellState extends State<AppShell> {
                     height: 42,
                     decoration: BoxDecoration(
                       color: accent,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(Icons.add_task_rounded, color: onAccent),
                   ),
@@ -102,7 +101,7 @@ class _AppShellState extends State<AppShell> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: AppColors.subtleSurface(isDark),
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(Icons.list_alt_rounded, color: accent),
                       ),
@@ -129,7 +128,7 @@ class _AppShellState extends State<AppShell> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: AppColors.subtleSurface(isDark),
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(Icons.workspaces_outline, color: accent),
                       ),
@@ -156,7 +155,7 @@ class _AppShellState extends State<AppShell> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: AppColors.subtleSurface(isDark),
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           Icons.calendar_month_outlined,
@@ -232,9 +231,6 @@ class _AppShellState extends State<AppShell> {
     }
 
     if (!appState.isWorkspaceUnlocked) {
-      if (!appState.hasWorkspaceConfigured) {
-        return const WorkspaceSetupScreen();
-      }
       switch (appState.accountState) {
         case AccountState.emailUnverified:
           return const ConfirmEmailScreen();
@@ -439,22 +435,14 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.surface(isDark),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border(
             top: BorderSide(color: AppColors.border(isDark)),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withAlpha(isDark ? 95 : 14),
-              blurRadius: 18,
-              offset: const Offset(0, -4),
-            ),
-          ],
         ),
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 70,
+            height: 66,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Row(
@@ -477,19 +465,18 @@ class _AppShellState extends State<AppShell> {
                       message: 'Create new',
                       child: Material(
                         color: accent,
-                        shape: const CircleBorder(),
-                        elevation: isDark ? 6 : 3,
-                        shadowColor: accent.withAlpha(isDark ? 120 : 80),
+                        borderRadius: BorderRadius.circular(12),
+                        elevation: 0,
                         child: InkWell(
-                          customBorder: const CircleBorder(),
+                          borderRadius: BorderRadius.circular(12),
                           onTap: () => _openQuickCreateSheet(context),
                           child: SizedBox(
-                            width: 52,
-                            height: 52,
+                            width: 46,
+                            height: 46,
                             child: Icon(
                               Icons.add_rounded,
                               color: onAccent,
-                              size: 27,
+                              size: 24,
                             ),
                           ),
                         ),
@@ -566,6 +553,7 @@ class _TopPillNavBar extends StatelessWidget {
     ];
 
     return Container(
+      height: 60,
       decoration: BoxDecoration(
         color: AppColors.surface(isDark),
         border: Border(
@@ -575,29 +563,47 @@ class _TopPillNavBar extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
-              // Circular near-black logo mark
+              // Brand lockup
               InkWell(
                 onTap: () => onSelectIndex(0),
-                customBorder: const CircleBorder(),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white : AppColors.obsidianInk,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.workspaces_rounded,
-                    size: 20,
-                    color: isDark ? AppColors.obsidianInk : Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: blue,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          Icons.workspaces_rounded,
+                          size: 18,
+                          color: isDark ? AppColors.darkCanvas : Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Text(
+                        'WTMG',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                          color: primaryInk,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 18),
-              // Scrollable horizontal nav pills
+              const SizedBox(width: 24),
+              // Clean horizontal typography nav with active underline indicator
               Expanded(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -605,33 +611,34 @@ class _TopPillNavBar extends StatelessWidget {
                     children: [
                       for (final item in navItems)
                         Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: Material(
-                            color: selectedIndex == item.$1
-                                ? blue
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(999),
-                            child: InkWell(
-                              onTap: () => onSelectIndex(item.$1),
-                              borderRadius: BorderRadius.circular(999),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 15,
-                                  vertical: 8.5,
-                                ),
-                                child: Text(
-                                  item.$2,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: selectedIndex == item.$1
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
+                          padding: const EdgeInsets.only(right: 4),
+                          child: InkWell(
+                            onTap: () => onSelectIndex(item.$1),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              height: 60,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  bottom: BorderSide(
                                     color: selectedIndex == item.$1
-                                        ? (isDark
-                                            ? AppColors.darkCanvas
-                                            : Colors.white)
-                                        : primaryInk.withAlpha(200),
+                                        ? blue
+                                        : Colors.transparent,
+                                    width: 2.2,
                                   ),
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                item.$2,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: selectedIndex == item.$1
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: selectedIndex == item.$1
+                                      ? primaryInk
+                                      : muted,
                                 ),
                               ),
                             ),
@@ -649,8 +656,8 @@ class _TopPillNavBar extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
                     Icons.settings_outlined,
-                    size: 20,
-                    color: selectedIndex == 8 ? blue : primaryInk,
+                    size: 19,
+                    color: selectedIndex == 8 ? blue : muted,
                   ),
                 ),
               ),
@@ -661,42 +668,47 @@ class _TopPillNavBar extends StatelessWidget {
                   visualDensity: VisualDensity.compact,
                   icon: Badge(
                     isLabelVisible: unreadCount > 0,
-                    smallSize: 8,
-                    backgroundColor: AppColors.emeraldGreen,
+                    smallSize: 7,
+                    backgroundColor: AppColors.emeraldGreenLight,
                     child: Icon(
                       Icons.notifications_none_rounded,
-                      size: 21,
-                      color: selectedIndex == 7 ? blue : primaryInk,
+                      size: 20,
+                      color: selectedIndex == 7 ? blue : muted,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              // Right user profile chip
+              Container(
+                width: 1,
+                height: 22,
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+                color: AppColors.border(isDark),
+              ),
+              // Right user profile trigger
               InkWell(
                 onTap: onOpenProfile,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(10),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
-                    vertical: 3,
+                    vertical: 4,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CircleAvatar(
-                        radius: 17,
+                        radius: 15,
                         backgroundColor: userAvatarColor,
                         foregroundColor: Colors.white,
                         child: Text(
                           userInitials,
                           style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 9),
+                      const SizedBox(width: 8),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 140),
                         child: Column(
@@ -706,9 +718,10 @@ class _TopPillNavBar extends StatelessWidget {
                             Text(
                               userName,
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
                                 color: primaryInk,
+                                height: 1.15,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -716,9 +729,10 @@ class _TopPillNavBar extends StatelessWidget {
                             Text(
                               userRankLabel,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w500,
                                 color: muted,
+                                height: 1.15,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -729,7 +743,7 @@ class _TopPillNavBar extends StatelessWidget {
                       const SizedBox(width: 3),
                       Icon(
                         Icons.keyboard_arrow_down_rounded,
-                        size: 17,
+                        size: 16,
                         color: muted,
                       ),
                     ],
@@ -793,11 +807,6 @@ class _BlockedAccountView extends StatelessWidget {
                     onPressed: () => appState.signOut(),
                     child: const Text('Use Another Account'),
                   ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: () => appState.signOut(clearServerUrl: true),
-                    child: const Text('Change Server'),
-                  ),
                 ],
               ),
             ),
@@ -831,8 +840,8 @@ class _ListsAndProjectsHubState extends State<_ListsAndProjectsHub> {
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.surface(isDark),
-                borderRadius: BorderRadius.circular(999),
+                color: AppColors.subtleSurface(isDark),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.border(isDark)),
               ),
               child: Row(
@@ -886,21 +895,21 @@ class _HubPillTab extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     return Material(
-      color: selected ? AppColors.accent(isDark) : Colors.transparent,
-      borderRadius: BorderRadius.circular(999),
+      color: selected ? AppColors.surface(isDark) : Colors.transparent,
+      borderRadius: BorderRadius.circular(7),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(7),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(
             label,
             textAlign: TextAlign.center,
             style: theme.textTheme.labelLarge?.copyWith(
               color: selected
-                  ? AppColors.onAccent(isDark)
+                  ? AppColors.primaryText(isDark)
                   : AppColors.mutedText(isDark),
-              fontWeight: FontWeight.w700,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
         ),
@@ -951,7 +960,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
     final groupEntries = [
       (
         'Research Team',
-        'Members, academic ranks & supervisors',
+        'Members, roles & supervision links',
         Icons.groups_outlined,
         RouteNames.team,
       ),
@@ -994,7 +1003,7 @@ class _WorkspaceMoreScreen extends StatelessWidget {
           ),
           AppCard(
             padding: EdgeInsets.zero,
-            showShadow: true,
+            showShadow: false,
             child: Column(
               children: [
                 for (var i = 0; i < items.length; i++) ...[
@@ -1006,17 +1015,17 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                     ),
                   ListTile(
                     leading: Container(
-                      width: 42,
-                      height: 42,
+                      width: 38,
+                      height: 38,
                       decoration: BoxDecoration(
                         color: AppColors.subtleSurface(isDark),
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(items[i].$3, size: 20, color: accent),
+                      child: Icon(items[i].$3, size: 19, color: accent),
                     ),
                     title: Text(
                       items[i].$1,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(items[i].$2),
                     trailing: Icon(

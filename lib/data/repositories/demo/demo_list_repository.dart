@@ -7,8 +7,6 @@ class DemoListRepository implements ListRepository {
   final List<WorkList> _lists = List<WorkList>.from(DemoLists.initialLists);
   final List<Category> _categories =
       List<Category>.from(DemoLists.initialCategories);
-  final List<ListTemplate> _templates =
-      List<ListTemplate>.from(DemoLists.initialTemplates);
 
   @override
   Future<List<WorkList>> fetchLists() async => List<WorkList>.from(_lists);
@@ -16,10 +14,6 @@ class DemoListRepository implements ListRepository {
   @override
   Future<List<Category>> fetchCategories() async =>
       List<Category>.from(_categories);
-
-  @override
-  Future<List<ListTemplate>> fetchTemplates() async =>
-      List<ListTemplate>.from(_templates);
 
   @override
   Future<void> saveList(WorkList list) async {

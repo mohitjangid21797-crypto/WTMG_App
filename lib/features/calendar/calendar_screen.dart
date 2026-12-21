@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_theme.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/demo_constants.dart';
+import '../../core/constants/member_colors.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_empty_state.dart';
@@ -98,22 +99,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Color _surfaceForTask(Task task, int index, bool isDark) {
-    if (isDark) {
-      const darkTints = [
-        AppColors.darkElevated,
-        AppColors.scheduleCanalDark,
-        AppColors.scheduleVioletDark,
-        AppColors.scheduleGreenDark,
-      ];
-      return darkTints[index % darkTints.length];
-    }
-    const lightPastels = [
-      AppColors.scheduleAmberLight,
-      AppColors.scheduleCanalLight,
-      AppColors.scheduleGreenLight,
-      AppColors.scheduleVioletLight,
-    ];
-    return lightPastels[index % lightPastels.length];
+    final base = MemberColors.colorForTask(task, isDark: isDark);
+    return MemberColors.softTint(base, isDark: isDark);
   }
 
   Color _stripeAccentForTask(
@@ -123,10 +110,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     bool isDark,
   ) {
     if (cue.isUrgent) return cue.color;
-    if (task.status == TaskStatus.done) return AppColors.success(isDark);
-    if (task.status == TaskStatus.inReview) return AppColors.warning(isDark);
-    if (index.isOdd) return AppColors.violet(isDark);
-    return AppColors.accent(isDark);
+    return MemberColors.colorForTask(task, isDark: isDark);
   }
 
   @override
@@ -195,24 +179,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         Container(
                           decoration: BoxDecoration(
                             color: AppColors.surface(isDark),
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: AppColors.border(isDark)),
-                            boxShadow: isDark
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.black.withAlpha(75),
-                                      blurRadius: 16,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ]
-                                : [
-                                    BoxShadow(
-                                      color:
-                                          AppColors.lightPrimaryInk.withAlpha(8),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
                           ),
                           padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
                           child: Column(
@@ -436,7 +404,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                                                 ? AppColors
                                                                     .danger(
                                                                         isDark)
-                                                                : accent),
+                                                                : MemberColors
+                                                                    .colorForTask(
+                                                                      dayTasks[k],
+                                                                      isDark:
+                                                                          isDark,
+                                                                    )),
                                                       ),
                                                     ),
                                                   if (extraDots > 0) ...[
@@ -575,7 +548,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         const SizedBox(height: 10),
                         if (monthTasks.isEmpty)
                           const AppCard(
-                            showShadow: true,
+                            showShadow: false,
                             child: AppEmptyState(
                               icon: Icons.calendar_today_outlined,
                               title: 'No deadlines in this month',
@@ -662,7 +635,7 @@ class _HourlyDayTimeline extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: AppCard(
-              showShadow: true,
+              showShadow: false,
               child: AppEmptyState(
                 icon: Icons.event_available_outlined,
                 title: 'No deadlines on this date',
@@ -825,121 +798,108 @@ class _TimelineTaskBlock extends StatelessWidget {
       margin: EdgeInsets.only(bottom: marginBottom),
       decoration: BoxDecoration(
         color: surfaceColor,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: stripeColor.withAlpha(isDark ? 95 : 55),
+          color: stripeColor.withAlpha(isDark ? 90 : 52),
           width: 1,
         ),
-        boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: Colors.black.withAlpha(75),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: AppColors.lightPrimaryInk.withAlpha(8),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(width: 4.5, color: stripeColor),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                task.title,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14.5,
-                                  color: AppColors.primaryText(isDark),
-                                  decoration: task.status == TaskStatus.done
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Icon(
-                              Icons.more_horiz_rounded,
-                              size: 18,
-                              color: AppColors.mutedText(isDark),
-                            ),
-                          ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: BoxDecoration(
+                        color: stripeColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        task.title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: AppColors.primaryText(isDark),
+                          decoration: task.status == TaskStatus.done
+                              ? TextDecoration.lineThrough
+                              : null,
                         ),
-                        if (contextLine.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            contextLine,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppColors.mutedText(isDark),
-                              fontSize: 12,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.schedule_rounded,
-                              size: 13.5,
-                              color: cue.isUrgent
-                                  ? cue.color
-                                  : AppColors.mutedText(isDark),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              task.dueTimeLabel,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: cue.isUrgent
-                                    ? cue.color
-                                    : AppColors.mutedText(isDark),
-                                fontWeight: FontWeight.w700,
-                                fontFeatures: AppTheme.tabularFeatures,
-                              ),
-                            ),
-                            const Spacer(),
-                            if (assignees.isNotEmpty)
-                              UserAvatarStack(
-                                users: assignees,
-                                maxVisible: 3,
-                                radius: 10.5,
-                                backgroundColor: surfaceColor,
-                              )
-                            else
-                              StatusChip(
-                                label: cue.label,
-                                color: cue.color,
-                                icon: cue.icon,
-                              ),
-                          ],
-                        ),
-                      ],
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.more_horiz_rounded,
+                      size: 18,
+                      color: AppColors.mutedText(isDark),
+                    ),
+                  ],
+                ),
+                if (contextLine.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16),
+                    child: Text(
+                      contextLine,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.mutedText(isDark),
+                        fontSize: 12,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                ],
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 13,
+                      color: cue.isUrgent
+                          ? cue.color
+                          : AppColors.mutedText(isDark),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      task.dueTimeLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: cue.isUrgent
+                            ? cue.color
+                            : AppColors.mutedText(isDark),
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: AppTheme.tabularFeatures,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (assignees.isNotEmpty)
+                      UserAvatarStack(
+                        users: assignees,
+                        maxVisible: 3,
+                        radius: 10.5,
+                        backgroundColor: surfaceColor,
+                      )
+                    else
+                      StatusChip(
+                        label: cue.label,
+                        color: cue.color,
+                        icon: cue.icon,
+                      ),
+                  ],
                 ),
               ],
             ),

@@ -176,6 +176,41 @@ class DemoUserState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateLocalDirectoryMember(
+    String userId, {
+    required String displayName,
+    required String email,
+    String? researchFocus,
+    List<String>? supervisorIds,
+  }) {
+    _users = _users.map((u) {
+      if (u.id != userId) return u;
+      return u.copyWith(
+        displayName: displayName.trim().isEmpty ? u.displayName : displayName.trim(),
+        emailPlaceholder:
+            email.trim().isEmpty ? u.emailPlaceholder : email.trim().toLowerCase(),
+        researchFocus: researchFocus?.trim() ?? u.researchFocus,
+        supervisorIds: supervisorIds ?? u.supervisorIds,
+      );
+    }).toList();
+    notifyListeners();
+  }
+
+  void removeLocalDirectoryMember(String userId) {
+    if (userId == _currentUserId) return;
+    _users = _users
+        .where((u) => u.id != userId)
+        .map((u) => u.copyWith(
+              supervisorIds:
+                  u.supervisorIds.where((id) => id != userId).toList(),
+              coSupervisorIds:
+                  u.coSupervisorIds.where((id) => id != userId).toList(),
+              mentorIds: u.mentorIds.where((id) => id != userId).toList(),
+            ))
+        .toList();
+    notifyListeners();
+  }
+
   void upsertUserFromServer(AppUser updated) {
     final idx = _users.indexWhere((u) => u.id == updated.id);
     if (idx >= 0) {

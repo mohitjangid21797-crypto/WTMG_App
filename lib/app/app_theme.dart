@@ -27,7 +27,7 @@ class AppTheme {
       onSurface: AppColors.lightPrimaryInk,
       surfaceContainerLowest: AppColors.lightCanvas,
       surfaceContainerLow: AppColors.lightSurfaceSubtle,
-      surfaceContainerHigh: const Color(0xFFECF1F7),
+      surfaceContainerHigh: const Color(0xFFE9EEF5),
       outlineVariant: AppColors.lightBorder,
       onSurfaceVariant: AppColors.lightMutedText,
       error: AppColors.errorLight,
@@ -84,14 +84,14 @@ class AppTheme {
         .copyWith(
           headlineMedium: baseText.headlineMedium?.copyWith(
             color: primaryTextColor,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.7,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.65,
             height: 1.15,
           ),
           headlineSmall: baseText.headlineSmall?.copyWith(
             color: primaryTextColor,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.45,
             height: 1.2,
           ),
           titleLarge: baseText.titleLarge?.copyWith(
@@ -102,13 +102,13 @@ class AppTheme {
           ),
           titleMedium: baseText.titleMedium?.copyWith(
             color: primaryTextColor,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
             height: 1.28,
           ),
           titleSmall: baseText.titleSmall?.copyWith(
             color: primaryTextColor,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.1,
             height: 1.32,
           ),
@@ -169,7 +169,7 @@ class AppTheme {
         color: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(
             color: scheme.outlineVariant,
             width: 1,
@@ -185,28 +185,32 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: accentColor,
           foregroundColor: onAccentColor,
-          minimumSize: const Size(0, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+          minimumSize: const Size(0, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           textStyle: const TextStyle(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             fontSize: 13.5,
-            letterSpacing: 0.05,
+            letterSpacing: 0.0,
           ),
           elevation: 0,
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 42),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           foregroundColor: primaryTextColor,
           backgroundColor: AppColors.surface(isDark),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
           side: BorderSide(
             color: AppColors.border(isDark),
           ),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -214,17 +218,19 @@ class AppTheme {
           minimumSize: const Size(0, 38),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           foregroundColor: accentColor,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        elevation: 3,
-        highlightElevation: 6,
+        elevation: 1,
+        highlightElevation: 3,
         backgroundColor: accentColor,
         foregroundColor: onAccentColor,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -278,15 +284,15 @@ class AppTheme {
             BorderSide(color: scheme.outlineVariant),
           ),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         ),
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         side: BorderSide(color: scheme.outlineVariant),
         backgroundColor:
             isDark ? AppColors.darkSurfaceSubtle : AppColors.lightSurface,
@@ -298,7 +304,7 @@ class AppTheme {
         ),
         secondaryLabelStyle: TextStyle(
           color: onAccentColor,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           fontSize: 12.5,
         ),
         checkmarkColor: onAccentColor,
@@ -335,7 +341,7 @@ class AppTheme {
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(16),
           side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
@@ -343,7 +349,7 @@ class AppTheme {
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -355,7 +361,7 @@ class AppTheme {
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
           side: isDark
               ? const BorderSide(color: AppColors.darkBorder)
               : BorderSide.none,
@@ -366,15 +372,15 @@ class AppTheme {
         fillColor:
             isDark ? AppColors.darkSurfaceSubtle : AppColors.lightSurface,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: scheme.outlineVariant, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: scheme.outlineVariant, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: accentColor, width: 1.5),
         ),
         labelStyle: TextStyle(
@@ -384,12 +390,12 @@ class AppTheme {
         ),
         floatingLabelStyle: TextStyle(
           color: accentColor,
-          fontWeight: FontWeight.w700,
-          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 14,
+          vertical: 12,
         ),
       ),
       listTileTheme: const ListTileThemeData(

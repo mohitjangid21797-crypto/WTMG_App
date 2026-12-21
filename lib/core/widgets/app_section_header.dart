@@ -41,8 +41,8 @@ class AppSectionHeader extends StatelessWidget {
                         seeAllLabel ?? 'See All',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: linkColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12.5,
                         ),
                       ),
                       const SizedBox(width: 3),
@@ -69,8 +69,8 @@ class AppSectionHeader extends StatelessWidget {
                 Text(
                   title,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
                     letterSpacing: -0.25,
                   ),
                 ),
@@ -80,6 +80,8 @@ class AppSectionHeader extends StatelessWidget {
                     subtitle!,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 12.5,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],

@@ -10,6 +10,7 @@ class TaskState extends ChangeNotifier {
   List<TaskComment> _comments = List<TaskComment>.from(DemoTasks.initialComments);
 
   List<Task> get allTasks => List<Task>.unmodifiable(_tasks);
+  List<TaskComment> get allComments => List<TaskComment>.unmodifiable(_comments);
 
   Map<String, Task> get tasksById => {
         for (final t in _tasks) t.id: t,

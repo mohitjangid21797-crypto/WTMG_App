@@ -62,7 +62,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
     if (!appState.canManageCategories) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Categories & Templates')),
+        appBar: AppBar(title: const Text('Categories')),
         body: const AdminAccessDenied(
           requiredRole: 'Category Admin (Approved PhD Scholar, Owner, or Developer)',
         ),
@@ -71,7 +71,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Categories & Templates'),
+        title: const Text('Categories'),
       ),
       body: SingleChildScrollView(
         child: ContentWidth(

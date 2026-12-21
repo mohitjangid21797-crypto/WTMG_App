@@ -9,7 +9,7 @@ enum AdminRole {
   ),
   categoryAdmin(
     label: 'Category admin',
-    description: 'Manages shared categories and list templates.',
+    description: 'Manages shared categories.',
   );
 
   const AdminRole({

@@ -14,24 +14,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late final TextEditingController _serverController;
-  bool _initialized = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_initialized) {
-      final appState = AppStateScope.of(context);
-      _serverController = TextEditingController(text: appState.serverUrl);
-      _initialized = true;
-    }
-  }
-
-  @override
-  void dispose() {
-    _serverController.dispose();
-    super.dispose();
-  }
 
   Future<void> _confirmClearWorkspace(
     BuildContext context,
@@ -60,7 +42,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirmed == true) {
       appState.resetAllDemoData();
-      _serverController.text = appState.serverUrl;
       navigator.popUntil((route) => route.isFirst);
       messenger.showSnackBar(
         const SnackBar(
@@ -166,10 +147,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: success,
                       ),
                       title: const Text(
-                        'Backup & Data Portability',
+                        'Backup Your Data',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      subtitle: const Text('Export or restore JSON backups'),
+                      subtitle: const Text(
+                        'Google Drive cloud backup & JSON download',
+                      ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () =>
                           Navigator.of(context).pushNamed(RouteNames.backup),
@@ -234,43 +217,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         );
                       },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              const AppSectionHeader(
-                title: 'Workspace Server Endpoint',
-                subtitle: 'Persisted across restarts for your group workspace',
-              ),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: _serverController,
-                      decoration: const InputDecoration(
-                        labelText: 'WTMG Server URL',
-                        hintText: 'https://wtmg.example.edu',
-                        prefixIcon: Icon(Icons.dns_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton.tonal(
-                        onPressed: () async {
-                          await appState
-                              .saveServerEndpoint(_serverController.text);
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Saved server URL preference.'),
-                            ),
-                          );
-                        },
-                        child: const Text('Save Endpoint'),
-                      ),
                     ),
                   ],
                 ),

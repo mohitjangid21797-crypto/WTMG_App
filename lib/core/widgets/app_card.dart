@@ -10,8 +10,8 @@ class AppCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.backgroundColor,
     this.borderColor,
-    this.borderRadius = 22,
-    this.showShadow = true,
+    this.borderRadius = 16,
+    this.showShadow = false,
   });
 
   final Widget child;
@@ -39,28 +39,23 @@ class AppCard extends StatelessWidget {
         border: Border.all(
           color: borderColor ??
               (isDark
-                  ? theme.colorScheme.outlineVariant
-                  : AppColors.lightBorder.withAlpha(220)),
+                  ? AppColors.darkBorder
+                  : AppColors.lightBorder),
           width: 1,
         ),
         boxShadow: showShadow
             ? (isDark
                 ? [
                     BoxShadow(
-                      color: Colors.black.withAlpha(70),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
+                      color: Colors.black.withAlpha(42),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
                     ),
                   ]
                 : [
                     BoxShadow(
-                      color: const Color(0xFF14294A).withAlpha(11),
-                      blurRadius: 20,
-                      offset: const Offset(0, 6),
-                    ),
-                    BoxShadow(
-                      color: const Color(0xFF141922).withAlpha(4),
-                      blurRadius: 3,
+                      color: const Color(0xFF0F172A).withAlpha(8),
+                      blurRadius: 6,
                       offset: const Offset(0, 1),
                     ),
                   ])
@@ -73,8 +68,8 @@ class AppCard extends StatelessWidget {
             ? InkWell(
                 onTap: onTap,
                 borderRadius: radius,
-                hoverColor: accent.withAlpha(14),
-                splashColor: accent.withAlpha(22),
+                hoverColor: accent.withAlpha(isDark ? 18 : 10),
+                splashColor: accent.withAlpha(isDark ? 28 : 18),
                 child: content,
               )
             : content,

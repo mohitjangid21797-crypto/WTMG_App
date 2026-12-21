@@ -8,44 +8,37 @@ import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
 import '../constants/app_colors.dart';
 import '../constants/demo_constants.dart';
+import '../constants/member_colors.dart';
 import 'editorial_hero_widgets.dart';
 
 /// Pure white floating card container matching the reference tablet dashboard.
 BoxDecoration dashboardCardDecoration({
   required bool isDark,
-  double radius = 22,
+  double radius = 16,
   Color? color,
   Color? borderColor,
-  bool showShadow = true,
+  bool showShadow = false,
 }) {
   return BoxDecoration(
     color: color ?? AppColors.surface(isDark),
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
-      color: borderColor ??
-          (isDark
-              ? AppColors.darkBorder
-              : AppColors.lightBorder.withAlpha(220)),
+      color: borderColor ?? AppColors.border(isDark),
       width: 1,
     ),
     boxShadow: showShadow
         ? (isDark
             ? [
                 BoxShadow(
-                  color: Colors.black.withAlpha(70),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
+                  color: Colors.black.withAlpha(40),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: const Color(0xFF14294A).withAlpha(11),
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-                BoxShadow(
-                  color: const Color(0xFF141922).withAlpha(4),
-                  blurRadius: 3,
+                  color: const Color(0xFF0F172A).withAlpha(8),
+                  blurRadius: 6,
                   offset: const Offset(0, 1),
                 ),
               ])
@@ -134,7 +127,7 @@ class ProjectsTimelineCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 16),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 560;
@@ -167,10 +160,10 @@ class ProjectsTimelineCard extends StatelessWidget {
                   ],
                   Material(
                     color: blue,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(10),
                     child: InkWell(
                       onTap: onAddTask,
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(10),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 15,
@@ -261,14 +254,7 @@ class ProjectsTimelineCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
                 decoration: BoxDecoration(
                   color: blue,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: blue.withAlpha(isDark ? 65 : 58),
-                      blurRadius: 16,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -619,8 +605,8 @@ class _TimelineTaskPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blue = AppColors.accent(isDark);
-    final pct = task.progress.clamp(0, 100);
+    final personColor = MemberColors.colorForTask(task, isDark: isDark);
+    final statusColor = MemberColors.statusColor(task.status, isDark: isDark);
     final fg = isFeaturedBlue
         ? (isDark ? AppColors.darkCanvas : Colors.white)
         : AppColors.primaryText(isDark);
@@ -629,7 +615,7 @@ class _TimelineTaskPill extends StatelessWidget {
         : AppColors.mutedText(isDark);
 
     final inner = Material(
-      color: isFeaturedBlue ? blue : AppColors.surface(isDark),
+      color: isFeaturedBlue ? personColor : MemberColors.softTint(personColor, isDark: isDark),
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -640,8 +626,9 @@ class _TimelineTaskPill extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 13,
-                backgroundColor: assignee?.avatarColor ??
-                    (isFeaturedBlue ? Colors.white.withAlpha(70) : blue),
+                backgroundColor: assignee != null
+                    ? MemberColors.colorForUserId(assignee!.id, isDark: isDark)
+                    : (isFeaturedBlue ? Colors.white.withAlpha(70) : personColor),
                 foregroundColor: Colors.white,
                 child: Text(
                   assignee?.initials ?? 'W',
@@ -691,11 +678,9 @@ class _TimelineTaskPill extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    task.status == TaskStatus.done
-                        ? Icons.check_rounded
-                        : Icons.radio_button_checked_rounded,
+                    MemberColors.statusIcon(task.status),
                     size: 13,
-                    color: AppColors.emeraldGreen,
+                    color: statusColor,
                   ),
                 )
               else
@@ -703,12 +688,12 @@ class _TimelineTaskPill extends StatelessWidget {
                   width: 26,
                   height: 26,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: AppColors.obsidianInk,
+                  decoration: BoxDecoration(
+                    color: statusColor,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
-                    '$pct%',
+                    '${task.progress.clamp(0, 100)}%',
                     style: const TextStyle(
                       fontSize: 8.5,
                       fontWeight: FontWeight.w700,
@@ -724,24 +709,12 @@ class _TimelineTaskPill extends StatelessWidget {
     );
 
     if (isFeaturedBlue) {
-      return Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: [
-            BoxShadow(
-              color: blue.withAlpha(isDark ? 65 : 55),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: inner,
-      );
+      return inner;
     }
 
     return CustomPaint(
       painter: _DashedRoundedBorderPainter(
-        color: isDark ? AppColors.darkBorder : const Color(0xFFD5DEE9),
+        color: MemberColors.borderTint(personColor, isDark: isDark),
         radius: 999,
       ),
       child: Padding(
@@ -865,7 +838,7 @@ class TaskStatusCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -908,7 +881,6 @@ class TaskStatusCard extends StatelessWidget {
             percentage: highPct,
             startColor: AppColors.electricBlue,
             endColor: AppColors.electricBlueLight,
-            capColor: const Color(0xFF0A62C4),
             isDark: isDark,
           ),
           const SizedBox(height: 14),
@@ -917,7 +889,6 @@ class TaskStatusCard extends StatelessWidget {
             percentage: medPct,
             startColor: AppColors.emeraldGreen,
             endColor: AppColors.emeraldGreenLight,
-            capColor: const Color(0xFF0FA775),
             isDark: isDark,
           ),
           const SizedBox(height: 14),
@@ -926,7 +897,6 @@ class TaskStatusCard extends StatelessWidget {
             percentage: lowPct,
             startColor: AppColors.warmAmber,
             endColor: AppColors.warmAmberLight,
-            capColor: const Color(0xFFD1A00F),
             isDark: isDark,
           ),
         ],
@@ -941,7 +911,6 @@ class _CylinderBarRow extends StatelessWidget {
     required this.percentage,
     required this.startColor,
     required this.endColor,
-    required this.capColor,
     required this.isDark,
   });
 
@@ -949,7 +918,6 @@ class _CylinderBarRow extends StatelessWidget {
   final int percentage;
   final Color startColor;
   final Color endColor;
-  final Color capColor;
   final bool isDark;
 
   @override
@@ -973,44 +941,27 @@ class _CylinderBarRow extends StatelessWidget {
             final barW = (constraints.maxWidth * visualFrac)
                 .clamp(64.0, constraints.maxWidth);
             return Container(
-              height: 30,
+              height: 28,
               width: barW,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(8),
                 gradient: LinearGradient(
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                   colors: [startColor, endColor],
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: startColor.withAlpha(isDark ? 55 : 44),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
               ),
               child: Row(
                 children: [
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       '$clamped%',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontFeatures: AppTheme.tabularFeatures,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    width: 10,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: capColor.withAlpha(110),
-                      borderRadius: const BorderRadius.horizontal(
-                        right: Radius.circular(999),
                       ),
                     ),
                   ),
@@ -1052,7 +1003,7 @@ class ProjectProgressArchCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1222,7 +1173,7 @@ class _SplitArchGaugePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const strokeW = 24.0;
+    const strokeW = 20.0;
     final radius = (math.min(size.width, size.height * 1.65) - strokeW) / 2;
     final center = Offset(size.width / 2, size.height - 14);
     final rect = Rect.fromCircle(center: center, radius: radius);
@@ -1298,8 +1249,6 @@ class TodayActivityListCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final primaryInk = AppColors.primaryText(isDark);
     final muted = AppColors.mutedText(isDark);
-    final blue = AppColors.accent(isDark);
-    final green = AppColors.emeraldGreen;
 
     final shown = tasks.take(4).toList();
     final icons = [
@@ -1311,7 +1260,7 @@ class TodayActivityListCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1352,8 +1301,10 @@ class TodayActivityListCard extends StatelessWidget {
                 builder: (context) {
                   final task = shown[i];
                   final isDone = task.status == TaskStatus.done;
-                  final isHighlighted =
-                      task.status == TaskStatus.inProgress || i == 1;
+                  final personColor =
+                      MemberColors.colorForTask(task, isDark: isDark);
+                  final statusColor =
+                      MemberColors.statusColor(task.status, isDark: isDark);
                   return Padding(
                     padding: EdgeInsets.only(bottom: i == shown.length - 1 ? 0 : 8),
                     child: InkWell(
@@ -1370,21 +1321,16 @@ class TodayActivityListCard extends StatelessWidget {
                               width: 34,
                               height: 34,
                               decoration: BoxDecoration(
-                                color: isHighlighted
-                                    ? blue
-                                    : (isDark
-                                        ? AppColors.darkSurfaceSubtle
-                                        : const Color(0xFFF1F4F9)),
-                                shape: BoxShape.circle,
+                                color: MemberColors.softTint(
+                                  personColor,
+                                  isDark: isDark,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
                                 icons[i % icons.length],
                                 size: 17,
-                                color: isHighlighted
-                                    ? (isDark
-                                        ? AppColors.darkCanvas
-                                        : Colors.white)
-                                    : primaryInk,
+                                color: personColor,
                               ),
                             ),
                             const SizedBox(width: 11),
@@ -1432,25 +1378,19 @@ class TodayActivityListCard extends StatelessWidget {
                                   height: 24,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: (isDone || isHighlighted)
-                                        ? green
-                                        : Colors.transparent,
+                                    color: isDone
+                                        ? statusColor
+                                        : statusColor.withAlpha(isDark ? 42 : 24),
                                     border: Border.all(
-                                      color: (isDone || isHighlighted)
-                                          ? green
-                                          : AppColors.border(isDark),
+                                      color: statusColor,
                                       width: 1.5,
                                     ),
                                   ),
-                                  child: (isDone || isHighlighted)
-                                      ? Icon(
-                                          isDone
-                                              ? Icons.check_rounded
-                                              : Icons.circle,
-                                          size: isDone ? 14 : 7,
-                                          color: Colors.white,
-                                        )
-                                      : null,
+                                  child: Icon(
+                                    MemberColors.statusIcon(task.status),
+                                    size: 13,
+                                    color: isDone ? Colors.white : statusColor,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1497,7 +1437,7 @@ class TeamInsightsCard extends StatelessWidget {
     });
 
     return Container(
-      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 16),
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
@@ -1650,7 +1590,7 @@ class _TimeTrackerCardState extends State<TimeTrackerCard> {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: dashboardCardDecoration(isDark: isDark, radius: 24),
+      decoration: dashboardCardDecoration(isDark: isDark, radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1721,15 +1661,8 @@ class _TimeTrackerCardState extends State<TimeTrackerCard> {
                     child: Container(
                       width: 42,
                       height: 42,
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: blue.withAlpha(isDark ? 70 : 60),
-                            blurRadius: 12,
-                            offset: const Offset(0, 5),
-                          ),
-                        ],
                       ),
                       child: Icon(
                         _running

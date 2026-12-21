@@ -8,13 +8,10 @@ import '../data/models/work_list.dart';
 class ListState extends ChangeNotifier {
   List<WorkList> _lists = List<WorkList>.from(DemoLists.initialLists);
   List<Category> _categories = List<Category>.from(DemoLists.initialCategories);
-  final List<ListTemplate> _templates =
-      List<ListTemplate>.from(DemoLists.initialTemplates);
   List<Project> _projects = List<Project>.from(DemoProjects.initialProjects);
 
   List<WorkList> get allLists => List<WorkList>.unmodifiable(_lists);
   List<Category> get categories => List<Category>.unmodifiable(_categories);
-  List<ListTemplate> get templates => List<ListTemplate>.unmodifiable(_templates);
   List<Project> get allProjects => List<Project>.unmodifiable(_projects);
 
   Map<String, WorkList> get listsById => {

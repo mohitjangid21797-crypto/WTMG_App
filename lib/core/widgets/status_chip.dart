@@ -100,28 +100,25 @@ class StatusChip extends StatelessWidget {
     final effectiveColor = _resolveAdaptiveColor(isDark);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: effectiveColor.withAlpha(isDark ? 34 : 20),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: effectiveColor.withAlpha(isDark ? 88 : 54),
-          width: 0.9,
-        ),
+        color: effectiveColor.withAlpha(isDark ? 28 : 16),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: effectiveColor),
+            Icon(icon, size: 11.5, color: effectiveColor),
             const SizedBox(width: 4),
           ],
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
               color: effectiveColor,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               fontSize: 11,
+              letterSpacing: 0.05,
               fontFeatures: AppTheme.tabularFeatures,
             ),
           ),
