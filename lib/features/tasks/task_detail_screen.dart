@@ -53,6 +53,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Delete Task?'),
         content: Text('Delete "${task.title}"? This action cannot be undone.'),
         actions: [
@@ -138,26 +139,32 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final added = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Add Attachment'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameController,
-              decoration: const InputDecoration(
-                labelText: 'File Name or Resource',
-                hintText: 'e.g., calibration_results_v2.csv',
-              ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'File Name or Resource',
+                    hintText: 'e.g., calibration_results_v2.csv',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: sizeController,
+                  decoration: const InputDecoration(
+                    labelText: 'Size or Note',
+                    hintText: 'e.g., 1.4 MB',
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: sizeController,
-              decoration: const InputDecoration(
-                labelText: 'Size or Note',
-                hintText: 'e.g., 1.4 MB',
-              ),
-            ),
-          ],
+          ),
         ),
         actions: [
           TextButton(

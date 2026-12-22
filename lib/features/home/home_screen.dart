@@ -447,11 +447,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             );
 
+            final isTinyPhone = constraints.maxWidth < 360;
+            final horizPad = isTinyPhone ? 12.0 : (isCompact ? 16.0 : 22.0);
             return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
-                isCompact ? 16 : 22,
+                horizPad,
                 isCompact ? 14 : 20,
-                isCompact ? 16 : 22,
+                horizPad,
                 isCompact ? 96 : 28,
               ),
               child: Center(

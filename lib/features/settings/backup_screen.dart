@@ -156,6 +156,7 @@ class _BackupScreenState extends State<BackupScreen> {
     return showDialog<DriveBackupFile>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Select Backup to Restore'),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440, maxHeight: 340),
@@ -208,34 +209,40 @@ class _BackupScreenState extends State<BackupScreen> {
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: const Text('Confirm Workspace Restore'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Restoring "${file.name}" will replace the current workspace data on this device.',
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Restoring "${file.name}" will replace the current workspace data on this device.',
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Backup contents (schema v${validation.version}):',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text('• ${validation.userCount} members'),
+                Text('• ${validation.projectCount} projects'),
+                Text('• ${validation.listCount} lists'),
+                Text('• ${validation.taskCount} tasks'),
+                if (validation.calendarEventCount > 0)
+                  Text('• ${validation.calendarEventCount} calendar events'),
+                if (validation.workspaceEmail.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Workspace email: ${validation.workspaceEmail}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Backup contents (schema v${validation.version}):',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 4),
-            Text('• ${validation.userCount} members'),
-            Text('• ${validation.projectCount} projects'),
-            Text('• ${validation.listCount} lists'),
-            Text('• ${validation.taskCount} tasks'),
-            if (validation.calendarEventCount > 0)
-              Text('• ${validation.calendarEventCount} calendar events'),
-            if (validation.workspaceEmail.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Workspace email: ${validation.workspaceEmail}',
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
-          ],
+          ),
         ),
         actions: [
           TextButton(
@@ -368,48 +375,104 @@ class _BackupScreenState extends State<BackupScreen> {
                     Divider(height: 1, color: AppColors.border(isDark)),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _CountChip(
-                              label: 'Members',
-                              value: appState.userState.users.length,
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 28,
-                            color: AppColors.border(isDark),
-                          ),
-                          Expanded(
-                            child: _CountChip(
-                              label: 'Projects',
-                              value: appState.listState.allProjects.length,
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 28,
-                            color: AppColors.border(isDark),
-                          ),
-                          Expanded(
-                            child: _CountChip(
-                              label: 'Lists',
-                              value: appState.listState.allLists.length,
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 28,
-                            color: AppColors.border(isDark),
-                          ),
-                          Expanded(
-                            child: _CountChip(
-                              label: 'Tasks',
-                              value: appState.taskState.allTasks.length,
-                            ),
-                          ),
-                        ],
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          if (constraints.maxWidth < 340) {
+                            return Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _CountChip(
+                                        label: 'Members',
+                                        value: appState.userState.users.length,
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      height: 28,
+                                      color: AppColors.border(isDark),
+                                    ),
+                                    Expanded(
+                                      child: _CountChip(
+                                        label: 'Projects',
+                                        value: appState
+                                            .listState.allProjects.length,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _CountChip(
+                                        label: 'Lists',
+                                        value:
+                                            appState.listState.allLists.length,
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      height: 28,
+                                      color: AppColors.border(isDark),
+                                    ),
+                                    Expanded(
+                                      child: _CountChip(
+                                        label: 'Tasks',
+                                        value:
+                                            appState.taskState.allTasks.length,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(
+                                child: _CountChip(
+                                  label: 'Members',
+                                  value: appState.userState.users.length,
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 28,
+                                color: AppColors.border(isDark),
+                              ),
+                              Expanded(
+                                child: _CountChip(
+                                  label: 'Projects',
+                                  value: appState.listState.allProjects.length,
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 28,
+                                color: AppColors.border(isDark),
+                              ),
+                              Expanded(
+                                child: _CountChip(
+                                  label: 'Lists',
+                                  value: appState.listState.allLists.length,
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 28,
+                                color: AppColors.border(isDark),
+                              ),
+                              Expanded(
+                                child: _CountChip(
+                                  label: 'Tasks',
+                                  value: appState.taskState.allTasks.length,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                     Divider(height: 1, color: AppColors.border(isDark)),

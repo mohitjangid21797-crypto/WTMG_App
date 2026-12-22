@@ -178,54 +178,62 @@ class ProjectCard extends StatelessWidget {
                   height: 6.5,
                 ),
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Expanded(
-                      child: members.isNotEmpty
-                          ? UserAvatarStack(
-                              users: members,
-                              maxVisible: 3,
-                              radius: 11.5,
-                              backgroundColor: cardBg,
-                            )
-                          : Text(
-                              '${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: muted,
-                                fontFeatures: AppTheme.tabularFeatures,
-                              ),
-                            ),
-                    ),
-                    if (taskCount != null) ...[
-                      Icon(
-                        Icons.task_alt_rounded,
-                        size: 13.5,
-                        color: muted,
-                      ),
-                      const SizedBox(width: 4),
+                    if (members.isNotEmpty)
+                      UserAvatarStack(
+                        users: members,
+                        maxVisible: 3,
+                        radius: 11.5,
+                        backgroundColor: cardBg,
+                      )
+                    else
                       Text(
-                        '$taskCount',
+                        '${project.members.length} ${project.members.length == 1 ? 'member' : 'members'}',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: muted,
-                          fontWeight: FontWeight.w700,
                           fontFeatures: AppTheme.tabularFeatures,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                    ],
-                    Icon(
-                      Icons.hourglass_bottom_rounded,
-                      size: 13.5,
-                      color: daysLeft < 0 ? danger : muted,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      dueCountdown,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: daysLeft < 0 ? danger : muted,
-                        fontFeatures: AppTheme.tabularFeatures,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (taskCount != null) ...[
+                          Icon(
+                            Icons.task_alt_rounded,
+                            size: 13.5,
+                            color: muted,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '$taskCount',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: muted,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: AppTheme.tabularFeatures,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Icon(
+                          Icons.hourglass_bottom_rounded,
+                          size: 13.5,
+                          color: daysLeft < 0 ? danger : muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          dueCountdown,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: daysLeft < 0 ? danger : muted,
+                            fontFeatures: AppTheme.tabularFeatures,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

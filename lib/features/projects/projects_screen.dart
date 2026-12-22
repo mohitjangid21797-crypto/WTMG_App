@@ -106,55 +106,76 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     const SizedBox(height: 6),
                     ...appState.userState.users.map((u) {
                       final assignedRole = memberRoles[u.id];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          children: [
-                            Expanded(
+                      final dropdown = DropdownButton<ProjectMemberRole?>(
+                        value: assignedRole,
+                        isExpanded: true,
+                        items: [
+                          const DropdownMenuItem<ProjectMemberRole?>(
+                            value: null,
+                            child: Text(
+                              'Not assigned',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          ...ProjectMemberRole.values.map(
+                            (r) => DropdownMenuItem<ProjectMemberRole?>(
+                              value: r,
                               child: Text(
-                                u.displayName,
+                                r.label,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 145),
-                              child: DropdownButton<ProjectMemberRole?>(
-                                value: assignedRole,
-                                isExpanded: true,
-                                items: [
-                                  const DropdownMenuItem<ProjectMemberRole?>(
-                                    value: null,
-                                    child: Text(
-                                      'Not assigned',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                          ),
+                        ],
+                        onChanged: (role) {
+                          setDialogState(() {
+                            if (role == null) {
+                              memberRoles.remove(u.id);
+                            } else {
+                              memberRoles[u.id] = role;
+                            }
+                          });
+                        },
+                      );
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: LayoutBuilder(
+                          builder: (context, rowConstraints) {
+                            if (rowConstraints.maxWidth < 290) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    u.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
-                                  ...ProjectMemberRole.values.map(
-                                    (r) => DropdownMenuItem<ProjectMemberRole?>(
-                                      value: r,
-                                      child: Text(
-                                        r.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ),
+                                  dropdown,
                                 ],
-                                onChanged: (role) {
-                                  setDialogState(() {
-                                    if (role == null) {
-                                      memberRoles.remove(u.id);
-                                    } else {
-                                      memberRoles[u.id] = role;
-                                    }
-                                  });
-                                },
-                              ),
-                            ),
-                          ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    u.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 145),
+                                  child: dropdown,
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       );
                     }),

@@ -204,47 +204,55 @@ class CurrentFocusCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.elevatedSurface(isDark),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: accent.withAlpha(110),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Icon(
-                            Icons.center_focus_strong_rounded,
-                            size: 13,
-                            color: accent,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'CURRENT FOCUS',
-                            style: TextStyle(
-                              color: accent,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
                             ),
+                            decoration: BoxDecoration(
+                              color: AppColors.elevatedSurface(isDark),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: accent.withAlpha(110),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.center_focus_strong_rounded,
+                                  size: 13,
+                                  color: accent,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'CURRENT FOCUS',
+                                  style: TextStyle(
+                                    color: accent,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          StatusChip(
+                            label: cue.label,
+                            color: cue.color,
+                            icon: cue.icon,
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    StatusChip(
-                      label: cue.label,
-                      color: cue.color,
-                      icon: cue.icon,
-                    ),
-                    const Spacer(),
                     if (onMarkDone != null && task.status != TaskStatus.done)
                       IconButton(
                         tooltip: 'Mark focus task done',
@@ -438,8 +446,10 @@ class ProjectMomentumStrip extends StatelessWidget {
                   ? accent
                   : AppColors.violet(isDark));
 
+          final cardWidth =
+              math.min(266.0, math.max(220.0, MediaQuery.sizeOf(context).width - 48));
           return SizedBox(
-            width: 266,
+            width: cardWidth,
             child: Container(
               decoration: BoxDecoration(
                 color: cardSurface,
@@ -830,41 +840,49 @@ class ResearchStreamTimeline extends StatelessWidget {
                                       color: theme.colorScheme.outlineVariant,
                                     ),
                                     const SizedBox(height: 10),
-                                    Row(
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 6,
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
                                       children: [
-                                        Expanded(
-                                          child: Text(
-                                            showDateOnRail
-                                                ? '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}'
-                                                : 'Due ${task.dueTimeLabel}',
-                                            style: theme.textTheme.labelSmall
-                                                ?.copyWith(
-                                              color: cue.isUrgent
-                                                  ? cue.color
-                                                  : theme.colorScheme
-                                                      .onSurfaceVariant,
-                                              fontWeight: FontWeight.w600,
-                                              fontFeatures:
-                                                  AppTheme.tabularFeatures,
+                                        Text(
+                                          showDateOnRail
+                                              ? '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}'
+                                              : 'Due ${task.dueTimeLabel}',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            color: cue.isUrgent
+                                                ? cue.color
+                                                : theme.colorScheme
+                                                    .onSurfaceVariant,
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures:
+                                                AppTheme.tabularFeatures,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            StatusChip(
+                                              label: cue.label,
+                                              color: cue.color,
+                                              icon: cue.icon,
                                             ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
+                                            if (assignees.isNotEmpty) ...[
+                                              const SizedBox(width: 8),
+                                              UserAvatarStack(
+                                                users: assignees,
+                                                maxVisible: 2,
+                                                radius: 11,
+                                                backgroundColor: cardColor,
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                        StatusChip(
-                                          label: cue.label,
-                                          color: cue.color,
-                                          icon: cue.icon,
-                                        ),
-                                        if (assignees.isNotEmpty) ...[
-                                          const SizedBox(width: 8),
-                                          UserAvatarStack(
-                                            users: assignees,
-                                            maxVisible: 2,
-                                            radius: 11,
-                                            backgroundColor: cardColor,
-                                          ),
-                                        ],
                                       ],
                                     ),
                                   ],

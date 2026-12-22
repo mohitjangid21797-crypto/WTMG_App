@@ -364,6 +364,11 @@ class TeamScreen extends StatelessWidget {
                                     IconButton(
                                       tooltip: 'Edit member',
                                       visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 34,
+                                        minHeight: 34,
+                                      ),
                                       icon: Icon(
                                         Icons.edit_outlined,
                                         size: 18,
@@ -379,6 +384,11 @@ class TeamScreen extends StatelessWidget {
                                       IconButton(
                                         tooltip: 'Remove member',
                                         visualDensity: VisualDensity.compact,
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 34,
+                                          minHeight: 34,
+                                        ),
                                         icon: Icon(
                                           Icons.delete_outline_rounded,
                                           size: 18,

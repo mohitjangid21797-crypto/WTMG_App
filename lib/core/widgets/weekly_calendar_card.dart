@@ -9,8 +9,18 @@ import '../constants/member_colors.dart';
 import 'app_card.dart';
 import 'status_chip.dart';
 
-/// Google Calendar-inspired weekly calendar view synchronized directly with
+/// Display layout for [WeeklyCalendarCard].
+enum CalendarDisplayMode {
+  /// Compact 7-day Monday–Sunday week view (default).
+  week,
+
+  /// Full Monday–Sunday month grid with subdued leading and trailing dates.
+  month,
+}
+
+/// Google Calendar-inspired calendar view synchronized directly with
 /// existing workspace tasks and member color coding.
+/// Defaults to [CalendarDisplayMode.week] so existing callers remain unchanged.
 class WeeklyCalendarCard extends StatefulWidget {
   const WeeklyCalendarCard({
     super.key,
@@ -23,6 +33,7 @@ class WeeklyCalendarCard extends StatefulWidget {
     this.onToggleTaskDone,
     this.initialWeekAnchor,
     this.showHeaderLegend = true,
+    this.displayMode = CalendarDisplayMode.week,
   });
 
   final List<Task> tasks;
@@ -34,6 +45,7 @@ class WeeklyCalendarCard extends StatefulWidget {
   final ValueChanged<Task>? onToggleTaskDone;
   final DateTime? initialWeekAnchor;
   final bool showHeaderLegend;
+  final CalendarDisplayMode displayMode;
 
   @override
   State<WeeklyCalendarCard> createState() => _WeeklyCalendarCardState();
@@ -41,6 +53,7 @@ class WeeklyCalendarCard extends StatefulWidget {
 
 class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
   late DateTime _weekStart;
+  late DateTime _focusedMonth;
 
   static const List<String> _weekdaysShort = [
     'Mon',
@@ -67,13 +80,34 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
     'Dec',
   ];
 
+  static const List<String> _monthNamesFull = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
   static DateTime _startOfWeek(DateTime date) {
     final normalized = DateTime(date.year, date.month, date.day);
     return normalized.subtract(Duration(days: normalized.weekday - 1));
   }
 
+  static DateTime _startOfMonth(DateTime date) =>
+      DateTime(date.year, date.month, 1);
+
   static bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  static bool _sameMonth(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month;
 
   static int _sortMinutes(String dueTimeLabel) {
     final upper = dueTimeLabel.trim().toUpperCase();
@@ -94,6 +128,7 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
     final anchor =
         widget.initialWeekAnchor ?? widget.selectedDate ?? DateTime.now();
     _weekStart = _startOfWeek(anchor);
+    _focusedMonth = _startOfMonth(anchor);
   }
 
   @override
@@ -104,6 +139,10 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
       final selWeek = _startOfWeek(widget.selectedDate!);
       if (!_sameDay(selWeek, _weekStart)) {
         _weekStart = selWeek;
+      }
+      final selMonth = _startOfMonth(widget.selectedDate!);
+      if (!_sameMonth(selMonth, _focusedMonth)) {
+        _focusedMonth = selMonth;
       }
     }
   }
@@ -122,15 +161,47 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
     return '$firstMonth ${first.day}–${last.day}, ${first.year}';
   }
 
-  void _goToPreviousWeek() {
+  String _monthLabel(DateTime month) =>
+      '${_monthNamesFull[month.month - 1]} ${month.year}';
+
+  List<DateTime> _buildMonthGridDays(DateTime month) {
+    final firstOfMonth = DateTime(month.year, month.month, 1);
+    final leadingDays = firstOfMonth.weekday - 1; // Monday = 0, Sunday = 6
+    final daysInMonth = DateUtils.getDaysInMonth(month.year, month.month);
+    final totalCells = ((leadingDays + daysInMonth + 6) ~/ 7) * 7;
+    return List.generate(
+      totalCells,
+      (i) => DateTime(month.year, month.month, 1 - leadingDays + i),
+    );
+  }
+
+  List<Task> _sortedTasksForDay(DateTime day) {
+    return widget.tasks.where((t) => _sameDay(t.dueDate, day)).toList()
+      ..sort(
+        (a, b) =>
+            _sortMinutes(a.dueTimeLabel).compareTo(_sortMinutes(b.dueTimeLabel)),
+      );
+  }
+
+  void _goToPrevious() {
     setState(() {
-      _weekStart = _weekStart.subtract(const Duration(days: 7));
+      if (widget.displayMode == CalendarDisplayMode.month) {
+        _focusedMonth =
+            DateTime(_focusedMonth.year, _focusedMonth.month - 1, 1);
+      } else {
+        _weekStart = _weekStart.subtract(const Duration(days: 7));
+      }
     });
   }
 
-  void _goToNextWeek() {
+  void _goToNext() {
     setState(() {
-      _weekStart = _weekStart.add(const Duration(days: 7));
+      if (widget.displayMode == CalendarDisplayMode.month) {
+        _focusedMonth =
+            DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1);
+      } else {
+        _weekStart = _weekStart.add(const Duration(days: 7));
+      }
     });
   }
 
@@ -138,6 +209,7 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
     final today = DateTime.now();
     setState(() {
       _weekStart = _startOfWeek(today);
+      _focusedMonth = _startOfMonth(today);
     });
     widget.onSelectDate?.call(DateTime(today.year, today.month, today.day));
   }
@@ -159,9 +231,15 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
       context: context,
       showDragHandle: true,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (sheetCtx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            4,
+            20,
+            24 + MediaQuery.viewInsetsOf(sheetCtx).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -305,38 +383,57 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
                 ),
               ],
               const SizedBox(height: 18),
-              Row(
-                children: [
-                  if (widget.onToggleTaskDone != null) ...[
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetCtx).pop();
-                          widget.onToggleTaskDone!(task);
-                        },
-                        icon: Icon(
-                          isDone
-                              ? Icons.replay_rounded
-                              : Icons.check_circle_outline_rounded,
-                          size: 18,
-                        ),
-                        label: Text(isDone ? 'Reopen' : 'Mark Done'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
-                  if (widget.onOpenTask != null)
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetCtx).pop();
-                          widget.onOpenTask!(task);
-                        },
-                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                        label: const Text('Open Task'),
-                      ),
-                    ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final toggleButton = widget.onToggleTaskDone != null
+                      ? OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetCtx).pop();
+                            widget.onToggleTaskDone!(task);
+                          },
+                          icon: Icon(
+                            isDone
+                                ? Icons.replay_rounded
+                                : Icons.check_circle_outline_rounded,
+                            size: 18,
+                          ),
+                          label: Text(isDone ? 'Reopen' : 'Mark Done'),
+                        )
+                      : null;
+                  final openButton = widget.onOpenTask != null
+                      ? FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetCtx).pop();
+                            widget.onOpenTask!(task);
+                          },
+                          icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                          label: const Text('Open Task'),
+                        )
+                      : null;
+
+                  if (toggleButton != null &&
+                      openButton != null &&
+                      constraints.maxWidth < 300) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        openButton,
+                        const SizedBox(height: 8),
+                        toggleButton,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      if (toggleButton != null) ...[
+                        Expanded(child: toggleButton),
+                        if (openButton != null) const SizedBox(width: 10),
+                      ],
+                      if (openButton != null) Expanded(child: openButton),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -355,24 +452,29 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
     final muted = AppColors.mutedText(isDark);
     final border = AppColors.border(isDark);
 
+    final isMonthMode = widget.displayMode == CalendarDisplayMode.month;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final days = List.generate(7, (i) => _weekStart.add(Duration(days: i)));
+    final days = isMonthMode
+        ? _buildMonthGridDays(_focusedMonth)
+        : List.generate(7, (i) => _weekStart.add(Duration(days: i)));
 
     final tasksByDay = <int, List<Task>>{};
     for (var i = 0; i < days.length; i++) {
-      final day = days[i];
-      final matching = widget.tasks
-          .where((t) => _sameDay(t.dueDate, day))
-          .toList()
-        ..sort((a, b) =>
-            _sortMinutes(a.dueTimeLabel).compareTo(_sortMinutes(b.dueTimeLabel)));
-      tasksByDay[i] = matching;
+      tasksByDay[i] = _sortedTasksForDay(days[i]);
     }
 
-    final totalThisWeek =
-        tasksByDay.values.fold<int>(0, (sum, list) => sum + list.length);
-    final isCurrentWeek = days.any((d) => _sameDay(d, today));
+    final totalInView = isMonthMode
+        ? widget.tasks.where((t) => _sameMonth(t.dueDate, _focusedMonth)).length
+        : tasksByDay.values.fold<int>(0, (sum, list) => sum + list.length);
+    final isCurrentView = isMonthMode
+        ? _sameMonth(_focusedMonth, today)
+        : days.any((d) => _sameDay(d, today));
+    final headerTitle =
+        isMonthMode ? _monthLabel(_focusedMonth) : _weekRangeLabel(days);
+    final headerSubtitle = isMonthMode
+        ? '$totalInView ${totalInView == 1 ? 'event' : 'events'} scheduled this month'
+        : '$totalInView ${totalInView == 1 ? 'event' : 'events'} scheduled this week';
 
     return AppCard(
       padding: const EdgeInsets.all(16),
@@ -381,7 +483,7 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header controls: Title + week range + Prev / Today / Next
+          // Header controls: Title + range + Prev / Today / Next
           Wrap(
             spacing: 10,
             runSpacing: 8,
@@ -400,7 +502,9 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
                       border: Border.all(color: border),
                     ),
                     child: Icon(
-                      Icons.calendar_view_week_rounded,
+                      isMonthMode
+                          ? Icons.calendar_month_rounded
+                          : Icons.calendar_view_week_rounded,
                       size: 18,
                       color: accent,
                     ),
@@ -410,7 +514,7 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _weekRangeLabel(days),
+                        headerTitle,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: primaryInk,
@@ -418,7 +522,7 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
                         ),
                       ),
                       Text(
-                        '$totalThisWeek ${totalThisWeek == 1 ? 'event' : 'events'} scheduled this week',
+                        headerSubtitle,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: muted,
                           fontFeatures: AppTheme.tabularFeatures,
@@ -428,8 +532,10 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
                   ),
                 ],
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton(
                     onPressed: _goToToday,
@@ -440,26 +546,25 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
                         vertical: 6,
                       ),
                       side: BorderSide(
-                        color: isCurrentWeek ? border : accent,
+                        color: isCurrentView ? border : accent,
                       ),
-                      foregroundColor: isCurrentWeek ? primaryInk : accent,
+                      foregroundColor: isCurrentView ? primaryInk : accent,
                     ),
                     child: const Text(
                       'Today',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  const SizedBox(width: 4),
                   IconButton(
-                    tooltip: 'Previous week',
+                    tooltip: isMonthMode ? 'Previous month' : 'Previous week',
                     visualDensity: VisualDensity.compact,
-                    onPressed: _goToPreviousWeek,
+                    onPressed: _goToPrevious,
                     icon: const Icon(Icons.chevron_left_rounded),
                   ),
                   IconButton(
-                    tooltip: 'Next week',
+                    tooltip: isMonthMode ? 'Next month' : 'Next week',
                     visualDensity: VisualDensity.compact,
-                    onPressed: _goToNextWeek,
+                    onPressed: _goToNext,
                     icon: const Icon(Icons.chevron_right_rounded),
                   ),
                   if (widget.selectedDate != null && widget.onSelectDate != null)
@@ -515,7 +620,7 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
             ),
           ],
           const SizedBox(height: 12),
-          // 7-day Google Calendar-style horizontal weekly grid
+          // 7-day weekly grid (default) or full Monday–Sunday month grid
           LayoutBuilder(
             builder: (context, constraints) {
               const minColumnWidth = 104.0;
@@ -524,160 +629,33 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
                   ? minColumnWidth
                   : constraints.maxWidth / 7;
 
-              final gridContent = SizedBox(
-                width: colWidth * 7,
-                child: Column(
-                  children: [
-                    // Weekday + Date headers
-                    Row(
-                      children: List.generate(7, (i) {
-                        final day = days[i];
-                        final isToday = _sameDay(day, today);
-                        final isSelected = widget.selectedDate != null &&
-                            _sameDay(day, widget.selectedDate!);
-                        return SizedBox(
-                          width: colWidth,
-                          child: InkWell(
-                            onTap: widget.onSelectDate == null
-                                ? null
-                                : () {
-                                    if (isSelected) {
-                                      widget.onSelectDate!(null);
-                                    } else {
-                                      widget.onSelectDate!(day);
-                                    }
-                                  },
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: isSelected && !isToday
-                                    ? AppColors.elevatedSurface(isDark)
-                                    : Colors.transparent,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(10),
-                                ),
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: isToday || isSelected
-                                        ? accent
-                                        : border,
-                                    width: isToday || isSelected ? 2 : 1,
-                                  ),
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _weekdaysShort[i].toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.4,
-                                      color: isToday ? accent : muted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Container(
-                                    width: 30,
-                                    height: 30,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: isToday
-                                          ? accent
-                                          : (isSelected
-                                              ? accent.withAlpha(
-                                                  isDark ? 65 : 32)
-                                              : Colors.transparent),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Text(
-                                      '${day.day}',
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: isToday
-                                            ? onAccent
-                                            : (isSelected
-                                                ? accent
-                                                : primaryInk),
-                                        fontFeatures: AppTheme.tabularFeatures,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                    // Event columns
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: List.generate(7, (i) {
-                          final day = days[i];
-                          final isToday = _sameDay(day, today);
-                          final isSelected = widget.selectedDate != null &&
-                              _sameDay(day, widget.selectedDate!);
-                          final dayTasks = tasksByDay[i] ?? const [];
-
-                          return Container(
-                            width: colWidth,
-                            constraints: const BoxConstraints(minHeight: 112),
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: isToday
-                                  ? accent.withAlpha(isDark ? 16 : 10)
-                                  : (isSelected
-                                      ? AppColors.subtleSurface(isDark)
-                                      : Colors.transparent),
-                              border: Border(
-                                left: i == 0
-                                    ? BorderSide.none
-                                    : BorderSide(color: border, width: 0.8),
-                              ),
-                            ),
-                            child: dayTasks.isEmpty
-                                ? Align(
-                                    alignment: Alignment.topCenter,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(top: 10),
-                                      child: Text(
-                                        '—',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: muted.withAlpha(110),
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      for (final task in dayTasks)
-                                        _WeeklyEventChip(
-                                          task: task,
-                                          isDark: isDark,
-                                          assignee: task.assigneeIds.isNotEmpty
-                                              ? widget.usersById[
-                                                  task.assigneeIds.first]
-                                              : widget.usersById[task.ownerId],
-                                          onTap: () =>
-                                              _showEventDetails(context, task),
-                                        ),
-                                    ],
-                                  ),
-                          );
-                        }),
-                      ),
-                    ),
-                  ],
-                ),
-              );
+              final gridContent = isMonthMode
+                  ? _buildMonthGrid(
+                      context: context,
+                      days: days,
+                      tasksByDay: tasksByDay,
+                      today: today,
+                      colWidth: colWidth,
+                      isDark: isDark,
+                      accent: accent,
+                      onAccent: onAccent,
+                      primaryInk: primaryInk,
+                      muted: muted,
+                      border: border,
+                    )
+                  : _buildWeekGrid(
+                      context: context,
+                      days: days,
+                      tasksByDay: tasksByDay,
+                      today: today,
+                      colWidth: colWidth,
+                      isDark: isDark,
+                      accent: accent,
+                      onAccent: onAccent,
+                      primaryInk: primaryInk,
+                      muted: muted,
+                      border: border,
+                    );
 
               return Container(
                 decoration: BoxDecoration(
@@ -694,6 +672,351 @@ class _WeeklyCalendarCardState extends State<WeeklyCalendarCard> {
               );
             },
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeekGrid({
+    required BuildContext context,
+    required List<DateTime> days,
+    required Map<int, List<Task>> tasksByDay,
+    required DateTime today,
+    required double colWidth,
+    required bool isDark,
+    required Color accent,
+    required Color onAccent,
+    required Color primaryInk,
+    required Color muted,
+    required Color border,
+  }) {
+    return SizedBox(
+      width: colWidth * 7,
+      child: Column(
+        children: [
+          // Weekday + Date headers
+          Row(
+            children: List.generate(7, (i) {
+              final day = days[i];
+              final isToday = _sameDay(day, today);
+              final isSelected = widget.selectedDate != null &&
+                  _sameDay(day, widget.selectedDate!);
+              return SizedBox(
+                width: colWidth,
+                child: InkWell(
+                  onTap: widget.onSelectDate == null
+                      ? null
+                      : () {
+                          if (isSelected) {
+                            widget.onSelectDate!(null);
+                          } else {
+                            widget.onSelectDate!(day);
+                          }
+                        },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isSelected && !isToday
+                          ? AppColors.elevatedSurface(isDark)
+                          : Colors.transparent,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(10),
+                      ),
+                      border: Border(
+                        bottom: BorderSide(
+                          color: isToday || isSelected ? accent : border,
+                          width: isToday || isSelected ? 2 : 1,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _weekdaysShort[i].toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            color: isToday ? accent : muted,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Container(
+                          width: 30,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isToday
+                                ? accent
+                                : (isSelected
+                                    ? accent.withAlpha(isDark ? 65 : 32)
+                                    : Colors.transparent),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '${day.day}',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: isToday
+                                  ? onAccent
+                                  : (isSelected ? accent : primaryInk),
+                              fontFeatures: AppTheme.tabularFeatures,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          // Event columns
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: List.generate(7, (i) {
+                final day = days[i];
+                final isToday = _sameDay(day, today);
+                final isSelected = widget.selectedDate != null &&
+                    _sameDay(day, widget.selectedDate!);
+                final dayTasks = tasksByDay[i] ?? const [];
+
+                return Container(
+                  width: colWidth,
+                  constraints: const BoxConstraints(minHeight: 112),
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: isToday
+                        ? accent.withAlpha(isDark ? 16 : 10)
+                        : (isSelected
+                            ? AppColors.subtleSurface(isDark)
+                            : Colors.transparent),
+                    border: Border(
+                      left: i == 0
+                          ? BorderSide.none
+                          : BorderSide(color: border, width: 0.8),
+                    ),
+                  ),
+                  child: dayTasks.isEmpty
+                      ? Align(
+                          alignment: Alignment.topCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Text(
+                              '—',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: muted.withAlpha(110),
+                              ),
+                            ),
+                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final task in dayTasks)
+                              _WeeklyEventChip(
+                                task: task,
+                                isDark: isDark,
+                                assignee: task.assigneeIds.isNotEmpty
+                                    ? widget.usersById[task.assigneeIds.first]
+                                    : widget.usersById[task.ownerId],
+                                onTap: () => _showEventDetails(context, task),
+                              ),
+                          ],
+                        ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMonthGrid({
+    required BuildContext context,
+    required List<DateTime> days,
+    required Map<int, List<Task>> tasksByDay,
+    required DateTime today,
+    required double colWidth,
+    required bool isDark,
+    required Color accent,
+    required Color onAccent,
+    required Color primaryInk,
+    required Color muted,
+    required Color border,
+  }) {
+    final weekCount = days.length ~/ 7;
+    final outsideMonthBg = isDark
+        ? AppColors.darkCanvas.withAlpha(110)
+        : AppColors.lightCanvas.withAlpha(185);
+
+    return SizedBox(
+      width: colWidth * 7,
+      child: Column(
+        children: [
+          // Monday through Sunday header row
+          Row(
+            children: List.generate(7, (i) {
+              return Container(
+                width: colWidth,
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  color: AppColors.subtleSurface(isDark),
+                  border: Border(
+                    bottom: BorderSide(color: border, width: 1),
+                    left: i == 0
+                        ? BorderSide.none
+                        : BorderSide(color: border, width: 0.8),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _weekdaysShort[i].toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    color: muted,
+                  ),
+                ),
+              );
+            }),
+          ),
+          // Week rows filling the complete month grid
+          for (var row = 0; row < weekCount; row++)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: List.generate(7, (col) {
+                  final cellIndex = row * 7 + col;
+                  final day = days[cellIndex];
+                  final isInMonth = _sameMonth(day, _focusedMonth);
+                  final isToday = _sameDay(day, today);
+                  final isSelected = widget.selectedDate != null &&
+                      _sameDay(day, widget.selectedDate!);
+                  final dayTasks = tasksByDay[cellIndex] ?? const [];
+
+                  final Color cellBg;
+                  if (isToday) {
+                    cellBg = accent.withAlpha(isDark ? 18 : 11);
+                  } else if (isSelected) {
+                    cellBg = AppColors.elevatedSurface(isDark);
+                  } else if (!isInMonth) {
+                    cellBg = outsideMonthBg;
+                  } else {
+                    cellBg = Colors.transparent;
+                  }
+
+                  final Color dayNumberColor;
+                  if (isToday) {
+                    dayNumberColor = onAccent;
+                  } else if (isSelected) {
+                    dayNumberColor = accent;
+                  } else if (!isInMonth) {
+                    dayNumberColor = muted.withAlpha(isDark ? 130 : 145);
+                  } else {
+                    dayNumberColor = primaryInk;
+                  }
+
+                  return SizedBox(
+                    width: colWidth,
+                    child: Material(
+                      color: cellBg,
+                      child: InkWell(
+                        onTap: widget.onSelectDate == null
+                            ? null
+                            : () {
+                                if (isSelected) {
+                                  widget.onSelectDate!(null);
+                                } else {
+                                  widget.onSelectDate!(day);
+                                }
+                              },
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 88),
+                          padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              top: row == 0
+                                  ? BorderSide.none
+                                  : BorderSide(color: border, width: 0.8),
+                              left: col == 0
+                                  ? BorderSide.none
+                                  : BorderSide(color: border, width: 0.8),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  width: 26,
+                                  height: 26,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: isToday
+                                        ? accent
+                                        : (isSelected
+                                            ? accent.withAlpha(
+                                                isDark ? 65 : 32,
+                                              )
+                                            : Colors.transparent),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    '${day.day}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: isToday || isSelected
+                                          ? FontWeight.w800
+                                          : (isInMonth
+                                              ? FontWeight.w600
+                                              : FontWeight.w500),
+                                      color: dayNumberColor,
+                                      fontFeatures: AppTheme.tabularFeatures,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (dayTasks.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Opacity(
+                                  opacity: isInMonth ? 1.0 : 0.6,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final task in dayTasks)
+                                        _WeeklyEventChip(
+                                          task: task,
+                                          isDark: isDark,
+                                          assignee: task.assigneeIds.isNotEmpty
+                                              ? widget.usersById[
+                                                  task.assigneeIds.first]
+                                              : widget.usersById[task.ownerId],
+                                          onTap: () =>
+                                              _showEventDetails(context, task),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
         ],
       ),
     );

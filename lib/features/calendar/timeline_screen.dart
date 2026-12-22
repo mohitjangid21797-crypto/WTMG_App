@@ -100,30 +100,37 @@ class TimelineScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Expanded(
-                                child: Text(
-                                  p.name,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                              Text(
+                                p.name,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              if (urgentCount > 0) ...[
-                                StatusChip(
-                                  label: '$urgentCount attention',
-                                  color: AppColors.danger(isDark),
-                                  icon: Icons.warning_amber_rounded,
-                                ),
-                                const SizedBox(width: 6),
-                              ],
-                              StatusChip(
-                                label: '${p.progress}%',
-                                color: p.progress >= 100
-                                    ? AppColors.success(isDark)
-                                    : accent,
-                                icon: Icons.track_changes_rounded,
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (urgentCount > 0)
+                                    StatusChip(
+                                      label: '$urgentCount attention',
+                                      color: AppColors.danger(isDark),
+                                      icon: Icons.warning_amber_rounded,
+                                    ),
+                                  StatusChip(
+                                    label: '${p.progress}%',
+                                    color: p.progress >= 100
+                                        ? AppColors.success(isDark)
+                                        : accent,
+                                    icon: Icons.track_changes_rounded,
+                                  ),
+                                ],
                               ),
                             ],
                           ),

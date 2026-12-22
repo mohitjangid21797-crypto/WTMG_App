@@ -195,7 +195,9 @@ class _SignInScreenState extends State<SignInScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 28),
+            padding: EdgeInsets.symmetric(
+              vertical: MediaQuery.sizeOf(context).width < 400 ? 16 : 28,
+            ),
             child: ContentWidth(
               maxWidth: 440,
               child: Column(
@@ -274,7 +276,9 @@ class _SignInScreenState extends State<SignInScreen> {
                   ],
                   const SizedBox(height: 22),
                   AppCard(
-                    padding: const EdgeInsets.all(24),
+                    padding: EdgeInsets.all(
+                      MediaQuery.sizeOf(context).width < 400 ? 18 : 24,
+                    ),
                     showShadow: true,
                     child: Form(
                       key: _formKey,

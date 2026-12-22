@@ -125,8 +125,10 @@ class ProjectsTimelineCard extends StatelessWidget {
       });
     final timelineTasks = orderedTasks.take(4).toList();
 
+    final isCompactPhone = MediaQuery.sizeOf(context).width < 400;
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isCompactPhone ? 14 : 20),
       decoration: dashboardCardDecoration(isDark: isDark, radius: 16),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -146,18 +148,18 @@ class ProjectsTimelineCard extends StatelessWidget {
                   letterSpacing: -0.25,
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (teamMembers.isNotEmpty) ...[
+                  if (teamMembers.isNotEmpty)
                     UserAvatarStack(
                       users: teamMembers,
-                      maxVisible: 4,
+                      maxVisible: isCompactPhone ? 3 : 4,
                       radius: 13,
                       backgroundColor: AppColors.surface(isDark),
                     ),
-                    const SizedBox(width: 10),
-                  ],
                   Material(
                     color: blue,
                     borderRadius: BorderRadius.circular(10),

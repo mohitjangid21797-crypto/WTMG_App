@@ -220,12 +220,16 @@ class TaskTile extends StatelessWidget {
                                 color: timeColor,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: timeColor,
-                                  fontWeight: FontWeight.w600,
-                                  fontFeatures: AppTheme.tabularFeatures,
+                              Flexible(
+                                child: Text(
+                                  '${DemoConstants.formatDate(task.dueDate)} · ${task.dueTimeLabel}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: timeColor,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: AppTheme.tabularFeatures,
+                                  ),
                                 ),
                               ),
                             ],

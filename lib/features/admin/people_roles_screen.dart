@@ -138,6 +138,7 @@ class _PeopleRolesScreenState extends State<PeopleRolesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text('Deactivate ${user.displayName}?'),
         content: const Text(
           'This immediately revokes all active sessions for this user and blocks workspace access. The server prevents deactivating the last active Owner.',
@@ -266,20 +267,41 @@ class _PeopleRolesScreenState extends State<PeopleRolesScreen> {
                           ),
                         ),
                         if (isOwner) ...[
-                          IconButton(
-                            tooltip: 'Update approved academic rank',
-                            icon: const Icon(Icons.edit_outlined),
-                            onPressed: () =>
-                                _editMemberRank(context, appState, user),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Update approved academic rank',
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 34,
+                                  minHeight: 34,
+                                ),
+                                icon: const Icon(Icons.edit_outlined, size: 19),
+                                onPressed: () =>
+                                    _editMemberRank(context, appState, user),
+                              ),
+                              if (user.id != appState.userState.currentUser.id &&
+                                  user.accountStatus != AccountState.deactivated)
+                                IconButton(
+                                  tooltip: 'Deactivate account',
+                                  visualDensity: VisualDensity.compact,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 34,
+                                    minHeight: 34,
+                                  ),
+                                  icon: Icon(
+                                    Icons.block_outlined,
+                                    size: 19,
+                                    color: danger,
+                                  ),
+                                  onPressed: () =>
+                                      _confirmDeactivate(context, appState, user),
+                                ),
+                            ],
                           ),
-                          if (user.id != appState.userState.currentUser.id &&
-                              user.accountStatus != AccountState.deactivated)
-                            IconButton(
-                              tooltip: 'Deactivate account',
-                              icon: Icon(Icons.block_outlined, color: danger),
-                              onPressed: () =>
-                                  _confirmDeactivate(context, appState, user),
-                            ),
                         ],
                       ],
                     ),

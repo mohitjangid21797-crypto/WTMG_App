@@ -363,14 +363,16 @@ class UserAvatarStack extends StatelessWidget {
         ),
         if (suffixLabel != null && !showPlusCircle) ...[
           const SizedBox(width: 6),
-          Text(
-            suffixLabel!,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              suffixLabel!,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ],
@@ -414,8 +416,15 @@ class EditorialTopBar extends StatelessWidget {
     final hasGreetingOnly = leadingLine.trim().isEmpty;
     final accent = AppColors.accent(isDark);
 
+    final isCompactPhone = MediaQuery.sizeOf(context).width < 360;
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      padding: EdgeInsets.fromLTRB(
+        isCompactPhone ? 12 : 16,
+        12,
+        isCompactPhone ? 12 : 16,
+        10,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -535,6 +544,7 @@ class _CircularHeaderAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final buttonSize = MediaQuery.sizeOf(context).width < 360 ? 38.0 : 42.0;
     return Tooltip(
       message: tooltip,
       child: Material(
@@ -546,8 +556,8 @@ class _CircularHeaderAction extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onTap,
           child: SizedBox(
-            width: 42,
-            height: 42,
+            width: buttonSize,
+            height: buttonSize,
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -627,91 +637,100 @@ class TealProgressHeroCard extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        headline,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16.5,
-                          height: 1.28,
-                        ),
-                      ),
-                      if (subtitle != null && subtitle!.isNotEmpty) ...[
-                        const SizedBox(height: 5),
-                        Text(
-                          subtitle!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.white.withAlpha(205),
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      Material(
-                        color: isDark ? AppColors.canalDark : Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        child: InkWell(
-                          onTap: onButtonTap,
-                          borderRadius: BorderRadius.circular(10),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8.5,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 340;
+              final ringSize = isCompact ? 64.0 : 78.0;
+              return Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isCompact ? 14 : 20,
+                  vertical: isCompact ? 16 : 20,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            headline,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: isCompact ? 15.5 : 16.5,
+                              height: 1.28,
                             ),
-                            child: Text(
-                              buttonLabel,
-                              style: TextStyle(
-                                color: isDark
-                                    ? AppColors.darkCanvas
-                                    : AppColors.canalLight,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
+                          ),
+                          if (subtitle != null && subtitle!.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              subtitle!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: Colors.white.withAlpha(205),
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+                          Material(
+                            color: isDark ? AppColors.canalDark : Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            child: InkWell(
+                              onTap: onButtonTap,
+                              borderRadius: BorderRadius.circular(10),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8.5,
+                                ),
+                                child: Text(
+                                  buttonLabel,
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? AppColors.darkCanvas
+                                        : AppColors.canalLight,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                SizedBox(
-                  width: 78,
-                  height: 78,
-                  child: CustomPaint(
-                    painter: _RingProgressPainter(
-                      fraction: clamped / 100.0,
-                      trackColor: isDark
-                          ? AppColors.canalDarkTrack
-                          : Colors.white.withAlpha(55),
-                      progressColor: ringAccent,
-                    ),
-                    child: Center(
-                      child: Text(
-                        centerLabel ?? '$clamped%',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                          fontFeatures: AppTheme.tabularFeatures,
-                        ),
+                        ],
                       ),
                     ),
-                  ),
+                    SizedBox(width: isCompact ? 10 : 14),
+                    SizedBox(
+                      width: ringSize,
+                      height: ringSize,
+                      child: CustomPaint(
+                        painter: _RingProgressPainter(
+                          fraction: clamped / 100.0,
+                          trackColor: isDark
+                              ? AppColors.canalDarkTrack
+                              : Colors.white.withAlpha(55),
+                          progressColor: ringAccent,
+                        ),
+                        child: Center(
+                          child: Text(
+                            centerLabel ?? '$clamped%',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: isCompact ? 14 : 16,
+                              fontFeatures: AppTheme.tabularFeatures,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ],
       ),

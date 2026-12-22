@@ -112,14 +112,18 @@ class StatusChip extends StatelessWidget {
             Icon(icon, size: 11.5, color: effectiveColor),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: effectiveColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 11,
-              letterSpacing: 0.05,
-              fontFeatures: AppTheme.tabularFeatures,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: effectiveColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 11,
+                letterSpacing: 0.05,
+                fontFeatures: AppTheme.tabularFeatures,
+              ),
             ),
           ),
         ],

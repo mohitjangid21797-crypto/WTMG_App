@@ -13,7 +13,6 @@ import '../../data/models/task.dart';
 import '../../data/models/task_priority.dart';
 import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
-import 'widgets/task_tile.dart';
 
 enum MyTasksScopeTab {
   assignedToMe('Assigned'),
@@ -36,16 +35,6 @@ enum DeadlineFilter {
   final String label;
 }
 
-enum TaskGroupMode {
-  time('Time Flow'),
-  project('By Project'),
-  status('By Status'),
-  dependency('Dependencies');
-
-  const TaskGroupMode(this.label);
-  final String label;
-}
-
 class MyTasksScreen extends StatefulWidget {
   const MyTasksScreen({super.key});
 
@@ -55,7 +44,6 @@ class MyTasksScreen extends StatefulWidget {
 
 class _MyTasksScreenState extends State<MyTasksScreen> {
   MyTasksScopeTab _scope = MyTasksScopeTab.assignedToMe;
-  TaskGroupMode _groupMode = TaskGroupMode.time;
   TaskStatus? _statusFilter;
   TaskPriority? _priorityFilter;
   DeadlineFilter _deadlineFilter = DeadlineFilter.all;
@@ -107,118 +95,12 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
     return tasks;
   }
 
-  List<({String title, String subtitle, List<Task> tasks})> _buildGroups(
-    AppState appState,
-    List<Task> filtered,
-  ) {
-    switch (_groupMode) {
-      case TaskGroupMode.time:
-        return [
-          (
-            title: _selectedDate == null
-                ? 'Research Stream'
-                : DemoConstants.formatDate(_selectedDate!),
-            subtitle: '${filtered.length} chronological items',
-            tasks: filtered,
-          ),
-        ];
-      case TaskGroupMode.project:
-        final buckets = <String, List<Task>>{};
-        for (final t in filtered) {
-          final key = t.projectId ?? '_unassigned';
-          buckets.putIfAbsent(key, () => []).add(t);
-        }
-        return buckets.entries.map((entry) {
-          final project = entry.key == '_unassigned'
-              ? null
-              : appState.listState.projectsById[entry.key];
-          return (
-            title: project?.name ?? 'Standalone Lists',
-            subtitle: project != null
-                ? '${project.progress}% complete · ${entry.value.length} tasks'
-                : '${entry.value.length} unlinked tasks',
-            tasks: entry.value,
-          );
-        }).toList();
-      case TaskGroupMode.status:
-        final orderedStatuses = [
-          TaskStatus.blocked,
-          TaskStatus.inProgress,
-          TaskStatus.inReview,
-          TaskStatus.todo,
-          TaskStatus.done,
-        ];
-        final out = <({String title, String subtitle, List<Task> tasks})>[];
-        for (final st in orderedStatuses) {
-          final group = filtered.where((t) => t.status == st).toList();
-          if (group.isNotEmpty) {
-            out.add((
-              title: st.label,
-              subtitle: '${group.length} ${group.length == 1 ? 'task' : 'tasks'}',
-              tasks: group,
-            ));
-          }
-        }
-        return out;
-      case TaskGroupMode.dependency:
-        final downstreamParentIds = <String>{};
-        for (final t in appState.visibleTasks) {
-          downstreamParentIds.addAll(t.dependencyIds);
-        }
-        final blockedOrLinked = filtered
-            .where(
-              (t) =>
-                  t.dependencyIds.isNotEmpty || t.status == TaskStatus.blocked,
-            )
-            .toList();
-        final prerequisites = filtered
-            .where(
-              (t) =>
-                  t.dependencyIds.isEmpty &&
-                  t.status != TaskStatus.blocked &&
-                  downstreamParentIds.contains(t.id),
-            )
-            .toList();
-        final independent = filtered
-            .where(
-              (t) =>
-                  !blockedOrLinked.contains(t) && !prerequisites.contains(t),
-            )
-            .toList();
-
-        final out = <({String title, String subtitle, List<Task> tasks})>[];
-        if (prerequisites.isNotEmpty) {
-          out.add((
-            title: 'Foundation Milestones',
-            subtitle: 'Other tasks depend on these completing first',
-            tasks: prerequisites,
-          ));
-        }
-        if (blockedOrLinked.isNotEmpty) {
-          out.add((
-            title: 'Dependent & Blocked Work',
-            subtitle: 'Waiting on prerequisites or active blockers',
-            tasks: blockedOrLinked,
-          ));
-        }
-        if (independent.isNotEmpty) {
-          out.add((
-            title: 'Independent Tasks',
-            subtitle: 'Ready to advance anytime',
-            tasks: independent,
-          ));
-        }
-        return out;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
     final today = DemoConstants.demoReferenceToday;
     final currentUser = appState.userState.currentUser;
     final filtered = _filterTasks(appState);
-    final groups = _buildGroups(appState, filtered);
 
     final doneCount =
         filtered.where((t) => t.status == TaskStatus.done).length;
@@ -254,7 +136,7 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                     leadingLine: 'My Tasks',
                     accentLine: _scope.label,
                     subtitle: _selectedDate == null
-                        ? '${filtered.length} tasks · ${_groupMode.label}'
+                        ? '${filtered.length} ${filtered.length == 1 ? 'task' : 'tasks'}'
                         : DemoConstants.formatDate(_selectedDate!),
                     avatarInitials: currentUser.initials,
                     avatarColor: currentUser.avatarColor,
@@ -357,8 +239,9 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        // Google Calendar-like weekly view synchronized with workspace tasks
+                        // Google Calendar-like monthly view synchronized with workspace tasks
                         WeeklyCalendarCard(
+                          displayMode: CalendarDisplayMode.month,
                           tasks: appState.visibleTasks,
                           usersById: appState.userState.usersById,
                           teamMembers: appState.userState.users,
@@ -382,47 +265,17 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                           },
                         ),
                         const SizedBox(height: 16),
-                        // Group Dropdown & Matching Tasks summary
+                        // Matching Tasks summary & create action
                         Wrap(
                           spacing: 12,
                           runSpacing: 10,
                           alignment: WrapAlignment.spaceBetween,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _FilterDropdown<TaskGroupMode>(
-                                  value: _groupMode,
-                                  items: TaskGroupMode.values
-                                      .map(
-                                        (m) => DropdownMenuItem<TaskGroupMode>(
-                                          value: m,
-                                          child: Text('Group: ${m.label}'),
-                                        ),
-                                      )
-                                      .toList(),
-                                  onChanged: (v) {
-                                    if (v != null) {
-                                      setState(() => _groupMode = v);
-                                    }
-                                  },
-                                ),
-                                if (_selectedDate != null) ...[
-                                  const SizedBox(width: 6),
-                                  TextButton.icon(
-                                    onPressed: () =>
-                                        setState(() => _selectedDate = null),
-                                    icon: const Icon(Icons.close_rounded, size: 15),
-                                    label: Text(
-                                      DemoConstants.formatDate(_selectedDate!),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
                                   '${filtered.length} matching ${filtered.length == 1 ? 'task' : 'tasks'}',
@@ -438,14 +291,22 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                                         fontFeatures: AppTheme.tabularFeatures,
                                       ),
                                 ),
-                                const SizedBox(width: 12),
-                                FilledButton.icon(
-                                  onPressed: () => Navigator.of(context)
-                                      .pushNamed(RouteNames.taskEdit),
-                                  icon: const Icon(Icons.add_rounded, size: 17),
-                                  label: const Text('Create New Task'),
-                                ),
+                                if (_selectedDate != null)
+                                  TextButton.icon(
+                                    onPressed: () =>
+                                        setState(() => _selectedDate = null),
+                                    icon: const Icon(Icons.close_rounded, size: 15),
+                                    label: Text(
+                                      DemoConstants.formatDate(_selectedDate!),
+                                    ),
+                                  ),
                               ],
+                            ),
+                            FilledButton.icon(
+                              onPressed: () => Navigator.of(context)
+                                  .pushNamed(RouteNames.taskEdit),
+                              icon: const Icon(Icons.add_rounded, size: 17),
+                              label: const Text('Create New Task'),
                             ),
                           ],
                         ),
@@ -499,13 +360,16 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                               ),
                             ),
                           )
-                        else if (_groupMode == TaskGroupMode.time)
+                        else
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               AppSectionHeader(
-                                title: groups.first.title,
-                                subtitle: groups.first.subtitle,
+                                title: _selectedDate == null
+                                    ? 'Research Stream'
+                                    : DemoConstants.formatDate(_selectedDate!),
+                                subtitle:
+                                    '${filtered.length} chronological items',
                               ),
                               ResearchStreamTimeline(
                                 tasks: filtered,
@@ -529,33 +393,6 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                                   );
                                 },
                               ),
-                            ],
-                          )
-                        else
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var g = 0; g < groups.length; g++) ...[
-                                if (g > 0) const SizedBox(height: 18),
-                                AppSectionHeader(
-                                  title: groups[g].title,
-                                  subtitle: groups[g].subtitle,
-                                ),
-                                for (var i = 0;
-                                    i < groups[g].tasks.length;
-                                    i++)
-                                  Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: i == groups[g].tasks.length - 1
-                                          ? 0
-                                          : 10,
-                                    ),
-                                    child: TaskTile(
-                                      task: groups[g].tasks[i],
-                                      usePeachTone: i.isOdd,
-                                    ),
-                                  ),
-                              ],
                             ],
                           ),
                       ],

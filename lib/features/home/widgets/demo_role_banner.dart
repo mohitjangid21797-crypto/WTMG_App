@@ -14,6 +14,7 @@ class DemoRoleBanner extends StatelessWidget {
       context: context,
       showDragHandle: true,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (sheetContext) {
         final theme = Theme.of(sheetContext);
         final isDark = theme.brightness == Brightness.dark;
@@ -21,8 +22,13 @@ class DemoRoleBanner extends StatelessWidget {
         final currentUser = appState.userState.currentUser;
         final roles = currentUser.effectiveAdminRoles;
 
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            4,
+            20,
+            24 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -94,32 +100,49 @@ class DemoRoleBanner extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (appState.isServerConfigured)
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          appState.refreshSessionStatus();
-                        },
-                        icon: const Icon(Icons.sync_rounded, size: 18),
-                        label: const Text('Refresh Status'),
-                      ),
-                    ),
-                  if (appState.isServerConfigured) const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.of(sheetContext).pop();
-                        Navigator.of(context)
-                            .pushNamed(RouteNames.accountSettings);
-                      },
-                      icon: const Icon(Icons.manage_accounts_outlined, size: 18),
-                      label: const Text('Account Settings'),
-                    ),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final refreshButton = appState.isServerConfigured
+                      ? OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetContext).pop();
+                            appState.refreshSessionStatus();
+                          },
+                          icon: const Icon(Icons.sync_rounded, size: 18),
+                          label: const Text('Refresh Status'),
+                        )
+                      : null;
+                  final settingsButton = FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      Navigator.of(context)
+                          .pushNamed(RouteNames.accountSettings);
+                    },
+                    icon: const Icon(Icons.manage_accounts_outlined, size: 18),
+                    label: const Text('Account Settings'),
+                  );
+
+                  if (refreshButton != null && constraints.maxWidth < 310) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        settingsButton,
+                        const SizedBox(height: 8),
+                        refreshButton,
+                      ],
+                    );
+                  }
+
+                  return Row(
+                    children: [
+                      if (refreshButton != null) ...[
+                        Expanded(child: refreshButton),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(child: settingsButton),
+                    ],
+                  );
+                },
               ),
             ],
           ),

@@ -172,7 +172,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         .pushNamed(RouteNames.notifications),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
+                    padding: EdgeInsets.fromLTRB(
+                      MediaQuery.sizeOf(context).width < 360 ? 12 : 16,
+                      4,
+                      MediaQuery.sizeOf(context).width < 360 ? 12 : 16,
+                      92,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -382,53 +387,58 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                             ),
                                             if (dotCount > 0) ...[
                                               const SizedBox(height: 2),
-                                              Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  for (var k = 0;
-                                                      k < dotCount;
-                                                      k++)
-                                                    Container(
-                                                      margin: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 1.2),
-                                                      width: 4.5,
-                                                      height: 4.5,
-                                                      decoration: BoxDecoration(
-                                                        shape: BoxShape.circle,
-                                                        color: isSelected
-                                                            ? onAccent
-                                                            : (hasUrgent &&
-                                                                    k == 0
-                                                                ? AppColors
-                                                                    .danger(
-                                                                        isDark)
-                                                                : MemberColors
-                                                                    .colorForTask(
-                                                                      dayTasks[k],
-                                                                      isDark:
-                                                                          isDark,
-                                                                    )),
+                                              FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    for (var k = 0;
+                                                        k < dotCount;
+                                                        k++)
+                                                      Container(
+                                                        margin: const EdgeInsets
+                                                            .symmetric(
+                                                            horizontal: 1.2),
+                                                        width: 4.5,
+                                                        height: 4.5,
+                                                        decoration: BoxDecoration(
+                                                          shape: BoxShape.circle,
+                                                          color: isSelected
+                                                              ? onAccent
+                                                              : (hasUrgent &&
+                                                                      k == 0
+                                                                  ? AppColors
+                                                                      .danger(
+                                                                          isDark)
+                                                                  : MemberColors
+                                                                      .colorForTask(
+                                                                        dayTasks[k],
+                                                                        isDark:
+                                                                            isDark,
+                                                                      )),
+                                                        ),
                                                       ),
-                                                    ),
-                                                  if (extraDots > 0) ...[
-                                                    const SizedBox(width: 2),
-                                                    Text(
-                                                      '+$extraDots',
-                                                      style: TextStyle(
-                                                        fontSize: 8.5,
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        color: isSelected
-                                                            ? onAccent
-                                                            : accent,
-                                                        fontFeatures: AppTheme
-                                                            .tabularFeatures,
+                                                    if (extraDots > 0) ...[
+                                                      const SizedBox(width: 2),
+                                                      Text(
+                                                        '+$extraDots',
+                                                        style: TextStyle(
+                                                          fontSize: 8.5,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: isSelected
+                                                              ? onAccent
+                                                              : accent,
+                                                          fontFeatures: AppTheme
+                                                              .tabularFeatures,
+                                                        ),
                                                       ),
-                                                    ),
+                                                    ],
                                                   ],
-                                                ],
+                                                ),
                                               ),
                                             ],
                                           ],
@@ -476,45 +486,61 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Expanded(
-                              child: Text(
-                                'Daily Timeline',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
+                            Text(
+                              'Daily Timeline',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Wrap(
+                              spacing: 2,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (!isViewingToday)
+                                  TextButton(
+                                    onPressed: () => setState(() {
+                                      _selectedDay = refToday;
+                                      _focusedMonth = DateTime(
+                                        refToday.year,
+                                        refToday.month,
+                                        1,
+                                      );
+                                    }),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    child: const Text('Today'),
+                                  ),
+                                TextButton.icon(
+                                  onPressed: () => Navigator.of(context)
+                                      .pushNamed(RouteNames.timeline),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.view_timeline_outlined,
+                                    size: 17,
+                                  ),
+                                  label: const Text('Timeline'),
                                 ),
-                              ),
-                            ),
-                            if (!isViewingToday)
-                              TextButton(
-                                onPressed: () => setState(() {
-                                  _selectedDay = refToday;
-                                  _focusedMonth = DateTime(
-                                    refToday.year,
-                                    refToday.month,
-                                    1,
-                                  );
-                                }),
-                                child: const Text('Today'),
-                              ),
-                            TextButton.icon(
-                              onPressed: () => Navigator.of(context)
-                                  .pushNamed(RouteNames.timeline),
-                              icon: const Icon(
-                                Icons.view_timeline_outlined,
-                                size: 17,
-                              ),
-                              label: const Text('Timeline'),
-                            ),
-                            IconButton(
-                              tooltip: 'Create task on this date',
-                              onPressed: () => Navigator.of(context)
-                                  .pushNamed(RouteNames.taskEdit),
-                              icon: Icon(
-                                Icons.add_circle_outline_rounded,
-                                color: accent,
-                              ),
+                                IconButton(
+                                  tooltip: 'Create task on this date',
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () => Navigator.of(context)
+                                      .pushNamed(RouteNames.taskEdit),
+                                  icon: Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    color: accent,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -865,27 +891,39 @@ class _TimelineTaskBlock extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 9),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(
-                      Icons.schedule_rounded,
-                      size: 13,
-                      color: cue.isUrgent
-                          ? cue.color
-                          : AppColors.mutedText(isDark),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 13,
+                          color: cue.isUrgent
+                              ? cue.color
+                              : AppColors.mutedText(isDark),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            task.dueTimeLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: cue.isUrgent
+                                  ? cue.color
+                                  : AppColors.mutedText(isDark),
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: AppTheme.tabularFeatures,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      task.dueTimeLabel,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: cue.isUrgent
-                            ? cue.color
-                            : AppColors.mutedText(isDark),
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: AppTheme.tabularFeatures,
-                      ),
-                    ),
-                    const Spacer(),
                     if (assignees.isNotEmpty)
                       UserAvatarStack(
                         users: assignees,

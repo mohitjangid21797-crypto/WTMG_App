@@ -41,9 +41,15 @@ class _AppShellState extends State<AppShell> {
       context: context,
       showDragHandle: true,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (sheetCtx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            4,
+            20,
+            24 + MediaQuery.viewInsetsOf(sheetCtx).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -441,8 +447,8 @@ class _AppShellState extends State<AppShell> {
         ),
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 66,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 66),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Row(
@@ -553,7 +559,6 @@ class _TopPillNavBar extends StatelessWidget {
     ];
 
     return Container(
-      height: 60,
       decoration: BoxDecoration(
         color: AppColors.surface(isDark),
         border: Border(
@@ -562,9 +567,11 @@ class _TopPillNavBar extends StatelessWidget {
       ),
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
+        child: SizedBox(
+          height: 60,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
             children: [
               // Brand lockup
               InkWell(
@@ -753,6 +760,7 @@ class _TopPillNavBar extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -1075,7 +1083,12 @@ class _WorkspaceMoreScreen extends StatelessWidget {
                         .pushNamed(RouteNames.notifications),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                    padding: EdgeInsets.fromLTRB(
+                      MediaQuery.sizeOf(context).width < 360 ? 12 : 16,
+                      4,
+                      MediaQuery.sizeOf(context).width < 360 ? 12 : 16,
+                      88,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

@@ -114,10 +114,13 @@ class _AuditLogsScreenState extends State<AuditLogsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               StatusChip(label: eventType, color: accent),
-                              const Spacer(),
                               Text(
                                 createdAt,
                                 style: theme.textTheme.labelSmall?.copyWith(

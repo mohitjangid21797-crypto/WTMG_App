@@ -102,6 +102,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         title: Text(allDevices ? 'Sign Out All Devices?' : 'Sign Out?'),
         content: Text(
           allDevices
