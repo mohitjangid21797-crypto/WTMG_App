@@ -154,7 +154,12 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                         .pushNamed(RouteNames.notifications),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                    padding: EdgeInsets.fromLTRB(
+                      MediaQuery.sizeOf(context).width < 360 ? 10 : 16,
+                      4,
+                      MediaQuery.sizeOf(context).width < 360 ? 10 : 16,
+                      88,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
