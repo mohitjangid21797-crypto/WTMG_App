@@ -443,6 +443,7 @@ export function registerAuthRoutes(
     return reply.send({
       user: refreshed ? serializeUserForClient(refreshed, config) : null,
       mailConfigured: notifyResult?.mailConfigured ?? mailService.isConfigured,
+      emailProvider: mailService.provider,
       approverConfigured: notifyResult?.approverConfigured ?? false,
       approverLabel: notifyResult?.approverLabel ?? '',
       approvalEmailSent: notifyResult?.approvalEmailSent ?? false,

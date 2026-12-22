@@ -1,5 +1,10 @@
+import crypto from 'node:crypto';
 import nodemailer, { type Transporter } from 'nodemailer';
-import type { ServerConfig } from '../config.ts';
+import type { EmailProvider, ServerConfig } from '../config.ts';
+
+const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
+const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const GMAIL_SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 
 export interface OutboundEmail {
   to: string[];
@@ -11,16 +16,28 @@ export interface OutboundEmail {
 export interface MailDispatchResult {
   delivered: boolean;
   configured: boolean;
-  provider: 'smtp' | 'gmail_api';
+  provider: EmailProvider;
   reason?: string;
 }
 
-function encodeBase64Url(input: string): string {
-  return Buffer.from(input, 'utf8')
+function encodeBase64Url(input: string | Buffer): string {
+  const buf = typeof input === 'string' ? Buffer.from(input, 'utf8') : input;
+  return buf
     .toString('base64')
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '');
+}
+
+function extractEmailAddress(headerOrEmail: string): string {
+  const trimmed = String(headerOrEmail || '').trim();
+  const angleMatch = trimmed.match(/<([^<>]+)>/);
+  return (angleMatch ? angleMatch[1] : trimmed).trim().toLowerCase();
+}
+
+export function isServiceAccountEmail(emailOrHeader: string): boolean {
+  const addr = extractEmailAddress(emailOrHeader);
+  return addr.endsWith('.iam.gserviceaccount.com');
 }
 
 function buildMimeMessage(params: {
@@ -66,6 +83,33 @@ function buildMimeMessage(params: {
   return [...headers, '', params.text, ''].join('\r\n');
 }
 
+function createSignedJwtAssertion(params: {
+  clientEmail: string;
+  privateKey: string;
+  delegatedUser: string;
+  scope: string;
+  audience: string;
+}): string {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const headerB64 = encodeBase64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const payloadB64 = encodeBase64Url(
+    JSON.stringify({
+      iss: params.clientEmail,
+      sub: params.delegatedUser,
+      scope: params.scope,
+      aud: params.audience,
+      iat: nowSec,
+      exp: nowSec + 3600,
+    }),
+  );
+  const unsigned = `${headerB64}.${payloadB64}`;
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(unsigned);
+  signer.end();
+  const signature = signer.sign(params.privateKey);
+  return `${unsigned}.${encodeBase64Url(signature)}`;
+}
+
 export class MailService {
   private readonly config: ServerConfig;
   private readonly transporter: Transporter | null;
@@ -87,11 +131,23 @@ export class MailService {
     }
   }
 
-  get provider(): 'smtp' | 'gmail_api' {
+  get provider(): EmailProvider {
     return this.config.emailProvider;
   }
 
   get isConfigured(): boolean {
+    if (this.provider === 'gmail_service_account') {
+      const sa = this.config.gmailServiceAccount;
+      if (!sa.clientEmail || !sa.privateKey || !sa.delegatedUser) return false;
+      if (!sa.privateKey.includes('PRIVATE KEY')) return false;
+      if (!sa.delegatedUser.includes('@') || isServiceAccountEmail(sa.delegatedUser)) {
+        return false;
+      }
+      if (sa.from && isServiceAccountEmail(sa.from)) {
+        return false;
+      }
+      return true;
+    }
     if (this.provider === 'gmail_api') {
       const g = this.config.gmailApi;
       return Boolean(g.clientId && g.clientSecret && g.refreshToken && (g.senderEmail || g.from));
@@ -111,6 +167,10 @@ export class MailService {
 
     // Recorded only in server memory for test inspection; never sent to clients.
     this.sentLog.push(email);
+
+    if (this.provider === 'gmail_service_account') {
+      return this.sendViaGmailServiceAccount(email);
+    }
 
     if (this.provider === 'gmail_api') {
       return this.sendViaGmailApi(email);
@@ -144,6 +204,168 @@ export class MailService {
     }
   }
 
+  private async sendViaGmailServiceAccount(
+    email: OutboundEmail,
+  ): Promise<MailDispatchResult> {
+    const sa = this.config.gmailServiceAccount;
+    if (sa.delegatedUser && isServiceAccountEmail(sa.delegatedUser)) {
+      return {
+        delivered: false,
+        configured: false,
+        provider: 'gmail_service_account',
+        reason:
+          'GMAIL_DELEGATED_USER must be a real Google Workspace mailbox, not a service account address (.iam.gserviceaccount.com).',
+      };
+    }
+    if (sa.from && isServiceAccountEmail(sa.from)) {
+      return {
+        delivered: false,
+        configured: false,
+        provider: 'gmail_service_account',
+        reason:
+          'MAIL_FROM must be a real Google Workspace mailbox, not a service account address (.iam.gserviceaccount.com).',
+      };
+    }
+    if (!this.isConfigured) {
+      return {
+        delivered: false,
+        configured: false,
+        provider: 'gmail_service_account',
+        reason:
+          'Gmail service account credentials (GMAIL_SERVICE_ACCOUNT_JSON or GMAIL_SERVICE_ACCOUNT_EMAIL + GMAIL_SERVICE_ACCOUNT_PRIVATE_KEY) and GMAIL_DELEGATED_USER are not configured on the server.',
+      };
+    }
+
+    let assertion: string;
+    try {
+      assertion = createSignedJwtAssertion({
+        clientEmail: sa.clientEmail,
+        privateKey: sa.privateKey,
+        delegatedUser: sa.delegatedUser,
+        scope: GMAIL_SEND_SCOPE,
+        audience: GOOGLE_TOKEN_URL,
+      });
+    } catch {
+      return {
+        delivered: false,
+        configured: true,
+        provider: 'gmail_service_account',
+        reason:
+          'Unable to sign the Google service account JWT assertion. Check that GMAIL_SERVICE_ACCOUNT_PRIVATE_KEY is a valid PEM RSA private key.',
+      };
+    }
+
+    try {
+      const tokenRes = await fetch(GOOGLE_TOKEN_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          assertion,
+        }),
+      });
+      if (!tokenRes.ok) {
+        let errorCode = '';
+        try {
+          const errBody = (await tokenRes.json()) as { error?: unknown };
+          if (typeof errBody?.error === 'string') {
+            errorCode = errBody.error;
+          }
+        } catch {
+          // Ignore non-JSON error responses to avoid exposing unexpected payloads.
+        }
+        if (errorCode === 'unauthorized_client') {
+          return {
+            delivered: false,
+            configured: true,
+            provider: 'gmail_service_account',
+            reason:
+              'Google OAuth rejected Domain-wide Delegation (unauthorized_client). Authorize the service account Client ID with scope https://www.googleapis.com/auth/gmail.send in Google Workspace Admin Console.',
+          };
+        }
+        if (errorCode === 'invalid_grant') {
+          return {
+            delivered: false,
+            configured: true,
+            provider: 'gmail_service_account',
+            reason:
+              'Google OAuth rejected the JWT assertion (invalid_grant). Verify GMAIL_DELEGATED_USER is an active Google Workspace mailbox, the server clock is synced, and the key is active.',
+          };
+        }
+        return {
+          delivered: false,
+          configured: true,
+          provider: 'gmail_service_account',
+          reason: `Gmail service account token exchange failed (HTTP ${tokenRes.status}).`,
+        };
+      }
+
+      const tokenJson = (await tokenRes.json()) as { access_token?: string };
+      if (!tokenJson.access_token) {
+        return {
+          delivered: false,
+          configured: true,
+          provider: 'gmail_service_account',
+          reason: 'Google OAuth token response did not include an access token.',
+        };
+      }
+
+      const fromHeader = sa.from || sa.delegatedUser;
+      const mime = buildMimeMessage({
+        from: fromHeader,
+        to: email.to,
+        subject: email.subject,
+        text: email.text,
+        html: email.html,
+      });
+
+      const sendRes = await fetch(GMAIL_SEND_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenJson.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ raw: encodeBase64Url(mime) }),
+      });
+      if (!sendRes.ok) {
+        if (sendRes.status === 403) {
+          return {
+            delivered: false,
+            configured: true,
+            provider: 'gmail_service_account',
+            reason:
+              'Gmail API send denied (HTTP 403). Confirm Gmail API is enabled in the Google Cloud project and Domain-wide Delegation allows https://www.googleapis.com/auth/gmail.send.',
+          };
+        }
+        return {
+          delivered: false,
+          configured: true,
+          provider: 'gmail_service_account',
+          reason: `Gmail API send failed (HTTP ${sendRes.status}).`,
+        };
+      }
+
+      const sendJson = (await sendRes.json().catch(() => null)) as { id?: unknown } | null;
+      if (!sendJson || typeof sendJson.id !== 'string' || !sendJson.id.trim()) {
+        return {
+          delivered: false,
+          configured: true,
+          provider: 'gmail_service_account',
+          reason: 'Gmail API did not confirm delivery with a message ID.',
+        };
+      }
+
+      return { delivered: true, configured: true, provider: 'gmail_service_account' };
+    } catch (err) {
+      return {
+        delivered: false,
+        configured: true,
+        provider: 'gmail_service_account',
+        reason: err instanceof Error ? err.message : 'Gmail service account delivery failed',
+      };
+    }
+  }
+
   private async sendViaGmailApi(email: OutboundEmail): Promise<MailDispatchResult> {
     const g = this.config.gmailApi;
     if (!this.isConfigured) {
@@ -157,7 +379,7 @@ export class MailService {
     }
 
     try {
-      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      const tokenRes = await fetch(GOOGLE_TOKEN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -193,23 +415,29 @@ export class MailService {
         text: email.text,
         html: email.html,
       });
-      const sendRes = await fetch(
-        'https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${tokenJson.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ raw: encodeBase64Url(mime) }),
+      const sendRes = await fetch(GMAIL_SEND_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenJson.access_token}`,
+          'Content-Type': 'application/json',
         },
-      );
+        body: JSON.stringify({ raw: encodeBase64Url(mime) }),
+      });
       if (!sendRes.ok) {
         return {
           delivered: false,
           configured: true,
           provider: 'gmail_api',
           reason: `Gmail API send failed (HTTP ${sendRes.status}).`,
+        };
+      }
+      const sendJson = (await sendRes.json().catch(() => null)) as { id?: unknown } | null;
+      if (!sendJson || typeof sendJson.id !== 'string' || !sendJson.id.trim()) {
+        return {
+          delivered: false,
+          configured: true,
+          provider: 'gmail_api',
+          reason: 'Gmail API did not confirm delivery with a message ID.',
         };
       }
       return { delivered: true, configured: true, provider: 'gmail_api' };

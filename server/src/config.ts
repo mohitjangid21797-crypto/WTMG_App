@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 
 export interface RoleApproverConfig {
@@ -6,7 +7,7 @@ export interface RoleApproverConfig {
   emails: string[];
 }
 
-export type EmailProvider = 'smtp' | 'gmail_api';
+export type EmailProvider = 'smtp' | 'gmail_api' | 'gmail_service_account';
 
 export interface ServerConfig {
   port: number;
@@ -39,6 +40,12 @@ export interface ServerConfig {
     clientSecret: string;
     refreshToken: string;
     senderEmail: string;
+    from: string;
+  };
+  gmailServiceAccount: {
+    clientEmail: string;
+    privateKey: string;
+    delegatedUser: string;
     from: string;
   };
 }
@@ -174,6 +181,69 @@ function getSessionSecret(envSecret: string | undefined): string {
   return cachedFallbackSecret;
 }
 
+function parseGmailServiceAccountEnv(mailFrom: string): ServerConfig['gmailServiceAccount'] {
+  let jsonEmail = '';
+  let jsonPrivateKey = '';
+
+  const rawJson = (process.env.GMAIL_SERVICE_ACCOUNT_JSON || '').trim();
+  const rawBase64 = (process.env.GMAIL_SERVICE_ACCOUNT_JSON_BASE64 || '').trim();
+  const keyPath = (process.env.GMAIL_SERVICE_ACCOUNT_KEY_PATH || '').trim();
+
+  let candidateJson = rawJson;
+  if (!candidateJson && rawBase64) {
+    try {
+      candidateJson = Buffer.from(rawBase64, 'base64').toString('utf8').trim();
+    } catch {
+      console.warn('[WTMG config] Invalid GMAIL_SERVICE_ACCOUNT_JSON_BASE64; ignoring it.');
+    }
+  }
+  if (!candidateJson && keyPath) {
+    try {
+      if (fs.existsSync(keyPath)) {
+        candidateJson = fs.readFileSync(keyPath, 'utf8').trim();
+      }
+    } catch {
+      console.warn('[WTMG config] Unable to read GMAIL_SERVICE_ACCOUNT_KEY_PATH; ignoring it.');
+    }
+  }
+
+  if (candidateJson) {
+    try {
+      const parsed = JSON.parse(candidateJson) as {
+        client_email?: unknown;
+        private_key?: unknown;
+      };
+      if (parsed && typeof parsed === 'object') {
+        if (typeof parsed.client_email === 'string') {
+          jsonEmail = normalizeEmail(parsed.client_email);
+        }
+        if (typeof parsed.private_key === 'string') {
+          jsonPrivateKey = parsed.private_key;
+        }
+      }
+    } catch {
+      // Never log credential payload contents.
+      console.warn('[WTMG config] Invalid Gmail service account JSON; ignoring it.');
+    }
+  }
+
+  const envEmail = normalizeEmail(process.env.GMAIL_SERVICE_ACCOUNT_EMAIL || '');
+  const envPrivateKey = process.env.GMAIL_SERVICE_ACCOUNT_PRIVATE_KEY || '';
+  const rawPrivateKey = (envPrivateKey || jsonPrivateKey).trim();
+  const normalizedPrivateKey = rawPrivateKey.replace(/\\n/g, '\n');
+
+  const delegatedUser = normalizeEmail(
+    process.env.GMAIL_DELEGATED_USER || process.env.GMAIL_SENDER_EMAIL || '',
+  );
+
+  return {
+    clientEmail: envEmail || jsonEmail,
+    privateKey: normalizedPrivateKey,
+    delegatedUser,
+    from: mailFrom,
+  };
+}
+
 export function loadServerConfig(overrides: Partial<ServerConfig> = {}): ServerConfig {
   const port = Number(process.env.PORT || 4000);
   const sqliteDefault = path.resolve(process.cwd(), 'server', 'data', 'wtmg.sqlite');
@@ -186,7 +256,12 @@ export function loadServerConfig(overrides: Partial<ServerConfig> = {}): ServerC
   const rawProvider = (process.env.EMAIL_PROVIDER || process.env.EMAIL_MODE || 'smtp')
     .trim()
     .toLowerCase();
-  const emailProvider: EmailProvider = rawProvider === 'gmail_api' ? 'gmail_api' : 'smtp';
+  const emailProvider: EmailProvider =
+    rawProvider === 'gmail_service_account'
+      ? 'gmail_service_account'
+      : rawProvider === 'gmail_api'
+        ? 'gmail_api'
+        : 'smtp';
   const mailFrom = (process.env.MAIL_FROM || process.env.EMAIL_FROM || '').trim();
 
   return {
@@ -234,6 +309,7 @@ export function loadServerConfig(overrides: Partial<ServerConfig> = {}): ServerC
       senderEmail: normalizeEmail(process.env.GMAIL_SENDER_EMAIL || ''),
       from: mailFrom,
     },
+    gmailServiceAccount: parseGmailServiceAccountEnv(mailFrom),
     ...overrides,
   };
 }

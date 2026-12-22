@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { buildServer, type BuiltServer } from '../src/app.ts';
+import { resolveApproverForRank } from '../src/policy/approverPolicy.ts';
 import { hashPassword } from '../src/security/crypto.ts';
 
 describe('WTMG Sign-Up Mobile Number, Role-to-Approver Routing, and Secure Email Actions', () => {
@@ -330,6 +332,221 @@ describe('WTMG Sign-Up Mobile Number, Role-to-Approver Routing, and Secure Email
       assert.equal(selfApprove.json().code, 'SELF_APPROVAL_BLOCKED');
     } finally {
       await gmailSrv.app.close();
+    }
+  });
+
+  it('validates Google Workspace service account config, signs RS256 JWT assertions, and handles provider failures honestly', async () => {
+    const saEmail = 'wtmg-app@wtmgapp-518516.iam.gserviceaccount.com';
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+
+    // 1. Service account email alone is NOT configured
+    const unconfSrv = await buildServer({
+      configOverrides: {
+        sqlitePath: ':memory:',
+        emailProvider: 'gmail_service_account',
+        gmailServiceAccount: {
+          clientEmail: saEmail,
+          privateKey: '',
+          delegatedUser: '',
+          from: '',
+        },
+      },
+      runStartupReconcile: false,
+    });
+    try {
+      assert.equal(unconfSrv.mailService.isConfigured, false);
+      const res = await unconfSrv.mailService.send({
+        to: ['approver@example.edu'],
+        subject: 'Approval',
+        text: 'Body',
+      });
+      assert.equal(res.delivered, false);
+      assert.equal(res.configured, false);
+      assert.equal(res.provider, 'gmail_service_account');
+    } finally {
+      await unconfSrv.app.close();
+    }
+
+    // 2. Rejects using the .iam.gserviceaccount.com identity as the sender mailbox
+    const badMailboxSrv = await buildServer({
+      configOverrides: {
+        sqlitePath: ':memory:',
+        emailProvider: 'gmail_service_account',
+        gmailServiceAccount: {
+          clientEmail: saEmail,
+          privateKey,
+          delegatedUser: saEmail,
+          from: '',
+        },
+      },
+      runStartupReconcile: false,
+    });
+    try {
+      assert.equal(badMailboxSrv.mailService.isConfigured, false);
+      const res = await badMailboxSrv.mailService.send({
+        to: ['approver@example.edu'],
+        subject: 'Approval',
+        text: 'Body',
+      });
+      assert.equal(res.delivered, false);
+      assert.equal(res.configured, false);
+      assert.match(res.reason || '', /not a service account address/i);
+    } finally {
+      await badMailboxSrv.app.close();
+    }
+
+    // 3. Valid ephemeral keypair + mocked fetch: verifies RS256 JWT assertion, message id requirement, and unauthorized_client error
+    const saSrv = await buildServer({
+      configOverrides: {
+        sqlitePath: ':memory:',
+        emailProvider: 'gmail_service_account',
+        gmailServiceAccount: {
+          clientEmail: saEmail,
+          privateKey,
+          delegatedUser: 'noreply@workspace.example.edu',
+          from: 'WTMG <noreply@workspace.example.edu>',
+        },
+      },
+      runStartupReconcile: false,
+    });
+    const originalFetch = globalThis.fetch;
+    try {
+      assert.equal(saSrv.mailService.isConfigured, true);
+
+      let capturedAssertion = '';
+      let mode: 'ok' | 'no_id' | 'unauthorized_client' = 'ok';
+
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input);
+        if (url === 'https://oauth2.googleapis.com/token') {
+          const bodyParams = new URLSearchParams(String(init?.body || ''));
+          assert.equal(
+            bodyParams.get('grant_type'),
+            'urn:ietf:params:oauth:grant-type:jwt-bearer',
+          );
+          capturedAssertion = bodyParams.get('assertion') || '';
+          if (mode === 'unauthorized_client') {
+            return new Response(JSON.stringify({ error: 'unauthorized_client' }), {
+              status: 401,
+              headers: { 'Content-Type': 'application/json' },
+            });
+          }
+          return new Response(JSON.stringify({ access_token: 'mock-access-token' }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        if (url === 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send') {
+          const headers = new Headers(init?.headers);
+          assert.equal(headers.get('authorization'), 'Bearer mock-access-token');
+          return new Response(
+            JSON.stringify(mode === 'no_id' ? {} : { id: 'gmail-msg-123' }),
+            {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          );
+        }
+        throw new Error(`Unexpected fetch URL: ${url}`);
+      }) as typeof fetch;
+
+      const okRes = await saSrv.mailService.send({
+        to: ['approver@example.edu'],
+        subject: '[WTMG] Approval request',
+        text: 'Applicant details',
+      });
+      assert.equal(okRes.delivered, true);
+      assert.equal(okRes.configured, true);
+      assert.equal(okRes.provider, 'gmail_service_account');
+
+      // Verify RS256 JWT signature and claims
+      const [headerB64, payloadB64, sigB64] = capturedAssertion.split('.');
+      assert.ok(headerB64 && payloadB64 && sigB64);
+      const header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8')) as {
+        alg: string;
+        typ: string;
+      };
+      const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+        iss: string;
+        sub: string;
+        scope: string;
+        aud: string;
+      };
+      assert.equal(header.alg, 'RS256');
+      assert.equal(payload.iss, saEmail);
+      assert.equal(payload.sub, 'noreply@workspace.example.edu');
+      assert.equal(payload.scope, 'https://www.googleapis.com/auth/gmail.send');
+      assert.equal(payload.aud, 'https://oauth2.googleapis.com/token');
+      const verifier = crypto.createVerify('RSA-SHA256');
+      verifier.update(`${headerB64}.${payloadB64}`);
+      verifier.end();
+      assert.equal(verifier.verify(publicKey, Buffer.from(sigB64, 'base64url')), true);
+
+      // Missing message ID is NOT reported as delivered
+      mode = 'no_id';
+      const noIdRes = await saSrv.mailService.send({
+        to: ['approver@example.edu'],
+        subject: 'Approval',
+        text: 'Body',
+      });
+      assert.equal(noIdRes.delivered, false);
+      assert.match(noIdRes.reason || '', /message ID/i);
+
+      // unauthorized_client gives actionable Domain-Wide Delegation guidance without leaking secrets
+      mode = 'unauthorized_client';
+      const unauthRes = await saSrv.mailService.send({
+        to: ['approver@example.edu'],
+        subject: 'Approval',
+        text: 'Body',
+      });
+      assert.equal(unauthRes.delivered, false);
+      assert.match(unauthRes.reason || '', /Domain-wide Delegation/i);
+      assert.ok(!(unauthRes.reason || '').includes('PRIVATE KEY'));
+    } finally {
+      globalThis.fetch = originalFetch;
+      await saSrv.app.close();
+    }
+  });
+
+  it('resolves a backend approver for every applicant academic rank with safe fallback', async () => {
+    const mapSrv = await buildServer({
+      configOverrides: {
+        sqlitePath: ':memory:',
+        ownerAllowlist: new Set(['owner@example.edu']),
+        developerAllowlist: new Set(['dev@example.edu']),
+        roleApproverMap: {
+          professor: { label: 'Dean', emails: ['dean@example.edu'] },
+          postdoc: { label: 'PI Lead', emails: ['pi@example.edu'] },
+          phd: { label: 'Anshul Sir', emails: [anshulEmail] },
+          mtech: { label: 'M.Tech Coord', emails: [mtechCoordEmail] },
+          projectStudent: { label: 'Project Coord', emails: ['proj@example.edu'] },
+          intern: { label: 'Intern Lead', emails: ['intern@example.edu'] },
+        },
+        defaultApprover: { label: 'Default Approver', emails: ['default@example.edu'] },
+      },
+      runStartupReconcile: false,
+    });
+    try {
+      const expected: Array<[Parameters<typeof resolveApproverForRank>[0], string]> = [
+        ['professor', 'dean@example.edu'],
+        ['postdoc', 'pi@example.edu'],
+        ['phd', anshulEmail],
+        ['mtech', mtechCoordEmail],
+        ['projectStudent', 'proj@example.edu'],
+        ['intern', 'intern@example.edu'],
+        ['other', 'default@example.edu'],
+      ];
+      for (const [rank, email] of expected) {
+        const resolved = resolveApproverForRank(rank, mapSrv.config);
+        assert.equal(resolved.configured, true, `Expected approver configured for ${rank}`);
+        assert.deepEqual(resolved.emails, [email]);
+      }
+    } finally {
+      await mapSrv.app.close();
     }
   });
 });
