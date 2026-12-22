@@ -288,37 +288,61 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               ),
                               if (_showMonthGrid) ...[
                                 const SizedBox(height: 16),
-                                Row(
-                                  children: _weekdays
-                                      .map(
-                                        (d) => Expanded(
-                                          child: Center(
-                                            child: Text(
-                                              d,
-                                              style: theme.textTheme.labelSmall
-                                                  ?.copyWith(
-                                                color:
-                                                    AppColors.mutedText(isDark),
-                                                fontWeight: FontWeight.w700,
+                                LayoutBuilder(
+                                  builder: (context, gridConstraints) {
+                                    final gridSpacing =
+                                        gridConstraints.maxWidth < 360
+                                            ? 3.0
+                                            : 6.0;
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            for (var i = 0;
+                                                i < _weekdays.length;
+                                                i++) ...[
+                                              if (i > 0)
+                                                SizedBox(width: gridSpacing),
+                                              Expanded(
+                                                child: Center(
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Text(
+                                                      _weekdays[i],
+                                                      maxLines: 1,
+                                                      style: theme.textTheme
+                                                          .labelSmall
+                                                          ?.copyWith(
+                                                        color:
+                                                            AppColors.mutedText(
+                                                          isDark,
+                                                        ),
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                          ),
+                                            ],
+                                          ],
                                         ),
-                                      )
-                                      .toList(),
-                                ),
-                                const SizedBox(height: 8),
-                                GridView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: leadingEmpty + daysInMonth,
-                                  gridDelegate:
-                                      const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 7,
-                                    mainAxisSpacing: 6,
-                                    crossAxisSpacing: 6,
-                                    childAspectRatio: 0.86,
-                                  ),
+                                        const SizedBox(height: 8),
+                                        GridView.builder(
+                                          padding: EdgeInsets.zero,
+                                          shrinkWrap: true,
+                                          physics:
+                                              const NeverScrollableScrollPhysics(),
+                                          itemCount: leadingEmpty + daysInMonth,
+                                          gridDelegate:
+                                              SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: 7,
+                                            mainAxisSpacing: gridSpacing,
+                                            crossAxisSpacing: gridSpacing,
+                                            childAspectRatio: 0.86,
+                                          ),
                                   itemBuilder: (context, index) {
                                     if (index < leadingEmpty) {
                                       return const SizedBox.shrink();
@@ -444,6 +468,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                           ],
                                         ),
                                       ),
+                                    );
+                                  },
+                                        ),
+                                      ],
                                     );
                                   },
                                 ),
