@@ -63,6 +63,7 @@ export async function buildServer(options: {
     ok: true,
     dialect: db.dialect,
     mailConfigured: mailService.isConfigured,
+    emailProvider: mailService.provider,
   }));
 
   registerAuthRoutes(app, db, config, mailService);

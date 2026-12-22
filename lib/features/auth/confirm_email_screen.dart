@@ -111,12 +111,54 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Confirm your email link or paste the verification token below. Allowlisted accounts activate immediately after email verification; all others proceed to Owner/Developer approval.',
+                  'Confirm your email link or paste the verification token below. Allowlisted accounts activate immediately after email verification; all others are routed to their assigned approver.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: AppColors.mutedText(isDark),
                   ),
                   textAlign: TextAlign.center,
                 ),
+                if ((appState.statusMessage ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: (appState.pendingVerificationEmailSent
+                              ? AppColors.success(isDark)
+                              : AppColors.warning(isDark))
+                          .withAlpha(isDark ? 32 : 18),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: (appState.pendingVerificationEmailSent
+                                ? AppColors.success(isDark)
+                                : AppColors.warning(isDark))
+                            .withAlpha(90),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          appState.statusMessage!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: appState.pendingVerificationEmailSent
+                                ? AppColors.success(isDark)
+                                : AppColors.warning(isDark),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (appState.pendingApproverLabel.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Assigned Approver: ${appState.pendingApproverLabel}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.mutedText(isDark),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 TextField(
                   controller: _emailController,

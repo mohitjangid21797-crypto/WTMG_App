@@ -25,7 +25,9 @@ class _SignInScreenState extends State<SignInScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _mobileController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _noteController = TextEditingController();
 
   AcademicRank? _selectedRank;
   bool _isSignUpMode = false;
@@ -54,8 +56,24 @@ class _SignInScreenState extends State<SignInScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _mobileController.dispose();
     _passwordController.dispose();
+    _noteController.dispose();
     super.dispose();
+  }
+
+  String? _validateMobile(String? raw) {
+    if (!_isSignUpMode) return null;
+    final value = (raw ?? '').trim();
+    if (value.isEmpty) return null;
+    if (!RegExp(r'^[+\d\s\-()]{7,24}$').hasMatch(value)) {
+      return 'Enter a valid mobile number.';
+    }
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    if (digits.length < 7 || digits.length > 15) {
+      return 'Include between 7 and 15 digits.';
+    }
+    return null;
   }
 
   String? _validateEmail(String? raw) {
@@ -166,6 +184,8 @@ class _SignInScreenState extends State<SignInScreen> {
       email: email,
       password: _passwordController.text,
       requestedAcademicRank: _selectedRank!,
+      mobileNumber: _mobileController.text.trim(),
+      note: _noteController.text.trim(),
     );
 
     if (!mounted) return;
@@ -380,6 +400,20 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                             validator: _validateEmail,
                           ),
+                          if (_isSignUpMode) ...[
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _mobileController,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Mobile Number (Optional)',
+                                hintText: '+91 98765 43210',
+                                prefixIcon: Icon(Icons.phone_outlined),
+                              ),
+                              validator: _validateMobile,
+                            ),
+                          ],
                           const SizedBox(height: 12),
                           TextFormField(
                             controller: _passwordController,
@@ -438,6 +472,17 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                           if (_isSignUpMode) ...[
                             const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _noteController,
+                              maxLines: 2,
+                              textInputAction: TextInputAction.done,
+                              decoration: const InputDecoration(
+                                labelText: 'Research Focus / Note (Optional)',
+                                hintText: 'Brief research area or supervisor context',
+                                prefixIcon: Icon(Icons.notes_outlined),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
@@ -455,7 +500,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'New accounts require email verification and administrator approval (Approve/Reject) before Dashboard access is granted.',
+                                      'The server routes your request to the configured approver for your selected role after email verification. Dashboard access stays blocked until approved.',
                                       style:
                                           theme.textTheme.bodySmall?.copyWith(
                                         color: AppColors.mutedText(isDark),

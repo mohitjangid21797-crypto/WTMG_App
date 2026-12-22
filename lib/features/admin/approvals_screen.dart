@@ -172,13 +172,22 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
                               color: muted,
                             ),
                           ),
+                          if (req.mobileNumber.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Mobile: ${req.mobileNumber}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ],
                           if (req.note.isNotEmpty) ...[
                             const SizedBox(height: 8),
                             Text(req.note, style: theme.textTheme.bodyMedium),
                           ],
                           const SizedBox(height: 8),
                           Text(
-                            'Supervisor: ${supervisor?.displayName ?? (req.requestedSupervisorId.isEmpty ? 'None' : req.requestedSupervisorId)} · Submitted ${req.submittedAtLabel}',
+                            '${req.assignedApproverLabel.isNotEmpty ? 'Approver: ${req.assignedApproverLabel} · ' : ''}Supervisor: ${supervisor?.displayName ?? (req.requestedSupervisorId.isEmpty ? 'None' : req.requestedSupervisorId)} · Submitted ${req.submittedAtLabel}',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: muted,
                               fontFeatures: AppTheme.tabularFeatures,

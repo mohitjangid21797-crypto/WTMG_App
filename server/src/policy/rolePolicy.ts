@@ -36,6 +36,7 @@ export interface DbUserRecord {
   supervisorIds: string[];
   coSupervisorIds: string[];
   mentorIds: string[];
+  mobileNumber: string;
   avatarColor: number;
   approvedBy: string | null;
   approvedAt: string | null;
@@ -189,6 +190,18 @@ const FORBIDDEN_CLIENT_FIELDS = [
   'email_verified',
   'approvedAcademicRank',
   'approved_academic_rank',
+  'approverEmail',
+  'approver_email',
+  'approverEmails',
+  'approver_emails',
+  'approverId',
+  'approver_id',
+  'approverLabel',
+  'approver_label',
+  'assignedApproverEmails',
+  'assigned_approver_emails',
+  'roleApproverMap',
+  'role_approver_map',
 ];
 
 export function findForbiddenPrivilegeFields(
@@ -225,6 +238,7 @@ export function serializeUserForClient(user: DbUserRecord, config: ServerConfig)
     categoryAdminReason: caps.categoryAdminReason,
     adminRoles: caps.adminRoles,
     researchFocus: user.researchFocus,
+    mobileNumber: user.mobileNumber,
     supervisorIds: user.supervisorIds,
     coSupervisorIds: user.coSupervisorIds,
     mentorIds: user.mentorIds,

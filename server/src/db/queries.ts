@@ -13,7 +13,13 @@ import {
   type ServerCapabilities,
   type TaskVisibilityItem,
 } from '../policy/rolePolicy.ts';
-import { generateId, generateOpaqueToken, hashToken } from '../security/crypto.ts';
+import { resolveApproverForRank, type ResolvedApprover } from '../policy/approverPolicy.ts';
+import {
+  escapeHtml,
+  generateId,
+  generateOpaqueToken,
+  hashToken,
+} from '../security/crypto.ts';
 import type { MailService } from '../services/mailService.ts';
 import type { SqlClient } from './database.ts';
 
@@ -57,6 +63,7 @@ export function rowToUser(row: Record<string, unknown>): DbUserRecord {
     supervisorIds: parseJsonArray<string>(row.supervisor_ids_json),
     coSupervisorIds: parseJsonArray<string>(row.co_supervisor_ids_json),
     mentorIds: parseJsonArray<string>(row.mentor_ids_json),
+    mobileNumber: String(row.mobile_number || ''),
     avatarColor: Number(row.avatar_color ?? 0xFF1D4ED8),
     approvedBy: row.approved_by ? String(row.approved_by) : null,
     approvedAt: row.approved_at ? String(row.approved_at) : null,
@@ -373,6 +380,118 @@ export async function createVerificationToken(
   return rawToken;
 }
 
+export interface ApprovalNotificationResult {
+  approvalRequestId: string;
+  approveToken: string;
+  rejectToken: string;
+  rawActionToken: string;
+  approverConfigured: boolean;
+  approverLabel: string;
+  approverSource: ResolvedApprover['source'];
+  mailConfigured: boolean;
+  approvalEmailSent: boolean;
+  approvalEmailStatus:
+    | 'sent'
+    | 'approver_not_configured'
+    | 'mail_not_configured'
+    | 'delivery_failed';
+  approvalEmailReason?: string;
+}
+
+export async function createOrGetPendingApprovalRecord(
+  db: SqlClient,
+  config: ServerConfig,
+  user: DbUserRecord,
+  requestedSupervisorId = '',
+  note = '',
+): Promise<{
+  approvalRequestId: string;
+  approver: ResolvedApprover;
+  expiresAt: string;
+}> {
+  const allUsers = await getAllUsers(db);
+  const approver = resolveApproverForRank(user.requestedAcademicRank, config, allUsers);
+  const existing = await db.query<{ id: string; expires_at: string }>(
+    `SELECT id, expires_at FROM approval_requests WHERE user_id = $1 AND status = 'pending' LIMIT 1`,
+    [user.id],
+  );
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + config.approvalLinkTtlHours * 3600 * 1000).toISOString();
+
+  if (existing.length > 0) {
+    const approvalRequestId = String(existing[0].id);
+    await db.execute(
+      `UPDATE approval_requests
+       SET mobile_number = $1,
+           assigned_approver_label = $2,
+           assigned_approver_emails_json = $3,
+           note = $4
+       WHERE id = $5`,
+      [
+        user.mobileNumber,
+        approver.label,
+        JSON.stringify(approver.emails),
+        note || user.researchFocus,
+        approvalRequestId,
+      ],
+    );
+    return {
+      approvalRequestId,
+      approver,
+      expiresAt: String(existing[0].expires_at || expiresAt),
+    };
+  }
+
+  const approvalRequestId = generateId('apr');
+  await db.execute(
+    `INSERT INTO approval_requests (
+       id, user_id, display_name, normalized_email, requested_academic_rank,
+       approved_academic_rank, requested_supervisor_id, mobile_number,
+       assigned_approver_label, assigned_approver_emails_json, note,
+       status, decided_by, decided_at, expires_at, created_at
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+    [
+      approvalRequestId,
+      user.id,
+      user.displayName,
+      user.normalizedEmail,
+      user.requestedAcademicRank,
+      null,
+      requestedSupervisorId,
+      user.mobileNumber,
+      approver.label,
+      JSON.stringify(approver.emails),
+      note || user.researchFocus,
+      'pending',
+      null,
+      null,
+      expiresAt,
+      now.toISOString(),
+    ],
+  );
+
+  return { approvalRequestId, approver, expiresAt };
+}
+
+function formatRankLabel(rank: AcademicRankKey): string {
+  switch (rank) {
+    case 'professor':
+      return 'Professor / Faculty';
+    case 'postdoc':
+      return 'Postdoc';
+    case 'phd':
+      return 'PhD Scholar';
+    case 'mtech':
+      return 'M.Tech Student';
+    case 'projectStudent':
+      return 'Project Student';
+    case 'intern':
+      return 'Intern';
+    case 'other':
+      return 'Other';
+  }
+}
+
 export async function ensurePendingApprovalAndNotify(
   db: SqlClient,
   config: ServerConfig,
@@ -380,49 +499,55 @@ export async function ensurePendingApprovalAndNotify(
   user: DbUserRecord,
   requestedSupervisorId = '',
   note = '',
-): Promise<{ approvalRequestId: string; rawActionToken: string }> {
-  const existing = await db.query<{ id: string }>(
-    `SELECT id FROM approval_requests WHERE user_id = $1 AND status = 'pending' LIMIT 1`,
-    [user.id],
+): Promise<ApprovalNotificationResult> {
+  const { approvalRequestId, approver, expiresAt } = await createOrGetPendingApprovalRecord(
+    db,
+    config,
+    user,
+    requestedSupervisorId,
+    note,
   );
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + config.approvalLinkTtlHours * 3600 * 1000).toISOString();
-  let approvalRequestId: string;
+  const effectiveNote = note || user.researchFocus;
 
-  if (existing.length > 0) {
-    approvalRequestId = String(existing[0].id);
-  } else {
-    approvalRequestId = generateId('apr');
-    await db.execute(
-      `INSERT INTO approval_requests (id, user_id, display_name, normalized_email, requested_academic_rank, approved_academic_rank, requested_supervisor_id, note, status, decided_by, decided_at, expires_at, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-      [
-        approvalRequestId,
-        user.id,
-        user.displayName,
-        user.normalizedEmail,
-        user.requestedAcademicRank,
-        null,
-        requestedSupervisorId,
-        note,
-        'pending',
-        null,
-        null,
-        expiresAt,
-        now.toISOString(),
-      ],
-    );
-  }
-
-  // Create short-lived single-use approval action link token
-  const rawActionToken = generateOpaqueToken();
+  // Revoke any older unused links for this request before issuing fresh Approve/Reject tokens
   await db.execute(
-    `INSERT INTO approval_action_tokens (id, approval_request_id, token_hash, expires_at, used_at, used_by, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    `UPDATE approval_action_tokens
+     SET used_at = $1, used_by = 'superseded'
+     WHERE approval_request_id = $2 AND used_at IS NULL`,
+    [now.toISOString(), approvalRequestId],
+  );
+
+  const approveToken = generateOpaqueToken();
+  const rejectToken = generateOpaqueToken();
+  const recipientSummary = approver.emails.join(',');
+
+  await db.execute(
+    `INSERT INTO approval_action_tokens (
+       id, approval_request_id, token_hash, intended_action, recipient_email, expires_at, used_at, used_by, created_at
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
     [
       generateId('aat'),
       approvalRequestId,
-      hashToken(rawActionToken),
+      hashToken(approveToken),
+      'approve',
+      recipientSummary,
+      expiresAt,
+      null,
+      null,
+      now.toISOString(),
+    ],
+  );
+  await db.execute(
+    `INSERT INTO approval_action_tokens (
+       id, approval_request_id, token_hash, intended_action, recipient_email, expires_at, used_at, used_by, created_at
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [
+      generateId('aat'),
+      approvalRequestId,
+      hashToken(rejectToken),
+      'reject',
+      recipientSummary,
       expiresAt,
       null,
       null,
@@ -430,36 +555,113 @@ export async function ensurePendingApprovalAndNotify(
     ],
   );
 
-  // Notify verified active allowlisted Owners & Developers
-  const allUsers = await getAllUsers(db);
-  const recipients = new Set<string>();
-  for (const u of allUsers) {
-    if (
-      u.approvalStatus === 'approved' &&
-      (isAllowlistedOwner(u.normalizedEmail, u.emailVerified, u.accountStatus, config) ||
-        isAllowlistedDeveloper(u.normalizedEmail, u.emailVerified, u.accountStatus, config))
-    ) {
-      recipients.add(u.normalizedEmail);
-    }
+  if (!approver.configured || approver.emails.length === 0) {
+    await recordAuditLog(db, {
+      targetUserId: user.id,
+      eventType: 'approval_email_skipped',
+      details: {
+        approvalRequestId,
+        reason: 'approver_not_configured',
+        requestedAcademicRank: user.requestedAcademicRank,
+      },
+    });
+    return {
+      approvalRequestId,
+      approveToken,
+      rejectToken,
+      rawActionToken: approveToken,
+      approverConfigured: false,
+      approverLabel: '',
+      approverSource: 'none',
+      mailConfigured: mailService.isConfigured,
+      approvalEmailSent: false,
+      approvalEmailStatus: 'approver_not_configured',
+      approvalEmailReason: 'No approver email is configured on the server for this role.',
+    };
   }
-  // Also notify configured allowlisted Owner & Developer addresses directly if desired for bootstrap visibility
-  for (const ownerEmail of config.ownerAllowlist) recipients.add(ownerEmail);
-  for (const devEmail of config.developerAllowlist) recipients.add(devEmail);
 
-  const reviewUrl = `${config.publicBaseUrl}/api/admin/approval-links/${encodeURIComponent(rawActionToken)}`;
-  await mailService.send({
-    to: Array.from(recipients),
-    subject: `[WTMG] Registration awaiting approval: ${user.displayName}`,
+  const approveUrl = `${config.publicBaseUrl}/api/admin/approval-links/${encodeURIComponent(approveToken)}?action=approve`;
+  const rejectUrl = `${config.publicBaseUrl}/api/admin/approval-links/${encodeURIComponent(rejectToken)}?action=reject`;
+  const rankLabel = formatRankLabel(user.requestedAcademicRank);
+  const safeName = escapeHtml(user.displayName);
+  const safeEmail = escapeHtml(user.normalizedEmail);
+  const safeMobile = escapeHtml(user.mobileNumber || 'Not provided');
+  const safeRank = escapeHtml(rankLabel);
+  const safeNote = escapeHtml(effectiveNote || 'None');
+  const safeApprover = escapeHtml(approver.label);
+  const safeApproveUrl = escapeHtml(approveUrl);
+  const safeRejectUrl = escapeHtml(rejectUrl);
+  const safeExpiry = escapeHtml(expiresAt);
+
+  const mailRes = await mailService.send({
+    to: approver.emails,
+    subject: `[WTMG] Approval request (${rankLabel}): ${user.displayName}`,
     text:
-      `A new WTMG registration has verified its email and is awaiting Owner/Developer approval:\n\n` +
-      `Name: ${user.displayName}\n` +
-      `Email: ${user.normalizedEmail}\n` +
-      `Requested academic role: ${user.requestedAcademicRank}\n` +
-      (note ? `Note: ${note}\n` : '') +
-      `\nReview & confirm in Group Admin or open this confirmation link (requires Owner/Developer sign-in, GET does not auto-approve):\n${reviewUrl}\n`,
+      `Hello ${approver.label},\n\n` +
+      `A new WTMG registration request has verified its email address and requires your decision.\n\n` +
+      `Applicant Details:\n` +
+      `- Name: ${user.displayName}\n` +
+      `- Email: ${user.normalizedEmail}\n` +
+      `- Mobile: ${user.mobileNumber || 'Not provided'}\n` +
+      `- Requested role: ${rankLabel} (${user.requestedAcademicRank})\n` +
+      (effectiveNote ? `- Research focus / Note: ${effectiveNote}\n` : '') +
+      `\nSingle-use confirmation links (valid until ${expiresAt}; opening a link does NOT auto-apply):\n` +
+      `Approve: ${approveUrl}\n` +
+      `Reject: ${rejectUrl}\n\n` +
+      `You will be asked to confirm with your authorized approver credentials before the account is activated or rejected.\n`,
+    html:
+      `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#111827;line-height:1.5;max-width:560px;margin:0 auto;padding:24px">` +
+      `<h2 style="margin:0 0 12px;color:#0A6670;">WTMG Account Approval Request</h2>` +
+      `<p>Hello <strong>${safeApprover}</strong>, a new workspace member verified their email address and is awaiting your approval.</p>` +
+      `<table style="width:100%;border-collapse:collapse;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;margin:16px 0;">` +
+      `<tr><td style="padding:8px 12px;color:#475569;width:150px;"><strong>Name</strong></td><td style="padding:8px 12px;">${safeName}</td></tr>` +
+      `<tr><td style="padding:8px 12px;color:#475569;"><strong>Email</strong></td><td style="padding:8px 12px;">${safeEmail}</td></tr>` +
+      `<tr><td style="padding:8px 12px;color:#475569;"><strong>Mobile</strong></td><td style="padding:8px 12px;">${safeMobile}</td></tr>` +
+      `<tr><td style="padding:8px 12px;color:#475569;"><strong>Requested Role</strong></td><td style="padding:8px 12px;">${safeRank}</td></tr>` +
+      `<tr><td style="padding:8px 12px;color:#475569;"><strong>Note / Focus</strong></td><td style="padding:8px 12px;">${safeNote}</td></tr>` +
+      `</table>` +
+      `<p style="margin:20px 0;">` +
+      `<a href="${safeApproveUrl}" style="display:inline-block;background:#0F766E;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:6px;margin-right:10px;">Review &amp; Approve</a>` +
+      `<a href="${safeRejectUrl}" style="display:inline-block;background:#B91C1C;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:6px;">Review &amp; Reject</a>` +
+      `</p>` +
+      `<p style="font-size:12px;color:#64748B;">For security, opening these links never changes an account automatically. You must confirm using your authorized approver credentials. Links are single-use and expire at ${safeExpiry}.</p>` +
+      `</body></html>`,
   });
 
-  return { approvalRequestId, rawActionToken };
+  const status: ApprovalNotificationResult['approvalEmailStatus'] = mailRes.delivered
+    ? 'sent'
+    : !mailRes.configured
+      ? 'mail_not_configured'
+      : 'delivery_failed';
+
+  await recordAuditLog(db, {
+    targetUserId: user.id,
+    eventType: mailRes.delivered ? 'approval_email_sent' : 'approval_email_failed',
+    details: {
+      approvalRequestId,
+      approverLabel: approver.label,
+      approverSource: approver.source,
+      recipientCount: approver.emails.length,
+      provider: mailRes.provider,
+      configured: mailRes.configured,
+      delivered: mailRes.delivered,
+      reason: mailRes.reason ?? null,
+    },
+  });
+
+  return {
+    approvalRequestId,
+    approveToken,
+    rejectToken,
+    rawActionToken: approveToken,
+    approverConfigured: true,
+    approverLabel: approver.label,
+    approverSource: approver.source,
+    mailConfigured: mailRes.configured,
+    approvalEmailSent: mailRes.delivered,
+    approvalEmailStatus: status,
+    approvalEmailReason: mailRes.reason,
+  };
 }
 
 export async function countActiveVerifiedOwners(

@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS users (
   supervisor_ids_json TEXT NOT NULL DEFAULT '[]',
   co_supervisor_ids_json TEXT NOT NULL DEFAULT '[]',
   mentor_ids_json TEXT NOT NULL DEFAULT '[]',
+  mobile_number TEXT NOT NULL DEFAULT '',
   avatar_color INTEGER NOT NULL DEFAULT 4280110808,
   approved_by TEXT,
   approved_at TEXT,
@@ -72,6 +73,9 @@ CREATE TABLE IF NOT EXISTS approval_requests (
   requested_academic_rank TEXT NOT NULL,
   approved_academic_rank TEXT,
   requested_supervisor_id TEXT NOT NULL DEFAULT '',
+  mobile_number TEXT NOT NULL DEFAULT '',
+  assigned_approver_label TEXT NOT NULL DEFAULT '',
+  assigned_approver_emails_json TEXT NOT NULL DEFAULT '[]',
   note TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'pending',
   decided_by TEXT,
@@ -84,6 +88,8 @@ CREATE TABLE IF NOT EXISTS approval_action_tokens (
   id TEXT PRIMARY KEY,
   approval_request_id TEXT NOT NULL REFERENCES approval_requests(id) ON DELETE CASCADE,
   token_hash TEXT NOT NULL UNIQUE,
+  intended_action TEXT NOT NULL DEFAULT 'both',
+  recipient_email TEXT NOT NULL DEFAULT '',
   expires_at TEXT NOT NULL,
   used_at TEXT,
   used_by TEXT,
@@ -211,15 +217,16 @@ function toSqliteQuery(sql: string, params: SqlParam[] = []) {
 export async function createDatabase(config: ServerConfig): Promise<SqlClient> {
   if (config.databaseUrl) {
     const pool = new pg.Pool({ connectionString: config.databaseUrl });
-    const migrationPath = path.resolve(
-      process.cwd(),
-      'server',
-      'migrations',
+    const migrationFiles = [
       '001_session_approval_roles_hardening.sql',
-    );
-    if (fs.existsSync(migrationPath)) {
-      const ddl = fs.readFileSync(migrationPath, 'utf8');
-      await pool.query(ddl);
+      '002_signup_mobile_and_role_approvers.sql',
+    ];
+    for (const fileName of migrationFiles) {
+      const migrationPath = path.resolve(process.cwd(), 'server', 'migrations', fileName);
+      if (fs.existsSync(migrationPath)) {
+        const ddl = fs.readFileSync(migrationPath, 'utf8');
+        await pool.query(ddl);
+      }
     }
     return {
       dialect: 'postgres',
@@ -242,6 +249,20 @@ export async function createDatabase(config: ServerConfig): Promise<SqlClient> {
   const db = new DatabaseSync(config.sqlitePath);
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SQLITE_SCHEMA);
+
+  // Safe idempotent upgrades for pre-existing SQLite database files
+  const ensureSqliteColumn = (table: string, column: string, definition: string) => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+    }
+  };
+  ensureSqliteColumn('users', 'mobile_number', `TEXT NOT NULL DEFAULT ''`);
+  ensureSqliteColumn('approval_requests', 'mobile_number', `TEXT NOT NULL DEFAULT ''`);
+  ensureSqliteColumn('approval_requests', 'assigned_approver_label', `TEXT NOT NULL DEFAULT ''`);
+  ensureSqliteColumn('approval_requests', 'assigned_approver_emails_json', `TEXT NOT NULL DEFAULT '[]'`);
+  ensureSqliteColumn('approval_action_tokens', 'intended_action', `TEXT NOT NULL DEFAULT 'both'`);
+  ensureSqliteColumn('approval_action_tokens', 'recipient_email', `TEXT NOT NULL DEFAULT ''`);
 
   return {
     dialect: 'sqlite',

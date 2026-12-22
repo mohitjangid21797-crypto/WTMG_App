@@ -17,6 +17,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _mobileController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
   AcademicRank _selectedRank = AcademicRank.mtech;
@@ -32,6 +33,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _mobileController.dispose();
     _passwordController.dispose();
     _noteController.dispose();
     super.dispose();
@@ -49,6 +51,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       email: _emailController.text,
       password: _passwordController.text,
       requestedAcademicRank: _selectedRank,
+      mobileNumber: _mobileController.text.trim(),
       note: _noteController.text,
     );
 
@@ -133,6 +136,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       final trimmed = (v ?? '').trim();
                       if (!_emailRegex.hasMatch(trimmed)) {
                         return 'Please enter a valid email address';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _mobileController,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Mobile Number (Optional)',
+                      hintText: '+91 98765 43210',
+                      prefixIcon: Icon(Icons.phone_outlined),
+                    ),
+                    validator: (v) {
+                      final trimmed = (v ?? '').trim();
+                      if (trimmed.isEmpty) return null;
+                      if (!RegExp(r'^[+\d\s\-()]{7,24}$').hasMatch(trimmed)) {
+                        return 'Enter a valid mobile number';
+                      }
+                      final digits = trimmed.replaceAll(RegExp(r'\D'), '');
+                      if (digits.length < 7 || digits.length > 15) {
+                        return 'Include between 7 and 15 digits';
                       }
                       return null;
                     },

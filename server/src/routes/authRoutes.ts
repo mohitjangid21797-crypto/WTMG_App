@@ -4,6 +4,7 @@ import type { SqlClient } from '../db/database.ts';
 import {
   authenticateBearerToken,
   countActiveVerifiedOwners,
+  createOrGetPendingApprovalRecord,
   createSession,
   createVerificationToken,
   ensurePendingApprovalAndNotify,
@@ -14,6 +15,7 @@ import {
   revokeAllUserSessions,
   revokeSessionByToken,
 } from '../db/queries.ts';
+import { validateMobileNumber } from '../policy/approverPolicy.ts';
 import {
   findForbiddenPrivilegeFields,
   isAllowlistedDeveloper,
@@ -59,6 +61,9 @@ export function registerAuthRoutes(
     );
     const requestedSupervisorId = String(body.requestedSupervisorId || '').trim();
     const researchFocus = String(body.researchFocus ?? body.note ?? '').trim();
+    const mobileValidation = validateMobileNumber(
+      body.mobileNumber ?? body.mobile ?? body.phone,
+    );
 
     if (!displayName || !email.includes('@') || password.length < 8) {
       return reply.code(400).send({
@@ -67,6 +72,13 @@ export function registerAuthRoutes(
           'Display name, a valid email address, and a password of at least 8 characters are required.',
       });
     }
+    if (!mobileValidation.ok) {
+      return reply.code(400).send({
+        code: 'INVALID_MOBILE_NUMBER',
+        message: mobileValidation.error || 'Enter a valid mobile number.',
+      });
+    }
+    const mobileNumber = mobileValidation.value;
 
     const existing = await findUserByEmail(db, email);
     if (existing) {
@@ -86,10 +98,10 @@ export function registerAuthRoutes(
         id, display_name, email, normalized_email, password_hash,
         requested_academic_rank, approved_academic_rank,
         account_status, approval_status, email_verified, email_verified_at,
-        is_owner, is_developer, research_focus,
+        is_owner, is_developer, research_focus, mobile_number,
         supervisor_ids_json, co_supervisor_ids_json, mentor_ids_json,
         avatar_color, created_at, updated_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
       [
         userId,
         displayName,
@@ -105,6 +117,7 @@ export function registerAuthRoutes(
         false,
         false,
         researchFocus,
+        mobileNumber,
         requestedSupervisorId ? JSON.stringify([requestedSupervisorId]) : '[]',
         '[]',
         '[]',
@@ -114,6 +127,23 @@ export function registerAuthRoutes(
       ],
     );
 
+    const createdUser = await findUserById(db, userId);
+    const inAllowlist =
+      config.ownerAllowlist.has(email) || config.developerAllowlist.has(email);
+
+    // Pre-create pending approval record with backend-resolved approver metadata.
+    // Approver email is sent only after the applicant verifies their email address.
+    const approvalMeta =
+      createdUser && !inAllowlist
+        ? await createOrGetPendingApprovalRecord(
+            db,
+            config,
+            createdUser,
+            requestedSupervisorId,
+            researchFocus,
+          )
+        : null;
+
     const verifyToken = await createVerificationToken(
       db,
       userId,
@@ -122,14 +152,25 @@ export function registerAuthRoutes(
       config.verificationTokenTtlHours,
     );
     const verifyUrl = `${config.publicBaseUrl}/api/auth/verify-email?token=${encodeURIComponent(verifyToken)}`;
+    const safeName = escapeHtml(displayName);
+    const safeRank = escapeHtml(requestedRank);
+    const safeVerifyUrl = escapeHtml(verifyUrl);
     const mailRes = await mailService.send({
       to: [email],
       subject: '[WTMG] Verify your institutional email',
       text:
         `Hello ${displayName},\n\n` +
         `Please verify your email address for WTMG by opening this confirmation link:\n${verifyUrl}\n\n` +
-        `Requested academic rank: ${requestedRank}\n` +
+        `Requested academic role: ${requestedRank}\n` +
+        (mobileNumber ? `Mobile number: ${mobileNumber}\n` : '') +
         `Your account cannot access workspace data until email verification and approval are complete.\n`,
+      html:
+        `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#111827;line-height:1.5;max-width:540px;margin:0 auto;padding:24px">` +
+        `<h2 style="margin:0 0 12px;color:#0A6670;">Verify Your WTMG Email</h2>` +
+        `<p>Hello <strong>${safeName}</strong>, please confirm your email address for requested role <strong>${safeRank}</strong>.</p>` +
+        `<p style="margin:20px 0;"><a href="${safeVerifyUrl}" style="display:inline-block;background:#0A6670;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:6px;">Verify Email Address</a></p>` +
+        `<p style="font-size:12px;color:#64748B;">Your account cannot access the workspace until your email is verified and approved.</p>` +
+        `</body></html>`,
     });
 
     await recordAuditLog(db, {
@@ -138,16 +179,42 @@ export function registerAuthRoutes(
       details: {
         email,
         requestedAcademicRank: requestedRank,
-        emailDispatched: mailRes.delivered,
+        hasMobileNumber: mobileNumber.length > 0,
+        emailProvider: mailRes.provider,
+        mailConfigured: mailRes.configured,
+        verificationEmailSent: mailRes.delivered,
+        approverConfigured: approvalMeta?.approver.configured ?? inAllowlist,
+        approverLabel: approvalMeta?.approver.label ?? null,
       },
     });
 
-    const user = await findUserById(db, userId);
+    const approverConfigured = approvalMeta?.approver.configured ?? inAllowlist;
+    const approverLabel = approvalMeta?.approver.label ?? '';
+    let message: string;
+    if (mailRes.delivered) {
+      message = inAllowlist
+        ? 'Registration submitted. Verification email sent — verify your email to activate your account.'
+        : approverConfigured
+          ? `Registration submitted. Verification email sent. After you verify your email, an approval request will be sent to ${approverLabel || 'your assigned approver'}.`
+          : 'Registration submitted. Verification email sent, but no approver email is configured on the server for your role yet.';
+    } else if (!mailRes.configured) {
+      message =
+        'Registration saved, but no verification email was sent because email delivery is not configured on the server yet.';
+    } else {
+      message = `Registration saved, but sending the verification email failed (${mailRes.reason || 'delivery error'}).`;
+    }
+
     return reply.code(201).send({
-      user: user ? serializeUserForClient(user, config) : null,
-      mailConfigured: mailService.isConfigured,
-      message:
-        'Registration submitted. Verify your email address before Owner/Developer approval.',
+      user: createdUser ? serializeUserForClient(createdUser, config) : null,
+      mailConfigured: mailRes.configured,
+      emailProvider: mailRes.provider,
+      verificationEmailSent: mailRes.delivered,
+      verificationEmailReason: mailRes.reason ?? null,
+      approverConfigured,
+      approverLabel,
+      approvalEmailSent: false,
+      approvalEmailStatus: inAllowlist ? 'not_required' : 'awaiting_email_verification',
+      message,
     });
   });
 
@@ -346,20 +413,42 @@ export function registerAuthRoutes(
     });
 
     const refreshed = await findUserById(db, user.id);
-    if (refreshed) {
-      await ensurePendingApprovalAndNotify(
-        db,
-        config,
-        mailService,
-        refreshed,
-        refreshed.supervisorIds[0] ?? '',
-        refreshed.researchFocus,
-      );
+    const notifyResult = refreshed
+      ? await ensurePendingApprovalAndNotify(
+          db,
+          config,
+          mailService,
+          refreshed,
+          refreshed.supervisorIds[0] ?? '',
+          refreshed.researchFocus,
+        )
+      : null;
+
+    let verifyMessage: string;
+    if (notifyResult?.approvalEmailSent) {
+      verifyMessage = `Email verified. An approval request was sent to ${notifyResult.approverLabel || 'your assigned approver'}.`;
+    } else if (notifyResult?.approvalEmailStatus === 'approver_not_configured') {
+      verifyMessage =
+        'Email verified, and your request is pending. No approver email is configured on the server for your role yet.';
+    } else if (notifyResult?.approvalEmailStatus === 'mail_not_configured') {
+      verifyMessage =
+        'Email verified, and your request is pending. No approval email was sent because email delivery is not configured on the server yet.';
+    } else if (notifyResult?.approvalEmailStatus === 'delivery_failed') {
+      verifyMessage =
+        `Email verified, and your request is pending, but sending the approval email failed (${notifyResult.approvalEmailReason || 'delivery error'}).`;
+    } else {
+      verifyMessage = 'Email verified. Awaiting administrator approval.';
     }
 
     return reply.send({
       user: refreshed ? serializeUserForClient(refreshed, config) : null,
-      message: 'Email verified. Awaiting Owner or Developer approval.',
+      mailConfigured: notifyResult?.mailConfigured ?? mailService.isConfigured,
+      approverConfigured: notifyResult?.approverConfigured ?? false,
+      approverLabel: notifyResult?.approverLabel ?? '',
+      approvalEmailSent: notifyResult?.approvalEmailSent ?? false,
+      approvalEmailStatus: notifyResult?.approvalEmailStatus ?? 'mail_not_configured',
+      approvalEmailReason: notifyResult?.approvalEmailReason ?? null,
+      message: verifyMessage,
     });
   });
 
@@ -368,6 +457,8 @@ export function registerAuthRoutes(
     const body = (request.body ?? {}) as Record<string, unknown>;
     const email = normalizeEmail(String(body.email || ''));
     const user = await findUserByEmail(db, email);
+    let dispatched = false;
+    let reason: string | null = null;
     if (user && !user.emailVerified) {
       const token = await createVerificationToken(
         db,
@@ -377,15 +468,21 @@ export function registerAuthRoutes(
         config.verificationTokenTtlHours,
       );
       const verifyUrl = `${config.publicBaseUrl}/api/auth/verify-email?token=${encodeURIComponent(token)}`;
-      await mailService.send({
+      const res = await mailService.send({
         to: [user.normalizedEmail],
         subject: '[WTMG] Verify your institutional email',
         text: `Verify your WTMG account by opening:\n${verifyUrl}\n`,
       });
+      dispatched = res.delivered;
+      reason = res.reason ?? null;
     }
     return reply.send({
       mailConfigured: mailService.isConfigured,
-      message: 'If an unverified account exists for that email, a verification message was dispatched.',
+      verificationEmailSent: dispatched,
+      message: mailService.isConfigured
+        ? 'If an unverified account exists for that email, a verification email dispatch was attempted.'
+        : 'Email delivery is not configured on the server, so no verification email was sent.',
+      ...(reason && !mailService.isConfigured ? { reason } : {}),
     });
   });
 

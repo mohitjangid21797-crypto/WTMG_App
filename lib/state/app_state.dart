@@ -55,7 +55,16 @@ class AppState extends ChangeNotifier {
   String _savedServerUrlBeforeDemo = '';
   String? _statusMessage;
   String? _pendingEmail;
+  String? _pendingMobileNumber;
   AcademicRank? _pendingRequestedRank;
+  String _pendingApproverLabel = '';
+  bool _pendingApproverConfigured = false;
+  bool _pendingMailConfigured = false;
+  bool _pendingVerificationEmailSent = false;
+  String? _pendingVerificationEmailReason;
+  bool _pendingApprovalEmailSent = false;
+  String _pendingApprovalEmailStatus = '';
+  String? _pendingApprovalEmailReason;
   DateTime? _lastSyncedAt;
   List<DemoAppRelease> _releases = List<DemoAppRelease>.from(DemoData.releases);
   List<Map<String, dynamic>> _auditLogs = const [];
@@ -86,7 +95,16 @@ class AppState extends ChangeNotifier {
   bool get isOfflineCached => _accountState == AccountState.offlineCached;
   String? get statusMessage => _statusMessage;
   String? get pendingEmail => _pendingEmail;
+  String? get pendingMobileNumber => _pendingMobileNumber;
   AcademicRank? get pendingRequestedRank => _pendingRequestedRank;
+  String get pendingApproverLabel => _pendingApproverLabel;
+  bool get pendingApproverConfigured => _pendingApproverConfigured;
+  bool get pendingMailConfigured => _pendingMailConfigured;
+  bool get pendingVerificationEmailSent => _pendingVerificationEmailSent;
+  String? get pendingVerificationEmailReason => _pendingVerificationEmailReason;
+  bool get pendingApprovalEmailSent => _pendingApprovalEmailSent;
+  String get pendingApprovalEmailStatus => _pendingApprovalEmailStatus;
+  String? get pendingApprovalEmailReason => _pendingApprovalEmailReason;
   DateTime? get lastSyncedAt => _lastSyncedAt;
   List<DemoAppRelease> get releases => List<DemoAppRelease>.unmodifiable(_releases);
   List<Map<String, dynamic>> get auditLogs =>
@@ -347,6 +365,7 @@ class AppState extends ChangeNotifier {
     _sessionToken = null;
     _accountState = AccountState.signedOut;
     _statusMessage = null;
+    _clearPendingRegistrationState();
     _auditLogs = const [];
     _systemStatus = const {};
 
@@ -495,11 +514,32 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<({bool ok, String message, bool mailConfigured})> registerAccount({
+  void _clearPendingRegistrationState() {
+    _pendingMobileNumber = null;
+    _pendingApproverLabel = '';
+    _pendingApproverConfigured = false;
+    _pendingMailConfigured = false;
+    _pendingVerificationEmailSent = false;
+    _pendingVerificationEmailReason = null;
+    _pendingApprovalEmailSent = false;
+    _pendingApprovalEmailStatus = '';
+    _pendingApprovalEmailReason = null;
+  }
+
+  Future<
+      ({
+        bool ok,
+        String message,
+        bool mailConfigured,
+        bool verificationEmailSent,
+        bool approverConfigured,
+        String approverLabel,
+      })> registerAccount({
     required String displayName,
     required String email,
     required String password,
     required AcademicRank requestedAcademicRank,
+    String mobileNumber = '',
     String requestedSupervisorId = '',
     String note = '',
   }) async {
@@ -513,6 +553,9 @@ class AppState extends ChangeNotifier {
         message:
             'Workspace server is not configured. Rebuild with --dart-define=WTMG_SERVER_URL=<your-server-url>.',
         mailConfigured: false,
+        verificationEmailSent: false,
+        approverConfigured: false,
+        approverLabel: '',
       );
     }
     if (_serverUrl != targetServer) {
@@ -526,17 +569,41 @@ class AppState extends ChangeNotifier {
         email: email,
         password: password,
         requestedAcademicRank: requestedAcademicRank,
+        mobileNumber: mobileNumber,
         requestedSupervisorId: requestedSupervisorId,
         note: note,
       );
       _pendingEmail = email.trim().toLowerCase();
+      _pendingMobileNumber = mobileNumber.trim();
       _pendingRequestedRank = requestedAcademicRank;
+      _pendingMailConfigured = res.mailConfigured;
+      _pendingVerificationEmailSent = res.verificationEmailSent;
+      _pendingVerificationEmailReason = res.verificationEmailReason;
+      _pendingApproverConfigured = res.approverConfigured;
+      _pendingApproverLabel = res.approverLabel;
+      _pendingApprovalEmailSent = res.approvalEmailSent;
+      _pendingApprovalEmailStatus = res.approvalEmailStatus;
+      _pendingApprovalEmailReason = null;
       _accountState = AccountState.emailUnverified;
       _statusMessage = res.message;
       notifyListeners();
-      return (ok: true, message: res.message, mailConfigured: res.mailConfigured);
+      return (
+        ok: true,
+        message: res.message,
+        mailConfigured: res.mailConfigured,
+        verificationEmailSent: res.verificationEmailSent,
+        approverConfigured: res.approverConfigured,
+        approverLabel: res.approverLabel,
+      );
     } on WtmgApiException catch (e) {
-      return (ok: false, message: e.message, mailConfigured: false);
+      return (
+        ok: false,
+        message: e.message,
+        mailConfigured: false,
+        verificationEmailSent: false,
+        approverConfigured: false,
+        approverLabel: '',
+      );
     }
   }
 
@@ -553,8 +620,17 @@ class AppState extends ChangeNotifier {
     try {
       final res = await _api.verifyEmail(serverUrl: _serverUrl, token: token);
       final user = res.user;
+      _pendingMailConfigured = res.mailConfigured;
+      _pendingApproverConfigured = res.approverConfigured;
+      _pendingApproverLabel = res.approverLabel;
+      _pendingApprovalEmailSent = res.approvalEmailSent;
+      _pendingApprovalEmailStatus = res.approvalEmailStatus;
+      _pendingApprovalEmailReason = res.approvalEmailReason;
       if (user != null) {
         _pendingEmail = user.emailPlaceholder;
+        if (user.mobileNumber.isNotEmpty) {
+          _pendingMobileNumber = user.mobileNumber;
+        }
         _pendingRequestedRank = user.requestedAcademicRank;
         _accountState = user.accountStatus;
         if (user.accountStatus == AccountState.approved &&
@@ -806,6 +882,7 @@ class AppState extends ChangeNotifier {
     _savedServerUrlBeforeDemo = '';
     _accountState = AccountState.signedOut;
     _statusMessage = null;
+    _clearPendingRegistrationState();
     _auditLogs = const [];
     _systemStatus = const {};
     userState.clearSessionUsers();
@@ -939,6 +1016,8 @@ class AppState extends ChangeNotifier {
               : parseAcademicRankWire(approvedRaw),
           requestedSupervisorId:
               r['requested_supervisor_id'] as String? ?? '',
+          mobileNumber: r['mobile_number'] as String? ?? '',
+          assignedApproverLabel: r['assigned_approver_label'] as String? ?? '',
           submittedAtLabel: r['created_at'] as String? ?? '',
           note: r['note'] as String? ?? '',
           status: r['status'] as String? ?? 'pending',

@@ -7,7 +7,6 @@ import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/dashboard_widgets.dart';
-import '../../core/widgets/weekly_calendar_card.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_status.dart';
 import '../../state/app_state.dart';
@@ -498,24 +497,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 16),
                         insightsAndTimerColumn,
                       ],
-                      const SizedBox(height: 16),
-                      WeeklyCalendarCard(
-                        tasks: visibleTasks,
-                        usersById: appState.userState.usersById,
-                        teamMembers: teamMembers,
-                        selectedDate: _selectedDate,
-                        initialWeekAnchor: today,
-                        onSelectDate: (d) {
-                          if (d != null) {
-                            setState(() => _selectedDate = d);
-                          }
-                        },
-                        onOpenTask: (t) => Navigator.of(context).pushNamed(
-                          RouteNames.taskDetail,
-                          arguments: t.id,
-                        ),
-                        onToggleTaskDone: toggleTaskDone,
-                      ),
                       buildBelowFoldDetails(constraints.maxWidth >= 820),
                     ],
                   ),

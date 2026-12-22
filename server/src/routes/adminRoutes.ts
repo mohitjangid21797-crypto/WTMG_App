@@ -13,13 +13,17 @@ import {
   type AuthenticatedContext,
 } from '../db/queries.ts';
 import { reconcileExistingAccounts } from '../db/reconcileAccounts.ts';
+import { isAuthorizedApproverForRequest } from '../policy/approverPolicy.ts';
 import {
+  deriveServerCapabilities,
   findForbiddenPrivilegeFields,
   normalizeAcademicRank,
   serializeUserForClient,
 } from '../policy/rolePolicy.ts';
-import { escapeHtml, generateId, hashToken } from '../security/crypto.ts';
+import { escapeHtml, generateId, hashToken, verifyPassword } from '../security/crypto.ts';
+import { findUserByEmail } from '../db/queries.ts';
 import type { MailService } from '../services/mailService.ts';
+import { normalizeEmail } from '../config.ts';
 
 async function requireAuth(
   request: { headers: { authorization?: string } },
@@ -33,6 +37,17 @@ async function requireAuth(
     return null;
   }
   return res.context;
+}
+
+function parseAssignedApproverEmails(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.map((x) => normalizeEmail(String(x))).filter(Boolean);
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map((x) => normalizeEmail(String(x))).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
 }
 
 async function applyApprovalDecision(params: {
@@ -51,6 +66,7 @@ async function applyApprovalDecision(params: {
     display_name: string;
     normalized_email: string;
     requested_academic_rank: string;
+    assigned_approver_emails_json: string;
     status: string;
     expires_at: string;
   }>(`SELECT * FROM approval_requests WHERE id = $1 LIMIT 1`, [approvalRequestId]);
@@ -60,6 +76,39 @@ async function applyApprovalDecision(params: {
   }
 
   const req = rows[0];
+  const assignedEmails = parseAssignedApproverEmails(req.assigned_approver_emails_json);
+  if (actor.user.id === String(req.user_id)) {
+    await recordAuditLog(db, {
+      actorUserId: actor.user.id,
+      targetUserId: String(req.user_id),
+      eventType: 'self_approval_blocked',
+      details: { approvalRequestId: req.id, decision },
+    });
+    return {
+      statusCode: 403,
+      body: {
+        code: 'SELF_APPROVAL_BLOCKED',
+        message: 'Applicants cannot approve or reject their own registration request.',
+      },
+    };
+  }
+  if (
+    !isAuthorizedApproverForRequest(
+      actor.user.normalizedEmail,
+      actor.capabilities.isOwner,
+      actor.capabilities.isDeveloper,
+      assignedEmails,
+    )
+  ) {
+    return {
+      statusCode: 403,
+      body: {
+        code: 'FORBIDDEN',
+        message: 'You are not authorized to decide this approval request.',
+      },
+    };
+  }
+
   if (req.status !== 'pending') {
     return {
       statusCode: 409,
@@ -67,7 +116,10 @@ async function applyApprovalDecision(params: {
     };
   }
   if (new Date(req.expires_at).getTime() <= Date.now()) {
-    await db.execute(`UPDATE approval_requests SET status = 'expired' WHERE id = $1`, [req.id]);
+    await db.execute(
+      `UPDATE approval_requests SET status = 'expired' WHERE id = $1 AND status = 'pending'`,
+      [req.id],
+    );
     await recordAuditLog(db, {
       actorUserId: actor.user.id,
       targetUserId: String(req.user_id),
@@ -101,6 +153,21 @@ async function applyApprovalDecision(params: {
       ? normalizeAcademicRank(approvedRankRaw)
       : targetUser.requestedAcademicRank;
 
+    // Atomic transition from pending -> approved prevents concurrent double decisions
+    const claimRows = await db.query<{ id: string }>(
+      `UPDATE approval_requests
+       SET status = 'approved', approved_academic_rank = $1, decided_by = $2, decided_at = $3
+       WHERE id = $4 AND status = 'pending'
+       RETURNING id`,
+      [approvedRank, actor.user.id, now, req.id],
+    );
+    if (claimRows.length === 0) {
+      return {
+        statusCode: 409,
+        body: { code: 'ALREADY_DECIDED', message: 'Approval request was already decided.' },
+      };
+    }
+
     // Never grant Owner or Developer on approval; allowlist rules govern those strictly.
     const nextIsOwner = config.ownerAllowlist.has(targetUser.normalizedEmail);
     const nextIsDeveloper = config.developerAllowlist.has(targetUser.normalizedEmail);
@@ -120,13 +187,6 @@ async function applyApprovalDecision(params: {
     );
 
     await db.execute(
-      `UPDATE approval_requests
-       SET status = 'approved', approved_academic_rank = $1, decided_by = $2, decided_at = $3
-       WHERE id = $4`,
-      [approvedRank, actor.user.id, now, req.id],
-    );
-
-    await db.execute(
       `UPDATE approval_action_tokens SET used_at = $1, used_by = $2 WHERE approval_request_id = $3 AND used_at IS NULL`,
       [now, actor.user.id, req.id],
     );
@@ -142,13 +202,13 @@ async function applyApprovalDecision(params: {
       },
     });
 
-    await mailService.send({
+    const mailRes = await mailService.send({
       to: [targetUser.normalizedEmail],
       subject: '[WTMG] Your group registration was approved',
       text:
         `Hello ${targetUser.displayName},\n\n` +
         `Your WTMG account has been approved by ${actor.user.displayName} with academic role "${approvedRank}".\n` +
-        `You can now open the WTMG app and continue into your workspace.\n`,
+        `You can now open the WTMG app and sign in to your workspace.\n`,
     });
 
     const updated = await findUserById(db, targetUser.id);
@@ -157,8 +217,24 @@ async function applyApprovalDecision(params: {
       body: {
         ok: true,
         status: 'approved',
+        mailConfigured: mailRes.configured,
+        notificationEmailSent: mailRes.delivered,
         user: updated ? serializeUserForClient(updated, config) : null,
       },
+    };
+  }
+
+  const claimRows = await db.query<{ id: string }>(
+    `UPDATE approval_requests
+     SET status = 'rejected', decided_by = $1, decided_at = $2
+     WHERE id = $3 AND status = 'pending'
+     RETURNING id`,
+    [actor.user.id, now, req.id],
+  );
+  if (claimRows.length === 0) {
+    return {
+      statusCode: 409,
+      body: { code: 'ALREADY_DECIDED', message: 'Approval request was already decided.' },
     };
   }
 
@@ -177,13 +253,6 @@ async function applyApprovalDecision(params: {
   await revokeAllUserSessions(db, targetUser.id);
 
   await db.execute(
-    `UPDATE approval_requests
-     SET status = 'rejected', decided_by = $1, decided_at = $2
-     WHERE id = $3`,
-    [actor.user.id, now, req.id],
-  );
-
-  await db.execute(
     `UPDATE approval_action_tokens SET used_at = $1, used_by = $2 WHERE approval_request_id = $3 AND used_at IS NULL`,
     [now, actor.user.id, req.id],
   );
@@ -195,7 +264,7 @@ async function applyApprovalDecision(params: {
     details: { approvalRequestId: req.id },
   });
 
-  await mailService.send({
+  const mailRes = await mailService.send({
     to: [targetUser.normalizedEmail],
     subject: '[WTMG] Registration request update',
     text:
@@ -205,7 +274,12 @@ async function applyApprovalDecision(params: {
 
   return {
     statusCode: 200,
-    body: { ok: true, status: 'rejected' },
+    body: {
+      ok: true,
+      status: 'rejected',
+      mailConfigured: mailRes.configured,
+      notificationEmailSent: mailRes.delivered,
+    },
   };
 }
 
@@ -228,7 +302,8 @@ export function registerAdminRoutes(
     await expirePendingApprovalRequests(db);
     const rows = await db.query(
       `SELECT id, user_id, display_name, normalized_email, requested_academic_rank, approved_academic_rank,
-              requested_supervisor_id, note, status, decided_by, decided_at, expires_at, created_at
+              requested_supervisor_id, mobile_number, assigned_approver_label, note, status,
+              decided_by, decided_at, expires_at, created_at
        FROM approval_requests ORDER BY created_at DESC`,
     );
     return reply.send({ approvals: rows });
@@ -279,21 +354,27 @@ export function registerAdminRoutes(
     return reply.code(result.statusCode).send(result.body);
   });
 
-  // GET /api/admin/approval-links/:token -> NEVER approves on GET; renders confirmation prompt
+  // GET /api/admin/approval-links/:token -> NEVER approves/rejects on GET; renders confirmation screen
   app.get('/api/admin/approval-links/:token', async (request, reply) => {
     const params = request.params as { token: string };
+    const query = (request.query ?? {}) as Record<string, string | undefined>;
     const rows = await db.query<{
       id: string;
       approval_request_id: string;
+      intended_action: string;
       expires_at: string;
       used_at: string | null;
       display_name: string;
       normalized_email: string;
+      mobile_number: string;
       requested_academic_rank: string;
+      assigned_approver_label: string;
+      note: string;
       req_status: string;
     }>(
-      `SELECT t.id, t.approval_request_id, t.expires_at, t.used_at,
-              a.display_name, a.normalized_email, a.requested_academic_rank, a.status AS req_status
+      `SELECT t.id, t.approval_request_id, t.intended_action, t.expires_at, t.used_at,
+              a.display_name, a.normalized_email, a.mobile_number, a.requested_academic_rank,
+              a.assigned_approver_label, a.note, a.status AS req_status
        FROM approval_action_tokens t
        JOIN approval_requests a ON a.id = t.approval_request_id
        WHERE t.token_hash = $1 LIMIT 1`,
@@ -315,35 +396,176 @@ export function registerAdminRoutes(
       return reply.send({
         requiresConfirmation: true,
         approvalRequestId: row.approval_request_id,
+        intendedAction: row.intended_action || 'both',
         applicantName: row.display_name,
         applicantEmail: row.normalized_email,
+        mobileNumber: row.mobile_number || '',
         requestedAcademicRank: row.requested_academic_rank,
+        assignedApproverLabel: row.assigned_approver_label || '',
+        note: row.note || '',
         expiresAt: row.expires_at,
       });
     }
 
+    const tokenSafe = escapeHtml(params.token);
     const name = escapeHtml(String(row.display_name));
     const email = escapeHtml(String(row.normalized_email));
+    const mobile = escapeHtml(String(row.mobile_number || 'Not provided'));
     const rank = escapeHtml(String(row.requested_academic_rank));
+    const approverLabel = escapeHtml(String(row.assigned_approver_label || 'Workspace Owner'));
+    const note = escapeHtml(String(row.note || 'None'));
+    const expires = escapeHtml(String(row.expires_at));
+    const requestedAction =
+      row.intended_action === 'approve' || row.intended_action === 'reject'
+        ? row.intended_action
+        : query.action === 'reject'
+          ? 'reject'
+          : 'approve';
+
+    const rankOptions = [
+      ['professor', 'Professor / Faculty'],
+      ['postdoc', 'Postdoc'],
+      ['phd', 'PhD Scholar'],
+      ['mtech', 'M.Tech Student'],
+      ['projectStudent', 'Project Student'],
+      ['intern', 'Intern'],
+      ['other', 'Other'],
+    ]
+      .map(([value, label]) => {
+        const selected = value === String(row.requested_academic_rank) ? ' selected' : '';
+        return `<option value="${escapeHtml(value)}"${selected}>${escapeHtml(label)}</option>`;
+      })
+      .join('');
+
+    const showApprove = row.intended_action !== 'reject';
+    const showReject = row.intended_action !== 'approve';
+
     return reply.type('text/html').send(`<!doctype html>
-<html><body style="font-family:sans-serif;max-width:520px;margin:40px auto;padding:16px">
-  <h2>WTMG Approval Confirmation Required</h2>
-  <p>Applicant: <strong>${name}</strong> (${email})</p>
-  <p>Requested academic role: <strong>${rank}</strong></p>
-  <p>Opening this link does not approve the request. Sign in as an Owner or Developer in the WTMG app or submit an authenticated POST request to confirm approval or rejection.</p>
+<html><body style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:40px auto;padding:20px;color:#111827;line-height:1.5;">
+  <h2 style="margin:0 0 8px;color:#0A6670;">WTMG Approval Confirmation</h2>
+  <p style="color:#475569;margin-top:0;">Assigned approver: <strong>${approverLabel}</strong></p>
+  <table style="width:100%;border-collapse:collapse;background:#F8FAFC;border:1px solid #E2E8F0;margin:16px 0;">
+    <tr><td style="padding:8px 12px;color:#475569;width:150px;"><strong>Applicant</strong></td><td style="padding:8px 12px;">${name}</td></tr>
+    <tr><td style="padding:8px 12px;color:#475569;"><strong>Email</strong></td><td style="padding:8px 12px;">${email}</td></tr>
+    <tr><td style="padding:8px 12px;color:#475569;"><strong>Mobile</strong></td><td style="padding:8px 12px;">${mobile}</td></tr>
+    <tr><td style="padding:8px 12px;color:#475569;"><strong>Requested Role</strong></td><td style="padding:8px 12px;">${rank}</td></tr>
+    <tr><td style="padding:8px 12px;color:#475569;"><strong>Note / Focus</strong></td><td style="padding:8px 12px;">${note}</td></tr>
+    <tr><td style="padding:8px 12px;color:#475569;"><strong>Link Expires</strong></td><td style="padding:8px 12px;">${expires}</td></tr>
+  </table>
+  <p style="font-size:13px;color:#475569;">Opening this page does <strong>not</strong> approve or reject the request. Sign in with your authorized approver account below to confirm your decision.</p>
+  <form method="post" action="/api/admin/approval-links/${tokenSafe}/web-confirm" style="border:1px solid #CBD5E1;border-radius:8px;padding:16px;background:#ffffff;">
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-weight:bold;margin-bottom:4px;">Approver Email</label>
+      <input type="email" name="approverEmail" required style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #CBD5E1;border-radius:6px;" />
+    </div>
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-weight:bold;margin-bottom:4px;">Approver Password</label>
+      <input type="password" name="approverPassword" required style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #CBD5E1;border-radius:6px;" />
+    </div>
+    ${showApprove ? `<div style="margin-bottom:14px;">
+      <label style="display:block;font-weight:bold;margin-bottom:4px;">Approved Academic Role (if approving)</label>
+      <select name="approvedAcademicRank" style="width:100%;box-sizing:border-box;padding:9px;border:1px solid #CBD5E1;border-radius:6px;">${rankOptions}</select>
+    </div>` : ''}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      ${showApprove ? `<button type="submit" name="decision" value="approve" style="padding:10px 18px;font-weight:bold;border:0;border-radius:6px;background:${requestedAction === 'approve' ? '#0F766E' : '#334155'};color:#fff;cursor:pointer;">Confirm Approve</button>` : ''}
+      ${showReject ? `<button type="submit" name="decision" value="reject" style="padding:10px 18px;font-weight:bold;border:0;border-radius:6px;background:${requestedAction === 'reject' ? '#B91C1C' : '#64748B'};color:#fff;cursor:pointer;">Confirm Reject</button>` : ''}
+    </div>
+  </form>
 </body></html>`);
   });
 
-  // POST /api/admin/approval-links/:token/confirm (Authenticated Owner or Developer, single-use)
+  // POST /api/admin/approval-links/:token/web-confirm (Authenticates approver credentials on POST, single-use, blocks self-approval)
+  app.post('/api/admin/approval-links/:token/web-confirm', async (request, reply) => {
+    const params = request.params as { token: string };
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    const decisionRaw = String(body.decision || '').trim().toLowerCase();
+    const approverEmail = normalizeEmail(String(body.approverEmail || body.email || ''));
+    const approverPassword = String(body.approverPassword || body.password || '');
+
+    const renderHtmlResult = (statusCode: number, title: string, message: string, ok: boolean) =>
+      reply.code(statusCode).type('text/html').send(`<!doctype html>
+<html><body style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:48px auto;padding:20px;color:#111827;line-height:1.5;">
+  <h2 style="color:${ok ? '#0F766E' : '#B91C1C'};">${escapeHtml(title)}</h2>
+  <p>${escapeHtml(message)}</p>
+</body></html>`);
+
+    if (decisionRaw !== 'approve' && decisionRaw !== 'reject') {
+      return renderHtmlResult(400, 'Invalid Decision', 'Decision must be approve or reject.', false);
+    }
+    if (!approverEmail || !approverPassword) {
+      return renderHtmlResult(401, 'Credentials Required', 'Enter your authorized approver email and password to confirm.', false);
+    }
+
+    const tokRows = await db.query<{
+      id: string;
+      approval_request_id: string;
+      intended_action: string;
+      expires_at: string;
+      used_at: string | null;
+    }>(`SELECT * FROM approval_action_tokens WHERE token_hash = $1 LIMIT 1`, [
+      hashToken(params.token),
+    ]);
+    if (tokRows.length === 0) {
+      return renderHtmlResult(404, 'Link Not Found', 'This approval link is invalid.', false);
+    }
+    const tok = tokRows[0];
+    if (tok.used_at || new Date(tok.expires_at).getTime() <= Date.now()) {
+      return renderHtmlResult(410, 'Link Expired or Used', 'This approval link has already been used or expired.', false);
+    }
+    if (tok.intended_action && tok.intended_action !== 'both' && tok.intended_action !== decisionRaw) {
+      return renderHtmlResult(
+        400,
+        'Action Mismatch',
+        `This link can only be used to ${tok.intended_action} the request.`,
+        false,
+      );
+    }
+
+    const approverUser = await findUserByEmail(db, approverEmail);
+    if (!approverUser || !(await verifyPassword(approverPassword, approverUser.passwordHash))) {
+      return renderHtmlResult(401, 'Authentication Failed', 'Invalid approver email or password.', false);
+    }
+    if (
+      !approverUser.emailVerified ||
+      approverUser.accountStatus !== 'active' ||
+      approverUser.approvalStatus !== 'approved'
+    ) {
+      return renderHtmlResult(403, 'Not Authorized', 'Your approver account must be active, verified, and approved.', false);
+    }
+
+    const actorContext: AuthenticatedContext = {
+      sessionId: 'web-confirm',
+      user: approverUser,
+      capabilities: deriveServerCapabilities(approverUser, config),
+    };
+
+    const res = await applyApprovalDecision({
+      db,
+      config,
+      mailService,
+      actor: actorContext,
+      approvalRequestId: String(tok.approval_request_id),
+      decision: decisionRaw,
+      approvedRankRaw: body.approvedAcademicRank,
+    });
+    const resBody = res.body as { message?: string; status?: string };
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      return renderHtmlResult(
+        200,
+        decisionRaw === 'approve' ? 'Request Approved' : 'Request Rejected',
+        decisionRaw === 'approve'
+          ? 'The applicant account has been approved and activated. This link is now expired.'
+          : 'The registration request has been rejected. This link is now expired.',
+        true,
+      );
+    }
+    return renderHtmlResult(res.statusCode, 'Action Not Completed', resBody.message || 'Unable to process this request.', false);
+  });
+
+  // POST /api/admin/approval-links/:token/confirm (Authenticated Owner, Developer, or backend-assigned approver; single-use)
   app.post('/api/admin/approval-links/:token/confirm', async (request, reply) => {
     const actor = await requireAuth(request, reply, db, config);
     if (!actor) return;
-    if (!actor.capabilities.isOwner && !actor.capabilities.isDeveloper) {
-      return reply.code(403).send({
-        code: 'FORBIDDEN',
-        message: 'Only verified Owners or Developers can confirm an approval link.',
-      });
-    }
 
     const params = request.params as { token: string };
     const body = (request.body ?? {}) as Record<string, unknown>;
@@ -358,6 +580,7 @@ export function registerAdminRoutes(
     const rows = await db.query<{
       id: string;
       approval_request_id: string;
+      intended_action: string;
       expires_at: string;
       used_at: string | null;
     }>(`SELECT * FROM approval_action_tokens WHERE token_hash = $1 LIMIT 1`, [
@@ -371,6 +594,12 @@ export function registerAdminRoutes(
       return reply.code(410).send({
         code: 'LINK_EXPIRED_OR_USED',
         message: 'Approval link has expired or already been used.',
+      });
+    }
+    if (tok.intended_action && tok.intended_action !== 'both' && tok.intended_action !== decisionRaw) {
+      return reply.code(400).send({
+        code: 'ACTION_MISMATCH',
+        message: `This approval link is scoped to "${tok.intended_action}" only.`,
       });
     }
 

@@ -68,19 +68,32 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Awaiting Owner or Developer Approval',
+                  appState.pendingApprovalEmailSent
+                      ? 'Approval Request Sent'
+                      : 'Awaiting Approver Review',
                   style: theme.textTheme.titleLarge,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Your institutional email is verified, and workspace Owners and Developers have been notified. Access to group data remains blocked until an administrator approves your account.',
+                  appState.pendingApprovalEmailSent
+                      ? 'Your email is verified and the backend confirmed sending an approval email to ${appState.pendingApproverLabel.isNotEmpty ? appState.pendingApproverLabel : 'your assigned approver'}. Access to the workspace stays blocked until approved.'
+                      : appState.pendingApprovalEmailStatus == 'approver_not_configured'
+                          ? 'Your email is verified and your request is saved, but no approver email is configured on the server for this role yet.'
+                          : appState.pendingApprovalEmailStatus == 'mail_not_configured'
+                              ? 'Your email is verified and your request is saved, but no approval email was sent because server email delivery is not configured yet.'
+                              : appState.pendingApprovalEmailStatus == 'delivery_failed'
+                                  ? 'Your email is verified and your request is saved, but sending the approval email failed. Contact your administrator to review your request.'
+                                  : 'Your request is pending approval. Access to the workspace stays blocked until an authorized approver activates your account.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: AppColors.mutedText(isDark),
                   ),
                   textAlign: TextAlign.center,
                 ),
-                if ((pendingEmail ?? '').isNotEmpty || requestedRank != null) ...[
+                if ((pendingEmail ?? '').isNotEmpty ||
+                    requestedRank != null ||
+                    (appState.pendingMobileNumber ?? '').isNotEmpty ||
+                    appState.pendingApproverLabel.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -99,12 +112,44 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                        if ((appState.pendingMobileNumber ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Mobile: ${appState.pendingMobileNumber}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.mutedText(isDark),
+                            ),
+                          ),
+                        ],
                         if (requestedRank != null) ...[
                           const SizedBox(height: 4),
                           Text(
                             'Requested Academic Role: ${requestedRank.label}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: AppColors.mutedText(isDark),
+                            ),
+                          ),
+                        ],
+                        if (appState.pendingApproverLabel.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Assigned Approver: ${appState.pendingApproverLabel}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.mutedText(isDark),
+                            ),
+                          ),
+                        ],
+                        if (appState.pendingApprovalEmailStatus.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            appState.pendingApprovalEmailSent
+                                ? 'Approver Email: Confirmed sent'
+                                : 'Approver Email: Not sent (${appState.pendingApprovalEmailReason ?? appState.pendingApprovalEmailStatus})',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: appState.pendingApprovalEmailSent
+                                  ? AppColors.success(isDark)
+                                  : AppColors.warning(isDark),
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],

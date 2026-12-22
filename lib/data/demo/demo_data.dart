@@ -17,6 +17,8 @@ class DemoPendingApproval {
     this.userId = '',
     this.approvedRank,
     this.decidedBy,
+    this.mobileNumber = '',
+    this.assignedApproverLabel = '',
   });
 
   final String id;
@@ -30,11 +32,15 @@ class DemoPendingApproval {
   final String userId;
   final AcademicRank? approvedRank;
   final String? decidedBy;
+  final String mobileNumber;
+  final String assignedApproverLabel;
 
   DemoPendingApproval copyWith({
     String? status,
     AcademicRank? approvedRank,
     String? decidedBy,
+    String? mobileNumber,
+    String? assignedApproverLabel,
   }) {
     return DemoPendingApproval(
       id: id,
@@ -48,6 +54,9 @@ class DemoPendingApproval {
       userId: userId,
       approvedRank: approvedRank ?? this.approvedRank,
       decidedBy: decidedBy ?? this.decidedBy,
+      mobileNumber: mobileNumber ?? this.mobileNumber,
+      assignedApproverLabel:
+          assignedApproverLabel ?? this.assignedApproverLabel,
     );
   }
 }

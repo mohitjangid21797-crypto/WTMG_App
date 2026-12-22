@@ -15,6 +15,7 @@ class AppUser {
     this.coSupervisorIds = const [],
     this.mentorIds = const [],
     this.researchFocus = '',
+    this.mobileNumber = '',
     this.requestedAcademicRank,
     this.accountStatus = AccountState.approved,
     this.approvalStatus = ApprovalDecisionStatus.approved,
@@ -35,6 +36,7 @@ class AppUser {
   final List<String> coSupervisorIds;
   final List<String> mentorIds;
   final String researchFocus;
+  final String mobileNumber;
 
   // Server-authoritative fields
   final AcademicRank? requestedAcademicRank;
@@ -117,6 +119,9 @@ class AppUser {
           (m['coSupervisorIds'] as List<dynamic>? ?? []).cast<String>(),
       mentorIds: (m['mentorIds'] as List<dynamic>? ?? []).cast<String>(),
       researchFocus: m['researchFocus'] as String? ?? '',
+      mobileNumber: (m['mobileNumber'] as String?) ??
+          (m['mobile_number'] as String?) ??
+          '',
       accountStatus:
           AccountState.fromServerString(m['accountStatus'] as String?),
       approvalStatus: ApprovalDecisionStatus.fromServerString(
@@ -145,6 +150,7 @@ class AppUser {
         'coSupervisorIds': coSupervisorIds,
         'mentorIds': mentorIds,
         'researchFocus': researchFocus,
+        'mobileNumber': mobileNumber,
         'accountStatus': accountStatus.name,
         'approvalStatus': approvalStatus.wireValue,
         'emailVerified': emailVerified,
@@ -173,6 +179,7 @@ class AppUser {
     List<String>? coSupervisorIds,
     List<String>? mentorIds,
     String? researchFocus,
+    String? mobileNumber,
     AccountState? accountStatus,
     ApprovalDecisionStatus? approvalStatus,
     bool? emailVerified,
@@ -194,6 +201,7 @@ class AppUser {
       coSupervisorIds: coSupervisorIds ?? this.coSupervisorIds,
       mentorIds: mentorIds ?? this.mentorIds,
       researchFocus: researchFocus ?? this.researchFocus,
+      mobileNumber: mobileNumber ?? this.mobileNumber,
       accountStatus: accountStatus ?? this.accountStatus,
       approvalStatus: approvalStatus ?? this.approvalStatus,
       emailVerified: emailVerified ?? this.emailVerified,

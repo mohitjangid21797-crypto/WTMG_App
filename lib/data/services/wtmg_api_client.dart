@@ -152,16 +152,29 @@ class WtmgApiClient {
     );
   }
 
-  /// Registers a new user. Never sends admin flags or status fields.
-  Future<({AppUser? user, String message, bool mailConfigured})> register({
+  /// Registers a new user. Never sends admin flags, status fields, or approver overrides.
+  Future<
+      ({
+        AppUser? user,
+        String message,
+        bool mailConfigured,
+        bool verificationEmailSent,
+        String? verificationEmailReason,
+        bool approverConfigured,
+        String approverLabel,
+        bool approvalEmailSent,
+        String approvalEmailStatus,
+      })> register({
     required String serverUrl,
     required String displayName,
     required String email,
     required String password,
     required AcademicRank requestedAcademicRank,
+    String mobileNumber = '',
     String requestedSupervisorId = '',
     String note = '',
   }) async {
+    final trimmedMobile = mobileNumber.trim();
     final data = await _requestJson(
       'POST',
       serverUrl,
@@ -171,6 +184,7 @@ class WtmgApiClient {
         'email': email.trim().toLowerCase(),
         'password': password,
         'requestedAcademicRank': requestedAcademicRank.name,
+        if (trimmedMobile.isNotEmpty) 'mobileNumber': trimmedMobile,
         'requestedSupervisorId': requestedSupervisorId.trim(),
         'note': note.trim(),
       },
@@ -180,10 +194,27 @@ class WtmgApiClient {
       user: rawUser is Map<String, dynamic> ? AppUser.fromServerJson(rawUser) : null,
       message: (data['message'] as String?) ?? 'Registration submitted.',
       mailConfigured: data['mailConfigured'] as bool? ?? false,
+      verificationEmailSent: data['verificationEmailSent'] as bool? ?? false,
+      verificationEmailReason: data['verificationEmailReason'] as String?,
+      approverConfigured: data['approverConfigured'] as bool? ?? false,
+      approverLabel: (data['approverLabel'] as String?) ?? '',
+      approvalEmailSent: data['approvalEmailSent'] as bool? ?? false,
+      approvalEmailStatus:
+          (data['approvalEmailStatus'] as String?) ?? 'awaiting_email_verification',
     );
   }
 
-  Future<({AppUser? user, String message})> verifyEmail({
+  Future<
+      ({
+        AppUser? user,
+        String message,
+        bool mailConfigured,
+        bool approverConfigured,
+        String approverLabel,
+        bool approvalEmailSent,
+        String approvalEmailStatus,
+        String? approvalEmailReason,
+      })> verifyEmail({
     required String serverUrl,
     required String token,
   }) async {
@@ -197,6 +228,12 @@ class WtmgApiClient {
     return (
       user: rawUser is Map<String, dynamic> ? AppUser.fromServerJson(rawUser) : null,
       message: (data['message'] as String?) ?? 'Email verified.',
+      mailConfigured: data['mailConfigured'] as bool? ?? false,
+      approverConfigured: data['approverConfigured'] as bool? ?? false,
+      approverLabel: (data['approverLabel'] as String?) ?? '',
+      approvalEmailSent: data['approvalEmailSent'] as bool? ?? false,
+      approvalEmailStatus: (data['approvalEmailStatus'] as String?) ?? '',
+      approvalEmailReason: data['approvalEmailReason'] as String?,
     );
   }
 

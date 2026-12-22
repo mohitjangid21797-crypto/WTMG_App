@@ -1,6 +1,13 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 
+export interface RoleApproverConfig {
+  label: string;
+  emails: string[];
+}
+
+export type EmailProvider = 'smtp' | 'gmail_api';
+
 export interface ServerConfig {
   port: number;
   publicBaseUrl: string;
@@ -14,12 +21,24 @@ export interface ServerConfig {
   developerAllowlist: Set<string>;
   categoryAdminRanks: Set<string>;
   allowedCorsOrigins: string[];
+  roleApproverMap: Record<string, RoleApproverConfig>;
+  defaultApprover: RoleApproverConfig;
+  approvalCcOwners: boolean;
+  approvalCcDevelopers: boolean;
+  emailProvider: EmailProvider;
   smtp: {
     host: string;
     port: number;
     secure: boolean;
     user: string;
     pass: string;
+    from: string;
+  };
+  gmailApi: {
+    clientId: string;
+    clientSecret: string;
+    refreshToken: string;
+    senderEmail: string;
     from: string;
   };
 }
@@ -36,8 +55,87 @@ const DEFAULT_DEVELOPER_ALLOWLIST = [
 
 const DEFAULT_CATEGORY_ADMIN_RANKS = ['phd'];
 
+const RANK_ENV_SUFFIXES: Array<{ key: string; suffix: string }> = [
+  { key: 'professor', suffix: 'PROFESSOR' },
+  { key: 'postdoc', suffix: 'POSTDOC' },
+  { key: 'phd', suffix: 'PHD' },
+  { key: 'mtech', suffix: 'MTECH' },
+  { key: 'projectStudent', suffix: 'PROJECT_STUDENT' },
+  { key: 'intern', suffix: 'INTERN' },
+  { key: 'other', suffix: 'OTHER' },
+];
+
 export function normalizeEmail(email: string): string {
   return String(email || '').trim().toLowerCase();
+}
+
+function parseEmailList(raw: unknown): string[] {
+  const values: string[] = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === 'string') values.push(...item.split(','));
+    }
+  } else if (typeof raw === 'string') {
+    values.push(...raw.split(','));
+  }
+  const seen = new Set<string>();
+  for (const entry of values) {
+    const normalized = normalizeEmail(entry);
+    if (normalized && normalized.includes('@') && !normalized.includes(' ')) {
+      seen.add(normalized);
+    }
+  }
+  return Array.from(seen);
+}
+
+function parseRoleApproverMapEnv(): Record<string, RoleApproverConfig> {
+  const map: Record<string, RoleApproverConfig> = {};
+  const rawJson = (process.env.ROLE_APPROVER_MAP_JSON || '').trim();
+  if (rawJson) {
+    try {
+      const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        for (const [rankKey, value] of Object.entries(parsed)) {
+          const normalizedKey = rankKey.trim() === 'projectStudent'
+            ? 'projectStudent'
+            : rankKey.trim().toLowerCase() === 'project_student' ||
+                rankKey.trim().toLowerCase() === 'projectstudent'
+              ? 'projectStudent'
+              : rankKey.trim().toLowerCase();
+          if (typeof value === 'string' || Array.isArray(value)) {
+            const emails = parseEmailList(value);
+            if (emails.length > 0) {
+              map[normalizedKey] = { label: 'Assigned Approver', emails };
+            }
+          } else if (value && typeof value === 'object') {
+            const rec = value as Record<string, unknown>;
+            const emails = parseEmailList(rec.emails ?? rec.email);
+            const label = String(rec.label ?? rec.name ?? 'Assigned Approver').trim();
+            if (emails.length > 0 || label) {
+              map[normalizedKey] = { label: label || 'Assigned Approver', emails };
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore malformed JSON instead of crashing startup; fallback resolution still applies safely.
+      console.warn('[WTMG config] Invalid ROLE_APPROVER_MAP_JSON; ignoring it.');
+    }
+  }
+
+  for (const { key, suffix } of RANK_ENV_SUFFIXES) {
+    const envEmails = parseEmailList(process.env[`APPROVER_EMAIL_${suffix}`]);
+    const envLabel = (process.env[`APPROVER_NAME_${suffix}`] || '').trim();
+    if (envEmails.length > 0 || envLabel) {
+      const existing = map[key];
+      map[key] = {
+        label: envLabel || existing?.label || 'Assigned Approver',
+        emails: envEmails.length > 0 ? envEmails : existing?.emails ?? [],
+      };
+    }
+  }
+
+  return map;
 }
 
 function parseAllowlistEnv(raw: string | undefined, defaults: string[]): Set<string> {
@@ -85,6 +183,12 @@ export function loadServerConfig(overrides: Partial<ServerConfig> = {}): ServerC
     .map((o) => o.trim())
     .filter(Boolean);
 
+  const rawProvider = (process.env.EMAIL_PROVIDER || process.env.EMAIL_MODE || 'smtp')
+    .trim()
+    .toLowerCase();
+  const emailProvider: EmailProvider = rawProvider === 'gmail_api' ? 'gmail_api' : 'smtp';
+  const mailFrom = (process.env.MAIL_FROM || process.env.EMAIL_FROM || '').trim();
+
   return {
     port: Number.isFinite(port) && port > 0 ? port : 4000,
     publicBaseUrl: (process.env.PUBLIC_BASE_URL || `http://localhost:${port}`).replace(/\/+$/, ''),
@@ -107,13 +211,28 @@ export function loadServerConfig(overrides: Partial<ServerConfig> = {}): ServerC
       DEFAULT_CATEGORY_ADMIN_RANKS,
     ),
     allowedCorsOrigins,
+    roleApproverMap: parseRoleApproverMapEnv(),
+    defaultApprover: {
+      label: (process.env.DEFAULT_APPROVER_NAME || 'Workspace Approver').trim(),
+      emails: parseEmailList(process.env.DEFAULT_APPROVER_EMAIL),
+    },
+    approvalCcOwners: (process.env.APPROVAL_CC_OWNERS || 'false').toLowerCase() === 'true',
+    approvalCcDevelopers: (process.env.APPROVAL_CC_DEVELOPERS || 'false').toLowerCase() === 'true',
+    emailProvider,
     smtp: {
       host: (process.env.SMTP_HOST || '').trim(),
       port: Number(process.env.SMTP_PORT || 587),
       secure: (process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
       user: (process.env.SMTP_USER || '').trim(),
       pass: (process.env.SMTP_PASS || '').trim(),
-      from: (process.env.MAIL_FROM || '').trim(),
+      from: mailFrom,
+    },
+    gmailApi: {
+      clientId: (process.env.GMAIL_CLIENT_ID || '').trim(),
+      clientSecret: (process.env.GMAIL_CLIENT_SECRET || '').trim(),
+      refreshToken: (process.env.GMAIL_REFRESH_TOKEN || '').trim(),
+      senderEmail: normalizeEmail(process.env.GMAIL_SENDER_EMAIL || ''),
+      from: mailFrom,
     },
     ...overrides,
   };
