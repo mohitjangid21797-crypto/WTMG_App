@@ -99,15 +99,22 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     bool allDevices = false,
   }) async {
     final navigator = Navigator.of(context);
+    final isDemo = appState.isDemoMode;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        title: Text(allDevices ? 'Sign Out All Devices?' : 'Sign Out?'),
+        title: Text(
+          isDemo
+              ? 'Exit Demo Mode?'
+              : (allDevices ? 'Sign Out All Devices?' : 'Sign Out?'),
+        ),
         content: Text(
-          allDevices
-              ? 'This revokes all active sessions for your account across every device while keeping your saved workspace server URL.'
-              : 'Your secure session token and cached user data will be cleared from this device while keeping the workspace server address.',
+          isDemo
+              ? 'This clears the local demo preview from memory and returns to the login screen without affecting any server account.'
+              : (allDevices
+                  ? 'This revokes all active sessions for your account across every device while keeping your saved workspace server URL.'
+                  : 'Your secure session token and cached user data will be cleared from this device while keeping the workspace server address.'),
         ),
         actions: [
           TextButton(
@@ -116,7 +123,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Sign Out'),
+            child: Text(isDemo ? 'Exit Demo' : 'Sign Out'),
           ),
         ],
       ),
@@ -194,14 +201,22 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                       runSpacing: 8,
                       children: [
                         StatusChip(
-                          label: appState.accountState.label,
-                          color: appState.isOfflineCached ? warning : success,
+                          label: appState.isDemoMode
+                              ? 'Local Demo (Unauthenticated)'
+                              : appState.accountState.label,
+                          color: appState.isDemoMode || appState.isOfflineCached
+                              ? warning
+                              : success,
                         ),
                         StatusChip(
-                          label: user.emailVerified
-                              ? 'Email Verified'
-                              : 'Email Unverified',
-                          color: user.emailVerified ? success : warning,
+                          label: appState.isDemoMode
+                              ? 'Details Unverified'
+                              : (user.emailVerified
+                                  ? 'Email Verified'
+                                  : 'Email Unverified'),
+                          color: !appState.isDemoMode && user.emailVerified
+                              ? success
+                              : warning,
                         ),
                         StatusChip(
                           label: 'Rank: ${user.academicRank.label}',
@@ -217,9 +232,11 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      isServerMode
-                          ? 'Server: ${appState.serverUrl}'
-                          : 'Mode: Local offline workspace (server features inactive)',
+                      appState.isDemoMode
+                          ? 'Mode: Local demo session (not authenticated, no server connected)'
+                          : (isServerMode
+                              ? 'Server: ${appState.serverUrl}'
+                              : 'Mode: Local offline workspace (server features inactive)'),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.mutedText(isDark),
                       ),
@@ -349,14 +366,18 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                     ListTile(
                       leading: Icon(Icons.logout_rounded, color: danger),
                       title: Text(
-                        'Sign Out on This Device',
+                        appState.isDemoMode
+                            ? 'Exit Demo Mode'
+                            : 'Sign Out on This Device',
                         style: TextStyle(
                           color: danger,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      subtitle: const Text(
-                        'Clears secure token and cached user data while keeping the server address.',
+                      subtitle: Text(
+                        appState.isDemoMode
+                            ? 'Clears the local demo preview and returns to the login screen.'
+                            : 'Clears secure token and cached user data while keeping the server address.',
                       ),
                       onTap: () => _confirmSignOut(context, appState),
                     ),

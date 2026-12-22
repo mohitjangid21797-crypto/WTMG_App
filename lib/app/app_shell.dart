@@ -258,6 +258,55 @@ class _AppShellState extends State<AppShell> {
     final showAdminNav = appState.canAccessGroupAdmin;
 
     Widget wrapWithOfflineBanner(Widget child) {
+      if (appState.isDemoMode) {
+        return Column(
+          children: [
+            Material(
+              color: AppColors.warning(isDark).withAlpha(isDark ? 36 : 26),
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.visibility_outlined,
+                        size: 16,
+                        color: AppColors.warning(isDark),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Local demo mode · Not an authenticated session',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: AppColors.warning(isDark),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        onPressed: () {
+                          setState(() => _selectedIndex = 0);
+                          appState.exitDemoMode();
+                        },
+                        child: const Text('Exit Demo'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Expanded(child: child),
+          ],
+        );
+      }
       if (!appState.isOfflineCached) return child;
       return Column(
         children: [

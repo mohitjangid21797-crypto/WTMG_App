@@ -110,8 +110,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         'Account',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      subtitle: const Text(
-                        'Verified session, password, email & sign out',
+                      subtitle: Text(
+                        appState.isDemoMode
+                            ? 'Local demo session, details & exit demo'
+                            : 'Verified session, password, email & sign out',
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context)

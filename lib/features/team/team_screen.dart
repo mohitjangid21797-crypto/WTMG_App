@@ -234,7 +234,8 @@ class TeamScreen extends StatelessWidget {
     final usersById = appState.userState.usersById;
     final currentUserId = appState.userState.currentUser.id;
     final canManageMembers =
-        appState.isLocalWorkspaceMode || appState.canManageUsersOrApprovals;
+        (!appState.isDemoMode && appState.isLocalWorkspaceMode) ||
+            appState.canManageUsersOrApprovals;
 
     String mentorSummary(AppUser user) {
       final links = <String>[];

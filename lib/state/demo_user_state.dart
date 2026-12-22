@@ -101,6 +101,65 @@ class DemoUserState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Initializes a local-only, unauthenticated demo user for exploring the
+  /// dashboard without a configured workspace server.
+  /// Never marks the user as verified/approved and never grants admin roles.
+  void initializeDemoUser({
+    String? displayName,
+    String? email,
+    AcademicRank? academicRank,
+  }) {
+    final cleanedEmail = (email ?? '').trim().toLowerCase();
+    final effectiveEmail =
+        cleanedEmail.isNotEmpty ? cleanedEmail : 'demo.researcher@local.demo';
+
+    final cleanedName = (displayName ?? '').trim();
+    final derivedFromEmail = cleanedEmail.contains('@')
+        ? cleanedEmail
+            .split('@')
+            .first
+            .split(RegExp(r'[._\-+]+'))
+            .where((part) => part.isNotEmpty)
+            .map((part) => part[0].toUpperCase() + part.substring(1))
+            .join(' ')
+        : '';
+    final effectiveName = cleanedName.isNotEmpty
+        ? cleanedName
+        : (derivedFromEmail.isNotEmpty ? derivedFromEmail : 'Demo Researcher');
+
+    final effectiveRank = academicRank ?? AcademicRank.other;
+    const id = 'usr-demo-local';
+
+    final demoUser = AppUser(
+      id: id,
+      displayName: effectiveName,
+      emailPlaceholder: effectiveEmail,
+      academicRank: effectiveRank,
+      requestedAcademicRank: effectiveRank,
+      adminRoles: const [],
+      avatarColor: avatarPalette.first,
+      supervisorIds: const [],
+      researchFocus: 'Local demo preview (unauthenticated)',
+      accountStatus: AccountState.signedOut,
+      approvalStatus: ApprovalDecisionStatus.pending,
+      emailVerified: false,
+      isOwner: false,
+      isDeveloper: false,
+      isCategoryAdmin: false,
+    );
+
+    _users = [demoUser];
+    _currentUserId = id;
+    _approvals = const [];
+    _groupDetails = DemoData.initialGroupDetails.copyWith(
+      groupName: 'Demo Workspace (Local)',
+      institution: 'Local Preview',
+      department: 'No workspace server connected',
+      workspaceEmail: '',
+    );
+    notifyListeners();
+  }
+
   /// Applies the authenticated server user and active directory snapshot.
   void applyServerUserSession({
     required AppUser currentUser,

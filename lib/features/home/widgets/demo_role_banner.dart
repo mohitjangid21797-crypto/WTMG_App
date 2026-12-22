@@ -34,14 +34,18 @@ class DemoRoleBanner extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Signed-In Account & Capabilities',
+                appState.isDemoMode
+                    ? 'Local Demo Session'
+                    : 'Signed-In Account & Capabilities',
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Academic rank and administrative capabilities are enforced by the workspace server and cannot be changed locally.',
+                appState.isDemoMode
+                    ? 'Local demo mode is not an authenticated workspace session. Entered details are unverified and no admin privileges are granted.'
+                    : 'Academic rank and administrative capabilities are enforced by the workspace server and cannot be changed locally.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: AppColors.mutedText(isDark),
                 ),
@@ -73,8 +77,10 @@ class DemoRoleBanner extends StatelessWidget {
                       runSpacing: 8,
                       children: [
                         StatusChip(
-                          label: appState.accountState.label,
-                          color: appState.isOfflineCached
+                          label: appState.isDemoMode
+                              ? 'Local Demo (Unauthenticated)'
+                              : appState.accountState.label,
+                          color: appState.isDemoMode || appState.isOfflineCached
                               ? AppColors.warning(isDark)
                               : AppColors.success(isDark),
                         ),
@@ -164,7 +170,7 @@ class DemoRoleBanner extends StatelessWidget {
 
     final isDark = theme.brightness == Brightness.dark;
     final accent = AppColors.accent(isDark);
-    final statusColor = appState.isOfflineCached
+    final statusColor = appState.isDemoMode || appState.isOfflineCached
         ? AppColors.warning(isDark)
         : accent;
 
@@ -243,17 +249,23 @@ class DemoRoleBanner extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  appState.isOfflineCached
-                      ? Icons.cloud_off_rounded
-                      : Icons.verified_user_outlined,
+                  appState.isDemoMode
+                      ? Icons.visibility_outlined
+                      : (appState.isOfflineCached
+                          ? Icons.cloud_off_rounded
+                          : Icons.verified_user_outlined),
                   size: 14,
                   color: statusColor,
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  appState.isOfflineCached
-                      ? 'Offline'
-                      : (appState.isLocalWorkspaceMode ? 'Local' : 'Verified'),
+                  appState.isDemoMode
+                      ? 'Demo'
+                      : (appState.isOfflineCached
+                          ? 'Offline'
+                          : (appState.isLocalWorkspaceMode
+                              ? 'Local'
+                              : 'Verified')),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: statusColor,
                     fontWeight: FontWeight.w700,

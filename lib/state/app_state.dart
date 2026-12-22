@@ -51,6 +51,8 @@ class AppState extends ChangeNotifier {
   bool _isBootstrapping = false;
   bool _isSyncing = false;
   bool _isLocalWorkspaceMode = false;
+  bool _isDemoMode = false;
+  String _savedServerUrlBeforeDemo = '';
   String? _statusMessage;
   String? _pendingEmail;
   AcademicRank? _pendingRequestedRank;
@@ -67,10 +69,13 @@ class AppState extends ChangeNotifier {
   bool get isBootstrapping => _isBootstrapping;
   bool get isSyncing => _isSyncing;
   bool get isLocalWorkspaceMode => _isLocalWorkspaceMode;
+  bool get isDemoMode => _isDemoMode;
   bool get isServerConfigured =>
-      _serverUrl.trim().isNotEmpty && _serverUrl != localModeServerMarker;
+      !_isDemoMode &&
+      _serverUrl.trim().isNotEmpty &&
+      _serverUrl != localModeServerMarker;
   bool get hasWorkspaceConfigured =>
-      isServerConfigured || _isLocalWorkspaceMode;
+      isServerConfigured || _isLocalWorkspaceMode || _isDemoMode;
   String get workspaceAccountEmail {
     final configured = userState.groupDetails.workspaceEmail.trim();
     if (configured.isNotEmpty) return configured;
@@ -90,20 +95,24 @@ class AppState extends ChangeNotifier {
 
   bool get isWorkspaceUnlocked =>
       userState.hasUsers &&
-      (_accountState == AccountState.approved ||
+      (_isDemoMode ||
+          _accountState == AccountState.approved ||
           _accountState == AccountState.offlineCached);
 
   /// Only server-verified accounts with an authorized admin role (Owner,
   /// Developer, or server-derived PhD Category Admin) may access Group Admin.
   bool get canAccessGroupAdmin {
-    if (!isWorkspaceUnlocked || _isLocalWorkspaceMode || !isServerConfigured) {
+    if (_isDemoMode ||
+        !isWorkspaceUnlocked ||
+        _isLocalWorkspaceMode ||
+        !isServerConfigured) {
       return false;
     }
     return userState.currentUser.hasAnyAdminRole;
   }
 
   bool get canManageCategories {
-    if (!isWorkspaceUnlocked) return false;
+    if (!isWorkspaceUnlocked || _isDemoMode) return false;
     if (_isLocalWorkspaceMode) return true;
     return userState.currentUser.hasAdminRole(AdminRole.categoryAdmin);
   }
@@ -273,6 +282,8 @@ class AppState extends ChangeNotifier {
     final cleaned = rawUrl.trim().replaceAll(RegExp(r'/+$'), '');
     _serverUrl = cleaned;
     _isLocalWorkspaceMode = false;
+    _isDemoMode = false;
+    _savedServerUrlBeforeDemo = '';
     await _storage.writeServerUrl(cleaned);
     notifyListeners();
   }
@@ -281,11 +292,72 @@ class AppState extends ChangeNotifier {
     final cleaned = rawUrl.trim().replaceAll(RegExp(r'/+$'), '');
     _serverUrl = cleaned;
     _isLocalWorkspaceMode = false;
+    _isDemoMode = false;
+    _savedServerUrlBeforeDemo = '';
     _statusMessage = null;
     if (_sessionToken == null) {
       _accountState = AccountState.signedOut;
     }
     await _storage.writeServerUrl(cleaned);
+    notifyListeners();
+  }
+
+  /// Enters a purely local, in-memory demo dashboard session without contacting
+  /// any workspace server, persisting fake credentials, or granting admin access.
+  void enterDemoDashboard({
+    String? displayName,
+    String? email,
+    AcademicRank? academicRank,
+  }) {
+    if (!_isDemoMode) {
+      _savedServerUrlBeforeDemo = _serverUrl;
+    }
+    _isDemoMode = true;
+    _isLocalWorkspaceMode = true;
+    _serverUrl = '';
+    _sessionToken = null;
+    _accountState = AccountState.signedOut;
+    _statusMessage = null;
+    _auditLogs = const [];
+    _systemStatus = const {};
+
+    userState.initializeDemoUser(
+      displayName: displayName,
+      email: email,
+      academicRank: academicRank,
+    );
+    taskState.replaceState(tasks: const [], comments: const []);
+    listState.replaceState(
+      lists: const [],
+      categories: const [],
+      projects: const [],
+    );
+    notificationState.reset();
+    notifyListeners();
+  }
+
+  /// Exits local demo mode, clears in-memory demo data, restores any prior
+  /// configured server URL, and returns to the login screen.
+  void exitDemoMode() {
+    if (!_isDemoMode) return;
+    _serverUrl = _savedServerUrlBeforeDemo;
+    _savedServerUrlBeforeDemo = '';
+    _isDemoMode = false;
+    _isLocalWorkspaceMode = false;
+    _sessionToken = null;
+    _accountState = AccountState.signedOut;
+    _statusMessage = null;
+    _auditLogs = const [];
+    _systemStatus = const {};
+
+    userState.clearSessionUsers();
+    taskState.replaceState(tasks: const [], comments: const []);
+    listState.replaceState(
+      lists: const [],
+      categories: const [],
+      projects: const [],
+    );
+    notificationState.reset();
     notifyListeners();
   }
 
@@ -298,6 +370,8 @@ class AppState extends ChangeNotifier {
     required String institution,
     required String department,
   }) async {
+    _isDemoMode = false;
+    _savedServerUrlBeforeDemo = '';
     _isLocalWorkspaceMode = true;
     _serverUrl = '';
     _sessionToken = null;
@@ -338,6 +412,8 @@ class AppState extends ChangeNotifier {
     }
 
     _serverUrl = candidateServer;
+    _isDemoMode = false;
+    _savedServerUrlBeforeDemo = '';
     _isLocalWorkspaceMode = false;
     await _storage.writeServerUrl(candidateServer);
 
@@ -703,6 +779,10 @@ class AppState extends ChangeNotifier {
     bool allDevices = false,
     bool clearServerUrl = false,
   }) async {
+    if (_isDemoMode) {
+      exitDemoMode();
+      return;
+    }
     final token = _sessionToken;
     final srv = _serverUrl;
     if (isServerConfigured && token != null && token.isNotEmpty) {
@@ -722,6 +802,8 @@ class AppState extends ChangeNotifier {
       _serverUrl = '';
     }
     _isLocalWorkspaceMode = false;
+    _isDemoMode = false;
+    _savedServerUrlBeforeDemo = '';
     _accountState = AccountState.signedOut;
     _statusMessage = null;
     _auditLogs = const [];
@@ -1070,6 +1152,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _persistWorkspaceCache() async {
+    if (_isDemoMode) return;
     try {
       if (!userState.hasUsers) return;
       await _storage.writeCachedWorkspaceJson(exportWorkspaceJson());
@@ -1486,6 +1569,8 @@ class AppState extends ChangeNotifier {
     _serverUrl = '';
     _sessionToken = null;
     _isLocalWorkspaceMode = false;
+    _isDemoMode = false;
+    _savedServerUrlBeforeDemo = '';
     _accountState = AccountState.signedOut;
     _statusMessage = null;
     _auditLogs = const [];
