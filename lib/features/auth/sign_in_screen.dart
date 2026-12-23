@@ -307,28 +307,6 @@ class _SignInScreenState extends State<SignInScreen> {
     }
   }
 
-  void _handleEnterDemo(AppState appState) {
-    final name = _nameController.text.trim();
-    final email = _emailController.text.trim();
-    final role = _selectedRank;
-
-    _passwordController.clear();
-    setState(() {
-      _errorText = null;
-      _infoText = null;
-    });
-
-    appState.enterDemoDashboard(
-      displayName: name.isEmpty ? null : name,
-      email: email.isEmpty ? null : email,
-      academicRank: role,
-    );
-
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
@@ -799,51 +777,6 @@ class _SignInScreenState extends State<SignInScreen> {
                                 child: const Text('Verify Email'),
                               ),
                             ],
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Divider(
-                                  height: 1,
-                                  color: AppColors.border(isDark),
-                                ),
-                              ),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
-                                child: Text(
-                                  'or preview locally',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: AppColors.mutedText(isDark),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: Divider(
-                                  height: 1,
-                                  color: AppColors.border(isDark),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            onPressed: (_submitting || _googleSubmitting)
-                                ? null
-                                : () => _handleEnterDemo(appState),
-                            icon: const Icon(Icons.visibility_outlined),
-                            label: const Text('Enter Demo Dashboard'),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Local demo mode uses entered details (or demo defaults) without a workspace server. It is not an authenticated session, does not verify your details, and grants no admin privileges.',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: AppColors.mutedText(isDark),
-                              height: 1.35,
-                            ),
-                            textAlign: TextAlign.center,
                           ),
                         ],
                       ),
