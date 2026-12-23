@@ -4,6 +4,7 @@ import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/models/account_status.dart';
+import '../../data/services/apps_script_auth_service.dart';
 import '../../state/app_state.dart';
 
 class PendingApprovalScreen extends StatefulWidget {
@@ -33,7 +34,10 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
           _statusNote = res.message;
         }
       });
-      if (res.isApproved && Navigator.of(context).canPop()) {
+      if ((res.isApproved ||
+              res.isRejected ||
+              res.status == GoogleAuthStatus.roleRequired) &&
+          Navigator.of(context).canPop()) {
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
       return;
@@ -208,11 +212,14 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(
-                  onPressed: () {
-                    appState.signOut();
-                    Navigator.of(context)
-                        .pushReplacementNamed(RouteNames.authSignIn);
-                  },
+                  onPressed: _checking
+                      ? null
+                      : () async {
+                          final navigator = Navigator.of(context);
+                          await appState.signOut();
+                          if (!mounted) return;
+                          navigator.pushReplacementNamed(RouteNames.authSignIn);
+                        },
                   child: const Text('Sign In / Use Different Account'),
                 ),
               ],

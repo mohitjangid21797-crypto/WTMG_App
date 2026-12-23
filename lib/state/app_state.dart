@@ -58,6 +58,7 @@ class AppState extends ChangeNotifier {
   bool _isDemoMode = false;
   bool _isGoogleAppsScriptMode = false;
   bool _isGoogleAppsScriptPending = false;
+  bool _lastAuthWasGoogleAppsScript = false;
   String _pendingRequestId = '';
   String _savedServerUrlBeforeDemo = '';
   String? _statusMessage;
@@ -570,6 +571,12 @@ class AppState extends ChangeNotifier {
       statusOnly: statusOnly,
     );
     _applyGoogleAppsScriptResult(result);
+    if (result.isApproved ||
+        result.isPending ||
+        result.isRejected ||
+        result.code == 'NOT_REGISTERED') {
+      await _storage.deleteSessionToken();
+    }
     notifyListeners();
     return result;
   }
@@ -589,7 +596,6 @@ class AppState extends ChangeNotifier {
         result.status == GoogleAuthStatus.configurationError ||
         result.status == GoogleAuthStatus.networkError ||
         result.status == GoogleAuthStatus.platformUnsupported ||
-        result.status == GoogleAuthStatus.roleRequired ||
         result.status == GoogleAuthStatus.error) {
       if (result.email.isNotEmpty) {
         _pendingEmail = result.email;
@@ -598,9 +604,36 @@ class AppState extends ChangeNotifier {
       return;
     }
 
+    if (result.status == GoogleAuthStatus.roleRequired) {
+      _lastAuthWasGoogleAppsScript = true;
+      _isGoogleAppsScriptMode = false;
+      _isGoogleAppsScriptPending = false;
+      if (result.code == 'NOT_REGISTERED') {
+        _pendingRequestId = '';
+        _accountState = AccountState.signedOut;
+        userState.clearSessionUsers();
+      }
+      if (result.email.isNotEmpty) {
+        _pendingEmail = result.email;
+      }
+      _statusMessage = result.message;
+      return;
+    }
+
+    if (result.isApproved && result.user == null) {
+      _isGoogleAppsScriptMode = false;
+      _isGoogleAppsScriptPending = false;
+      _accountState = AccountState.signedOut;
+      _statusMessage =
+          'Approval response was missing verified user profile details.';
+      userState.clearSessionUsers();
+      return;
+    }
+
     _isDemoMode = false;
     _savedServerUrlBeforeDemo = '';
     _isLocalWorkspaceMode = false;
+    _lastAuthWasGoogleAppsScript = true;
     _sessionToken = null;
     _pendingEmail = result.email.isNotEmpty ? result.email : _pendingEmail;
     _pendingMobileNumber =
@@ -631,6 +664,7 @@ class AppState extends ChangeNotifier {
         categories: const [],
         projects: const [],
       );
+      notificationState.reset();
       _lastSyncedAt = DateTime.now();
       return;
     }
@@ -643,10 +677,19 @@ class AppState extends ChangeNotifier {
       return;
     }
 
-    // Pending approval — strictly block dashboard entry.
+    if (result.isPending) {
+      // Pending approval — strictly block dashboard entry.
+      _isGoogleAppsScriptMode = false;
+      _isGoogleAppsScriptPending = true;
+      _accountState = AccountState.approvalPending;
+      userState.clearSessionUsers();
+      return;
+    }
+
+    // Fail closed for any unexpected outcome.
     _isGoogleAppsScriptMode = false;
-    _isGoogleAppsScriptPending = true;
-    _accountState = AccountState.approvalPending;
+    _isGoogleAppsScriptPending = false;
+    _accountState = AccountState.signedOut;
     userState.clearSessionUsers();
   }
 
@@ -983,7 +1026,9 @@ class AppState extends ChangeNotifier {
       exitDemoMode();
       return;
     }
-    final wasGoogleMode = _isGoogleAppsScriptMode || _isGoogleAppsScriptPending;
+    final wasGoogleMode = _isGoogleAppsScriptMode ||
+        _isGoogleAppsScriptPending ||
+        _lastAuthWasGoogleAppsScript;
     final token = _sessionToken;
     final srv = _serverUrl;
     if (wasGoogleMode) {
@@ -1009,6 +1054,7 @@ class AppState extends ChangeNotifier {
     _isDemoMode = false;
     _isGoogleAppsScriptMode = false;
     _isGoogleAppsScriptPending = false;
+    _lastAuthWasGoogleAppsScript = false;
     _savedServerUrlBeforeDemo = '';
     _accountState = AccountState.signedOut;
     _statusMessage = null;

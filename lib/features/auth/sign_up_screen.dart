@@ -24,7 +24,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   AcademicRank _selectedRank = AcademicRank.mtech;
   bool _obscurePassword = true;
   String? _errorText;
+  String? _infoText;
   bool _submitting = false;
+  bool _googleSubmitting = false;
 
   static final RegExp _emailRegex = RegExp(
     r'^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$',
@@ -72,20 +74,24 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _handleGoogleSignUp(AppState appState) async {
-    if (_submitting) return;
+    if (_submitting || _googleSubmitting) return;
     final mobile = _mobileController.text.trim();
     if (mobile.isNotEmpty) {
       final digits = mobile.replaceAll(RegExp(r'\D'), '');
       if (!RegExp(r'^[+\d\s\-()]{7,24}$').hasMatch(mobile) ||
           digits.length < 7 ||
           digits.length > 15) {
-        setState(() => _errorText = 'Enter a valid mobile number (7-15 digits).');
+        setState(() {
+          _errorText = 'Enter a valid mobile number (7-15 digits).';
+          _infoText = null;
+        });
         return;
       }
     }
     setState(() {
       _errorText = null;
-      _submitting = true;
+      _infoText = null;
+      _googleSubmitting = true;
     });
     final res = await appState.signInWithGoogleAppsScript(
       requestedRole: _selectedRank,
@@ -93,22 +99,50 @@ class _SignUpScreenState extends State<SignUpScreen> {
       note: _noteController.text.trim(),
     );
     if (!mounted) return;
-    setState(() => _submitting = false);
-    if (res.status == GoogleAuthStatus.approved) {
-      if (Navigator.of(context).canPop()) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
-      return;
+    setState(() => _googleSubmitting = false);
+    switch (res.status) {
+      case GoogleAuthStatus.approved:
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
+        return;
+      case GoogleAuthStatus.pending:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res.message)),
+        );
+        Navigator.of(context)
+            .pushReplacementNamed(RouteNames.authPendingApproval);
+        return;
+      case GoogleAuthStatus.cancelled:
+        setState(() {
+          _errorText = null;
+          _infoText = res.message;
+        });
+        return;
+      case GoogleAuthStatus.roleRequired:
+        if (res.email.isNotEmpty) {
+          _emailController.text = res.email;
+        }
+        if (res.displayName.isNotEmpty &&
+            _nameController.text.trim().isEmpty) {
+          _nameController.text = res.displayName;
+        }
+        setState(() {
+          _infoText = null;
+          _errorText = res.message;
+        });
+        return;
+      case GoogleAuthStatus.rejected:
+      case GoogleAuthStatus.configurationError:
+      case GoogleAuthStatus.networkError:
+      case GoogleAuthStatus.platformUnsupported:
+      case GoogleAuthStatus.error:
+        setState(() {
+          _infoText = null;
+          _errorText = res.message;
+        });
+        return;
     }
-    if (res.status == GoogleAuthStatus.pending) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res.message)),
-      );
-      Navigator.of(context)
-          .pushReplacementNamed(RouteNames.authPendingApproval);
-      return;
-    }
-    setState(() => _errorText = res.message);
   }
 
   @override
@@ -283,9 +317,21 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       ),
                     ),
                   ],
+                  if (_infoText != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _infoText!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.success(isDark),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   FilledButton(
-                    onPressed: _submitting ? null : () => _submit(appState),
+                    onPressed: (_submitting || _googleSubmitting)
+                        ? null
+                        : () => _submit(appState),
                     child: Text(
                       _submitting
                           ? 'Submitting Request...'
@@ -294,15 +340,30 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
-                    onPressed:
-                        _submitting ? null : () => _handleGoogleSignUp(appState),
-                    icon: const Icon(Icons.account_circle_outlined),
-                    label: const Text('Continue with Google'),
+                    onPressed: (_submitting || _googleSubmitting)
+                        ? null
+                        : () => _handleGoogleSignUp(appState),
+                    icon: _googleSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                            ),
+                          )
+                        : const Icon(Icons.account_circle_outlined),
+                    label: Text(
+                      _googleSubmitting
+                          ? 'Verifying with Google...'
+                          : 'Continue with Google',
+                    ),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
-                    onPressed: () => Navigator.of(context)
-                        .pushReplacementNamed(RouteNames.authSignIn),
+                    onPressed: (_submitting || _googleSubmitting)
+                        ? null
+                        : () => Navigator.of(context)
+                            .pushReplacementNamed(RouteNames.authSignIn),
                     child: const Text('Back to Sign In'),
                   ),
                 ],

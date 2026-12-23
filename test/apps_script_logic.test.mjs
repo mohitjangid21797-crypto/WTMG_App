@@ -493,4 +493,29 @@ describe('WTMG Google Apps Script + Sheets Auth Backend', () => {
     assert.equal(fRes.approvalEmailStatus, 'failed');
     assert.match(fRes.message, /failed/i);
   });
+
+  it('returns UNREGISTERED on checkStatus and ROLE_REQUIRED on googleAuth for new users without creating a row', () => {
+    const env = createMockGasEnv({
+      props: baseProps(),
+      tokenInfoHandler: makeTokenVerifier(),
+    });
+    env.ctx.setupSpreadsheet();
+
+    const checkRes = env.postJson({
+      action: 'checkStatus',
+      idToken: makeFakeToken('sub-meera'),
+    });
+    assert.equal(checkRes.ok, true);
+    assert.equal(checkRes.code, 'NOT_REGISTERED');
+    assert.equal(checkRes.status, 'UNREGISTERED');
+    assert.equal(env.sheets.get('SignupRequests').rows.length, 1);
+
+    const noRoleRes = env.postJson({
+      action: 'googleAuth',
+      idToken: makeFakeToken('sub-meera'),
+    });
+    assert.equal(noRoleRes.ok, false);
+    assert.equal(noRoleRes.code, 'ROLE_REQUIRED');
+    assert.equal(env.sheets.get('SignupRequests').rows.length, 1);
+  });
 });

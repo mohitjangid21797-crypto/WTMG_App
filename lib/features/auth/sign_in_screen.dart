@@ -208,6 +208,15 @@ class _SignInScreenState extends State<SignInScreen> {
   Future<void> _handleGoogleSignIn(AppState appState) async {
     if (_submitting || _googleSubmitting) return;
 
+    if (_isSignUpMode && _selectedRank == null) {
+      setState(() {
+        _errorText =
+            'Please select your academic role before submitting your Google sign-up request.';
+        _infoText = null;
+      });
+      return;
+    }
+
     final mobileErr = _isSignUpMode ? _validateMobile(_mobileController.text) : null;
     if (mobileErr != null) {
       setState(() {
@@ -425,7 +434,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   child: _AuthModeTab(
                                     label: 'Login',
                                     selected: !_isSignUpMode,
-                                    onTap: _submitting
+                                    onTap: (_submitting || _googleSubmitting)
                                         ? null
                                         : () => setState(() {
                                               _isSignUpMode = false;
@@ -438,7 +447,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   child: _AuthModeTab(
                                     label: 'Sign Up',
                                     selected: _isSignUpMode,
-                                    onTap: _submitting
+                                    onTap: (_submitting || _googleSubmitting)
                                         ? null
                                         : () => setState(() {
                                               _isSignUpMode = true;
@@ -544,7 +553,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                   ),
                                 )
                                 .toList(),
-                            onChanged: _submitting
+                            onChanged: (_submitting || _googleSubmitting)
                                 ? null
                                 : (value) =>
                                     setState(() => _selectedRank = value),
@@ -638,7 +647,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           const SizedBox(height: 18),
                           if (!_isSignUpMode) ...[
                             FilledButton.icon(
-                              onPressed: _submitting
+                              onPressed: (_submitting || _googleSubmitting)
                                   ? null
                                   : () => _handleLogin(appState),
                               icon: _submitting
@@ -655,7 +664,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                             const SizedBox(height: 10),
                             OutlinedButton.icon(
-                              onPressed: _submitting
+                              onPressed: (_submitting || _googleSubmitting)
                                   ? null
                                   : () => _handleSignUp(appState),
                               icon: const Icon(Icons.person_add_alt_1_outlined),
@@ -663,7 +672,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                           ] else ...[
                             FilledButton.icon(
-                              onPressed: _submitting
+                              onPressed: (_submitting || _googleSubmitting)
                                   ? null
                                   : () => _handleSignUp(appState),
                               icon: _submitting
@@ -754,7 +763,7 @@ class _SignInScreenState extends State<SignInScreen> {
                             spacing: 6,
                             children: [
                               TextButton(
-                                onPressed: _submitting
+                                onPressed: (_submitting || _googleSubmitting)
                                     ? null
                                     : () => Navigator.of(context)
                                         .pushReplacementNamed(
@@ -763,7 +772,7 @@ class _SignInScreenState extends State<SignInScreen> {
                                 child: const Text('Reset Password'),
                               ),
                               TextButton(
-                                onPressed: _submitting
+                                onPressed: (_submitting || _googleSubmitting)
                                     ? null
                                     : () => Navigator.of(context)
                                         .pushReplacementNamed(
@@ -803,7 +812,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
-                            onPressed: _submitting
+                            onPressed: (_submitting || _googleSubmitting)
                                 ? null
                                 : () => _handleEnterDemo(appState),
                             icon: const Icon(Icons.visibility_outlined),

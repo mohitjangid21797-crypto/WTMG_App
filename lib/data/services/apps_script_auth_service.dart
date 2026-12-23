@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import '../models/academic_rank.dart';
@@ -71,6 +72,7 @@ class GoogleAuthFlowResult {
 /// - Sends ONLY the Google ID token (never passwords or client-trusted status/approver fields).
 /// - Only treats an account as approved when Apps Script explicitly returns `status: "APPROVED"`.
 /// - Follows Apps Script 301/302/303 echo redirects only on allowlisted Google HTTPS hosts.
+/// - Fails closed on unknown statuses, missing ID tokens, or invalid endpoint URLs.
 class AppsScriptAuthService {
   AppsScriptAuthService({
     String? scriptUrl,
@@ -93,9 +95,22 @@ class AppsScriptAuthService {
   static const String defaultClientId =
       String.fromEnvironment('WTMG_GOOGLE_CLIENT_ID');
 
+  static final RegExp _webAppUrlRegex = RegExp(
+    r'^https://script\.google\.com/(?:a/[^/]+/)?macros/s/[A-Za-z0-9_-]+/exec$',
+  );
+
   static const Set<String> _allowedRedirectHosts = {
     'script.google.com',
     'script.googleusercontent.com',
+  };
+
+  static const Set<String> _cancelCodes = {
+    'sign_in_canceled',
+    'sign_in_cancelled',
+    'popup_closed',
+    'popup_closed_by_user',
+    'canceled',
+    'cancelled',
   };
 
   final String scriptUrl;
@@ -119,28 +134,122 @@ class AppsScriptAuthService {
     }
   }
 
-  bool get isHttpsEndpointConfigured {
-    final uri = Uri.tryParse(scriptUrl);
-    return uri != null &&
-        uri.scheme == 'https' &&
-        uri.host.isNotEmpty &&
-        scriptUrl.isNotEmpty;
+  /// True only when [scriptUrl] is a valid Google Apps Script HTTPS `/exec` URL.
+  bool get isHttpsEndpointConfigured =>
+      scriptUrl.isNotEmpty && _webAppUrlRegex.hasMatch(scriptUrl);
+
+  bool get isConfigured {
+    if (!isPlatformSupported || !isHttpsEndpointConfigured) return false;
+    if (_injectedGoogleSignIn != null) return true;
+    if (kIsWeb) {
+      return _effectiveWebClientId.isNotEmpty;
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return serverClientId.isNotEmpty;
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      return clientId.isNotEmpty;
+    }
+    return false;
   }
 
-  bool get isConfigured => isHttpsEndpointConfigured;
+  String get _effectiveWebClientId =>
+      clientId.isNotEmpty ? clientId : serverClientId;
 
   GoogleSignIn _getGoogleSignIn() {
     if (_injectedGoogleSignIn != null) return _injectedGoogleSignIn!;
-    _googleSignInInstance ??= GoogleSignIn(
-      scopes: const ['openid', 'email', 'profile'],
-      clientId: clientId.isNotEmpty ? clientId : null,
-      serverClientId: (!kIsWeb &&
-              defaultTargetPlatform == TargetPlatform.android &&
-              serverClientId.isNotEmpty)
-          ? serverClientId
-          : null,
-    );
+    if (_googleSignInInstance != null) return _googleSignInInstance!;
+
+    if (kIsWeb) {
+      _googleSignInInstance = GoogleSignIn(
+        scopes: const ['openid', 'email', 'profile'],
+        clientId:
+            _effectiveWebClientId.isNotEmpty ? _effectiveWebClientId : null,
+      );
+    } else if (defaultTargetPlatform == TargetPlatform.android) {
+      // On Android, google_sign_in matches the Android OAuth client by
+      // package name + SHA-1 and requires `serverClientId` (the Web OAuth
+      // client ID) to issue an ID token. Do NOT pass `clientId` on Android.
+      _googleSignInInstance = GoogleSignIn(
+        scopes: const ['openid', 'email', 'profile'],
+        serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
+      );
+    } else {
+      // iOS / macOS use the platform OAuth client ID and may optionally supply
+      // `serverClientId` (Web client ID) for server audience consistency.
+      _googleSignInInstance = GoogleSignIn(
+        scopes: const ['openid', 'email', 'profile'],
+        clientId: clientId.isNotEmpty ? clientId : null,
+        serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
+      );
+    }
     return _googleSignInInstance!;
+  }
+
+  GoogleAuthFlowResult? _validatePlatformConfig() {
+    if (!isPlatformSupported) {
+      return const GoogleAuthFlowResult(
+        status: GoogleAuthStatus.platformUnsupported,
+        code: 'PLATFORM_UNSUPPORTED',
+        message:
+            'Google Sign-In is not natively supported on this desktop platform by google_sign_in 6.x. Use Android, iOS, macOS, or Web, or sign in with email/password.',
+      );
+    }
+
+    if (scriptUrl.isEmpty) {
+      return const GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'APPS_SCRIPT_URL_MISSING',
+        message:
+            'Google Apps Script endpoint is not configured. Rebuild with --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec.',
+      );
+    }
+
+    if (!isHttpsEndpointConfigured) {
+      return const GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'APPS_SCRIPT_URL_INVALID',
+        message:
+            'WTMG_APPS_SCRIPT_URL must be a deployed Google Apps Script HTTPS /exec URL (not /dev or HTTP).',
+      );
+    }
+
+    if (_injectedGoogleSignIn != null) return null;
+
+    if (kIsWeb && _effectiveWebClientId.isEmpty) {
+      return const GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'WEB_CLIENT_ID_MISSING',
+        message:
+            'Missing Web OAuth Client ID for Flutter Web. Rebuild with --dart-define=WTMG_GOOGLE_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com.',
+      );
+    }
+
+    if (!kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        serverClientId.isEmpty) {
+      return const GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'SERVER_CLIENT_ID_MISSING',
+        message:
+            'Missing Web OAuth Client ID for Android. Rebuild with --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com.',
+      );
+    }
+
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS) &&
+        clientId.isEmpty) {
+      return const GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'PLATFORM_CLIENT_ID_MISSING',
+        message:
+            'Missing iOS/macOS OAuth Client ID. Rebuild with --dart-define=WTMG_GOOGLE_CLIENT_ID=<IOS_OR_MACOS_CLIENT_ID>.apps.googleusercontent.com and configure the reversed URL scheme in Info.plist.',
+      );
+    }
+
+    return null;
   }
 
   /// Signs in with Google (interactive or silent), sends the verified Google ID
@@ -153,49 +262,43 @@ class AppsScriptAuthService {
     bool interactive = true,
     bool statusOnly = false,
   }) async {
-    if (!isPlatformSupported) {
-      return const GoogleAuthFlowResult(
-        status: GoogleAuthStatus.platformUnsupported,
-        code: 'PLATFORM_UNSUPPORTED',
-        message:
-            'Google Sign-In is not natively supported on this desktop platform by google_sign_in 6.x. Use Android, iOS, or Web, or sign in with email/password.',
-      );
-    }
-
-    if (!isHttpsEndpointConfigured) {
-      return const GoogleAuthFlowResult(
-        status: GoogleAuthStatus.configurationError,
-        code: 'APPS_SCRIPT_URL_MISSING',
-        message:
-            'Google Apps Script endpoint is not configured. Rebuild with --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/<ID>/exec.',
-      );
-    }
-
-    if (!kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.android &&
-        serverClientId.isEmpty &&
-        _injectedGoogleSignIn == null) {
-      return const GoogleAuthFlowResult(
-        status: GoogleAuthStatus.configurationError,
-        code: 'SERVER_CLIENT_ID_MISSING',
-        message:
-            'Missing Web OAuth Client ID for Android. Rebuild with --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com.',
-      );
-    }
+    final configError = _validatePlatformConfig();
+    if (configError != null) return configError;
 
     final googleSignIn = _getGoogleSignIn();
     GoogleSignInAccount? account;
+    bool usedSilent = false;
+
     try {
-      account = await googleSignIn.signInSilently();
+      if (statusOnly || !interactive) {
+        account = await googleSignIn.signInSilently();
+        usedSilent = account != null;
+      }
       if (account == null && interactive) {
         account = await googleSignIn.signIn();
+        usedSilent = false;
       }
+    } on PlatformException catch (e) {
+      final normalizedCode = e.code.trim().toLowerCase();
+      if (_cancelCodes.contains(normalizedCode)) {
+        return const GoogleAuthFlowResult(
+          status: GoogleAuthStatus.cancelled,
+          code: 'USER_CANCELLED',
+          message: 'Google sign-in was cancelled.',
+        );
+      }
+      return GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'GOOGLE_SIGN_IN_FAILED',
+        message:
+            'Google Sign-In failed (${e.code}). Check your OAuth client ID, Android SHA-1 fingerprint, Web authorized origins, or iOS/macOS URL scheme.',
+      );
     } on Exception catch (e) {
       return GoogleAuthFlowResult(
         status: GoogleAuthStatus.configurationError,
         code: 'GOOGLE_SIGN_IN_FAILED',
         message:
-            'Google Sign-In failed. Check your OAuth client ID, SHA-1 fingerprint (Android), or URL scheme (iOS). Details: $e',
+            'Google Sign-In failed. Check your OAuth configuration and try again. Details: $e',
       );
     }
 
@@ -209,38 +312,101 @@ class AppsScriptAuthService {
       );
     }
 
-    final GoogleSignInAuthentication auth;
-    try {
-      auth = await account.authentication;
-    } on Exception catch (e) {
-      return GoogleAuthFlowResult(
-        status: GoogleAuthStatus.error,
-        code: 'AUTH_TOKEN_ERROR',
-        message: 'Unable to retrieve Google authentication tokens: $e',
-      );
-    }
+    final tokenResult = await _readIdToken(account);
+    if (tokenResult.error != null) return tokenResult.error!;
 
-    final idToken = (auth.idToken ?? '').trim();
-    if (idToken.isEmpty) {
-      return const GoogleAuthFlowResult(
-        status: GoogleAuthStatus.configurationError,
-        code: 'ID_TOKEN_MISSING',
-        message:
-            'Google did not return an ID token. Verify WTMG_GOOGLE_SERVER_CLIENT_ID (Android) or Web/iOS OAuth client configuration.',
-      );
-    }
-
-    return submitIdToken(
-      idToken: idToken,
+    var backendResult = await submitIdToken(
+      idToken: tokenResult.idToken,
       requestedRole: requestedRole,
       mobileNumber: mobileNumber,
       note: note,
       statusOnly: statusOnly,
     );
+
+    // If a cached silent token expired on status refresh, re-prompt interactively once.
+    if (usedSilent &&
+        interactive &&
+        backendResult.code == 'TOKEN_EXPIRED') {
+      try {
+        await googleSignIn.signOut();
+        final freshAccount = await googleSignIn.signIn();
+        if (freshAccount == null) {
+          return const GoogleAuthFlowResult(
+            status: GoogleAuthStatus.cancelled,
+            code: 'USER_CANCELLED',
+            message: 'Google sign-in was cancelled.',
+          );
+        }
+        final freshToken = await _readIdToken(freshAccount);
+        if (freshToken.error != null) return freshToken.error!;
+        backendResult = await submitIdToken(
+          idToken: freshToken.idToken,
+          requestedRole: requestedRole,
+          mobileNumber: mobileNumber,
+          note: note,
+          statusOnly: statusOnly,
+        );
+      } on PlatformException catch (e) {
+        if (_cancelCodes.contains(e.code.trim().toLowerCase())) {
+          return const GoogleAuthFlowResult(
+            status: GoogleAuthStatus.cancelled,
+            code: 'USER_CANCELLED',
+            message: 'Google sign-in was cancelled.',
+          );
+        }
+        return GoogleAuthFlowResult(
+          status: GoogleAuthStatus.configurationError,
+          code: 'GOOGLE_SIGN_IN_FAILED',
+          message: 'Unable to refresh your Google sign-in token (${e.code}).',
+        );
+      } on Exception catch (e) {
+        return GoogleAuthFlowResult(
+          status: GoogleAuthStatus.error,
+          code: 'AUTH_TOKEN_ERROR',
+          message: 'Unable to refresh your Google sign-in token: $e',
+        );
+      }
+    }
+
+    return backendResult;
+  }
+
+  Future<({String idToken, GoogleAuthFlowResult? error})> _readIdToken(
+    GoogleSignInAccount account,
+  ) async {
+    final GoogleSignInAuthentication auth;
+    try {
+      auth = await account.authentication;
+    } on Exception catch (e) {
+      return (
+        idToken: '',
+        error: GoogleAuthFlowResult(
+          status: GoogleAuthStatus.error,
+          code: 'AUTH_TOKEN_ERROR',
+          message: 'Unable to retrieve Google authentication tokens: $e',
+        ),
+      );
+    }
+
+    final idToken = (auth.idToken ?? '').trim();
+    if (idToken.isEmpty) {
+      return (
+        idToken: '',
+        error: GoogleAuthFlowResult(
+          status: GoogleAuthStatus.configurationError,
+          code: 'ID_TOKEN_MISSING',
+          message: kIsWeb
+              ? 'Google did not return an ID token on Web. google_sign_in 6.x on Web may omit idToken during popup signIn(); use Android/iOS or a Google Identity Services button that emits an ID token.'
+              : 'Google did not return an ID token. Verify WTMG_GOOGLE_SERVER_CLIENT_ID (Android Web Client ID) and your OAuth client configuration.',
+        ),
+      );
+    }
+
+    return (idToken: idToken, error: null);
   }
 
   /// Sends a Google ID token directly to the Apps Script HTTPS endpoint.
-  /// Exposed for unit testing without launching native Google UI.
+  /// Matches the `apps-script/Code.gs` contract (`googleAuth` / `checkStatus`).
   Future<GoogleAuthFlowResult> submitIdToken({
     required String idToken,
     AcademicRank? requestedRole,
@@ -248,17 +414,34 @@ class AppsScriptAuthService {
     String note = '',
     bool statusOnly = false,
   }) async {
-    if (!isHttpsEndpointConfigured) {
+    if (scriptUrl.isEmpty) {
       return const GoogleAuthFlowResult(
         status: GoogleAuthStatus.configurationError,
         code: 'APPS_SCRIPT_URL_MISSING',
         message: 'Apps Script HTTPS URL is not configured.',
       );
     }
+    if (!isHttpsEndpointConfigured) {
+      return const GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'APPS_SCRIPT_URL_INVALID',
+        message:
+            'WTMG_APPS_SCRIPT_URL must be a deployed Google Apps Script HTTPS /exec URL.',
+      );
+    }
+
+    final trimmedToken = idToken.trim();
+    if (trimmedToken.isEmpty) {
+      return const GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'ID_TOKEN_MISSING',
+        message: 'A valid Google ID token is required.',
+      );
+    }
 
     final payload = <String, dynamic>{
       'action': statusOnly ? 'checkStatus' : 'googleAuth',
-      'idToken': idToken,
+      'idToken': trimmedToken,
       if (!statusOnly && requestedRole != null)
         'requestedRole': requestedRole.name,
       if (!statusOnly && mobileNumber.trim().isNotEmpty)
@@ -271,6 +454,12 @@ class AppsScriptAuthService {
       res = await _postFollowingSafeRedirect(
         Uri.parse(scriptUrl),
         jsonEncode(payload),
+      );
+    } on FormatException catch (e) {
+      return GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'UNSAFE_REDIRECT',
+        message: 'Blocked unexpected redirect from approval service: ${e.message}',
       );
     } on Exception catch (e) {
       return GoogleAuthFlowResult(
@@ -324,7 +513,7 @@ class AppsScriptAuthService {
     final approvedRank = _parseRank(decoded['approvedRole'] as String?);
 
     if (!ok) {
-      if (code == 'ROLE_REQUIRED') {
+      if (code == 'ROLE_REQUIRED' || code == 'NOT_REGISTERED') {
         return GoogleAuthFlowResult(
           status: GoogleAuthStatus.roleRequired,
           code: code,
@@ -332,7 +521,7 @@ class AppsScriptAuthService {
           displayName: displayName,
           message: message.isNotEmpty
               ? message
-              : 'Select your role to submit your first signup request.',
+              : 'Select your academic role to submit your first signup request.',
         );
       }
       if (code == 'CONFIG_ERROR') {
@@ -355,7 +544,16 @@ class AppsScriptAuthService {
 
     final backendStatus =
         (decoded['status'] as String? ?? '').trim().toUpperCase();
+
     if (backendStatus == 'APPROVED') {
+      if (email.isEmpty) {
+        return const GoogleAuthFlowResult(
+          status: GoogleAuthStatus.error,
+          code: 'INVALID_RESPONSE',
+          message:
+              'Approval response did not include a verified email address.',
+        );
+      }
       final effectiveRank = approvedRank ?? requestedRank ?? AcademicRank.other;
       final user = AppUser(
         id: requestId.isNotEmpty ? requestId : 'usr-google-$email',
@@ -421,26 +619,37 @@ class AppsScriptAuthService {
         displayName: displayName,
         message: message.isNotEmpty
             ? message
-            : 'Select your role to submit your signup request.',
+            : 'No signup request exists for this Google account yet. Select your role to submit a request.',
       );
     }
 
+    if (backendStatus == 'PENDING') {
+      return GoogleAuthFlowResult(
+        status: GoogleAuthStatus.pending,
+        code: 'PENDING',
+        requestId: requestId,
+        email: email,
+        displayName: displayName,
+        requestedRole: requestedRank,
+        mobileNumber: mobile,
+        assignedApproverLabel: approverLabel,
+        approvalEmailSent: approvalEmailSent,
+        approvalEmailStatus: approvalEmailStatus,
+        approvalEmailError: approvalEmailError,
+        isNewRequest: isNewRequest,
+        message: message.isNotEmpty
+            ? message
+            : 'Your signup request is pending administrator approval.',
+      );
+    }
+
+    // Fail closed on missing or unrecognized backend statuses.
     return GoogleAuthFlowResult(
-      status: GoogleAuthStatus.pending,
-      code: 'PENDING',
-      requestId: requestId,
-      email: email,
-      displayName: displayName,
-      requestedRole: requestedRank,
-      mobileNumber: mobile,
-      assignedApproverLabel: approverLabel,
-      approvalEmailSent: approvalEmailSent,
-      approvalEmailStatus: approvalEmailStatus,
-      approvalEmailError: approvalEmailError,
-      isNewRequest: isNewRequest,
+      status: GoogleAuthStatus.error,
+      code: 'UNKNOWN_STATUS',
       message: message.isNotEmpty
           ? message
-          : 'Your signup request is pending administrator approval.',
+          : 'Approval service returned an unrecognized status ("$backendStatus").',
     );
   }
 
@@ -465,7 +674,7 @@ class AppsScriptAuthService {
       if (redirectUri == null ||
           redirectUri.scheme != 'https' ||
           !_allowedRedirectHosts.contains(redirectUri.host)) {
-        throw const FormatException('Blocked unsafe redirect from Apps Script.');
+        throw const FormatException('Redirect host is not an allowlisted Google HTTPS host.');
       }
       res = await _client
           .get(redirectUri, headers: const {'Accept': 'application/json'})
