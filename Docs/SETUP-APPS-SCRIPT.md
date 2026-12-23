@@ -78,15 +78,16 @@ Confirm these are set in **Apps Script > Project Settings > Script Properties**:
 | `SPREADSHEET_ID` | Only if standalone | Leave blank if bound to the Google Sheet. |
 | `ROLE_APPROVER_MAP_JSON` | Recommended | Role-to-approver email mapping JSON for all 7 roles (see example below). |
 | `DEFAULT_APPROVER_NAME` / `DEFAULT_APPROVER_EMAIL` | Recommended | Fallback approver if a role is missing from the map. |
-| `OWNER_EMAILS` | Optional | Comma-separated owner emails allowed to decide any role. |
+| `OWNER_EMAILS` | **Required for resend** | Comma-separated owner emails allowed to decide any role and resend pending approval requests. |
+| `ADMIN_EMAILS` | Optional | Additional comma-separated administrator emails allowed to trigger `resendApprovalRequest`. |
 | `APPROVAL_TOKEN_TTL_HOURS` | Optional | Default `72` (clamped `1–168`). |
 
-Example `ROLE_APPROVER_MAP_JSON`:
+Example `ROLE_APPROVER_MAP_JSON` (multiple recipients supported per role):
 ```json
 {
   "professor": { "label": "Department Head", "emails": ["head@your-domain.edu"] },
   "postdoc": { "label": "PI Lead", "emails": ["pi@your-domain.edu"] },
-  "phd": { "label": "PhD Approver", "emails": ["phd.approver@your-domain.edu"] },
+  "phd": { "label": "PhD Approvers", "emails": ["anshulyadav.iitr@gmail.com", "reaquaflow@gmail.com"] },
   "mtech": { "label": "M.Tech Coordinator", "emails": ["mtech.coord@your-domain.edu"] },
   "projectStudent": { "label": "Project Supervisor", "emails": ["supervisor@your-domain.edu"] },
   "intern": { "label": "Lab Coordinator", "emails": ["coord@your-domain.edu"] },
@@ -94,7 +95,44 @@ Example `ROLE_APPROVER_MAP_JSON`:
 }
 ```
 
-> Make sure the Web App is deployed with **Execute as: Me** and **Who has access: Anyone**, and verify `GET <WEB_APP_URL>` returns `"configured": true`.
+> Make sure the Web App is deployed with **Execute as: Me** and **Who has access: Anyone**, and verify `GET <WEB_APP_URL>` returns `"configured": true` and `"version": "1.1.0"`.
+
+### 3.1 Admin Procedure: Resend a Pending Approval Request
+
+Use this procedure whenever you update `ROLE_APPROVER_MAP_JSON` or `DEFAULT_APPROVER_EMAIL` (for example, adding `reaquaflow@gmail.com`) and want to resend an existing `PENDING` request without creating a duplicate row.
+
+**Option A — Authenticated HTTPS `POST` (recommended for admin tools):**
+1. Ensure your admin email is listed in Script Properties `OWNER_EMAILS` or `ADMIN_EMAILS`.
+2. Obtain a valid Google OAuth ID token for that admin account (`aud` must match `ALLOWED_GOOGLE_CLIENT_IDS`).
+3. Send a `POST` request to your deployed `/exec` URL (`GET` is read-only and never resends):
+   ```bash
+   curl -L -X POST "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec" \
+     -H "Content-Type: text/plain; charset=utf-8" \
+     -d '{"action":"resendApprovalRequest","requestId":"req_xxxxxxxxxxxxxxxx","idToken":"<ADMIN_GOOGLE_ID_TOKEN>"}'
+   ```
+   - Never pass recipient or approver emails in the JSON body; the server rejects client-supplied recipient/status fields with `FORBIDDEN_FIELDS`.
+
+**Option B — Directly inside the Apps Script Editor (owner/admin convenience):**
+1. Open the Google Sheet > **Extensions > Apps Script**.
+2. Confirm your signed-in Google account email is listed in **Project Settings > Script Properties > `OWNER_EMAILS`** (or `ADMIN_EMAILS`).
+3. Copy the target `request_id` (e.g., `req_...`) from the `SignupRequests` tab (row must still be `PENDING`).
+4. Add a temporary function in the Apps Script editor (replace `<REQUEST_ID>` with the real ID):
+   ```javascript
+   function resendOnePendingRequest() {
+     var result = resendPendingRequestAsOwner('<REQUEST_ID>');
+     Logger.log(JSON.stringify(result, null, 2));
+   }
+   ```
+5. Select `resendOnePendingRequest` in the toolbar dropdown and click **Run**. Check the **Execution Log** for `"ok": true`, `"code": "RESENT"`, and the full `assignedApproverEmails` list.
+6. Remove the temporary `resendOnePendingRequest` wrapper if desired after running.
+
+**What resend guarantees:**
+- Only works for an existing row with `status = PENDING` (`REQUEST_NOT_FOUND` / `NOT_PENDING` otherwise).
+- Checks `MailApp` daily quota **before** invalidating older tokens so live links stay valid if quota is exhausted.
+- Invalidates all previous unused Approve/Reject tokens (`used_by = superseded_by_resend:<admin>`) before issuing fresh CSPRNG tokens (only SHA-256 hashes are stored).
+- Sends one email to **all** currently configured recipients for that role and updates `assigned_approver_emails`, `assigned_approver_label`, `approval_email_status`, `approval_email_error`, and `updated_at` in the existing row.
+- If `MailApp.sendEmail` fails, invalidates the newly issued unsent tokens and logs `approval_request_resend_failed` in `AuditLogs`.
+- Never writes raw tokens or ID tokens to Sheets or logs.
 
 ---
 

@@ -114,6 +114,14 @@ var FORBIDDEN_CLIENT_FIELDS = [
   'decided_at',
   'approvedRole',
   'approved_role',
+  'recipients',
+  'recipientEmails',
+  'recipient_emails',
+  'to',
+  'toEmail',
+  'to_email',
+  'toEmails',
+  'to_emails',
 ];
 
 var GOOGLE_TOKENINFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
@@ -172,7 +180,7 @@ function doGet(e) {
   return jsonResponse_({
     ok: true,
     service: 'wtmg-apps-script-auth',
-    version: '1.0.0',
+    version: '1.1.0',
     configured: cfg.allowedClientIds.length > 0 && isValidWebAppUrl_(cfg.webAppUrl),
     requireApproverGoogleOAuth: cfg.requireApproverGoogleOAuth,
   });
@@ -201,15 +209,53 @@ function doPost(e) {
     return jsonResponse_(result);
   }
 
+  if (action === 'resendApprovalRequest') {
+    return jsonResponse_(handleResendApprovalRequest_(payload));
+  }
+
   var errPayload = {
     ok: false,
     code: 'UNKNOWN_ACTION',
-    message: 'Unsupported action. Expected googleAuth, checkStatus, or confirmDecision.',
+    message: 'Unsupported action. Expected googleAuth, checkStatus, confirmDecision, or resendApprovalRequest.',
   };
   if (parsed.isFormPost) {
     return renderHtmlPage_('Invalid Request', '<p>' + escapeHtml_(errPayload.message) + '</p>', '#B42318');
   }
   return jsonResponse_(errPayload);
+}
+
+/**
+ * Manual Apps Script Editor helper for authorized owners/admins.
+ * Not exposed to doGet or doPost (HTTP callers MUST use POST action="resendApprovalRequest"
+ * with a verified Google ID token).
+ *
+ * Usage in Apps Script Editor:
+ *   function resendOne() {
+ *     Logger.log(JSON.stringify(resendPendingRequestAsOwner('req_xxxxxxxxxxxxxxxx'), null, 2));
+ *   }
+ */
+function resendPendingRequestAsOwner(requestId) {
+  var cfg = getConfig_();
+  var actorEmail = normalizeEmail_(Session.getActiveUser().getEmail());
+  if (!actorEmail || actorEmail.indexOf('@') === -1) {
+    return {
+      ok: false,
+      code: 'ADMIN_IDENTITY_UNAVAILABLE',
+      message: 'Could not determine the active Apps Script editor email. Use the authenticated POST endpoint with a verified Google ID token.',
+    };
+  }
+  if (!isAuthorizedAdminEmail_(actorEmail, cfg)) {
+    safeAuditLog_(null, 'unauthorized_resend_attempt', String(requestId || '').trim(), actorEmail, {
+      source: 'editor',
+      reason: 'not_in_admin_allowlist',
+    });
+    return {
+      ok: false,
+      code: 'UNAUTHORIZED_ADMIN',
+      message: 'Your Google account (' + actorEmail + ') is not listed in OWNER_EMAILS or ADMIN_EMAILS.',
+    };
+  }
+  return executeResendApproval_(requestId, actorEmail, cfg, 'editor');
 }
 
 // =============================================================================
@@ -405,6 +451,389 @@ function handleGoogleAuth_(payload, statusOnly) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function handleResendApprovalRequest_(payload) {
+  var cfg = getConfig_();
+  if (cfg.allowedClientIds.length === 0) {
+    return {
+      ok: false,
+      code: 'CONFIG_ERROR',
+      message: 'ALLOWED_GOOGLE_CLIENT_IDS is not configured in Apps Script Properties.',
+    };
+  }
+
+  var adminAllowlistCount = cfg.ownerEmails.length + cfg.adminEmails.length;
+  if (adminAllowlistCount === 0) {
+    return {
+      ok: false,
+      code: 'CONFIG_ERROR',
+      message: 'OWNER_EMAILS or ADMIN_EMAILS must be configured in Apps Script Properties before resending requests.',
+    };
+  }
+
+  var forbidden = findForbiddenFields_(payload);
+  if (forbidden.length > 0) {
+    safeAuditLog_(null, 'forbidden_fields_rejected', String(payload.requestId || '').trim(), '', {
+      action: 'resendApprovalRequest',
+      fields: forbidden,
+    });
+    return {
+      ok: false,
+      code: 'FORBIDDEN_FIELDS',
+      message: 'Client-supplied recipient, status, or approver fields are not allowed: ' + forbidden.join(', '),
+    };
+  }
+
+  var idToken = String(payload.idToken || '').trim();
+  if (!idToken) {
+    return {
+      ok: false,
+      code: 'ID_TOKEN_REQUIRED',
+      message: 'A valid administrator Google ID token is required to resend an approval request.',
+    };
+  }
+
+  var verified = verifyGoogleIdToken_(idToken, cfg.allowedClientIds);
+  if (!verified.ok) {
+    return verified;
+  }
+
+  var actorEmail = verified.email;
+  var requestId = String(payload.requestId || '').trim();
+  if (!isAuthorizedAdminEmail_(actorEmail, cfg)) {
+    safeAuditLog_(null, 'unauthorized_resend_attempt', requestId, actorEmail, {
+      source: 'post_api',
+      reason: 'not_in_admin_allowlist',
+    });
+    return {
+      ok: false,
+      code: 'UNAUTHORIZED_ADMIN',
+      message: 'This Google account is not authorized to resend approval requests.',
+    };
+  }
+
+  return executeResendApproval_(requestId, actorEmail, cfg, 'post_api');
+}
+
+function executeResendApproval_(rawRequestId, actorEmail, cfg, source) {
+  var requestId = String(rawRequestId || '').trim();
+  if (!requestId) {
+    return {
+      ok: false,
+      code: 'REQUEST_ID_REQUIRED',
+      message: 'A non-empty requestId is required to resend an approval request.',
+    };
+  }
+
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(LOCK_TIMEOUT_MS);
+  } catch (lockErr) {
+    return {
+      ok: false,
+      code: 'BUSY',
+      message: 'The signup service is busy handling another request. Please try again in a moment.',
+    };
+  }
+
+  try {
+    var ss = getSpreadsheet_();
+    var reqSheet = ss.getSheetByName(SHEET_NAMES.SIGNUP_REQUESTS);
+    var tokenSheet = ss.getSheetByName(SHEET_NAMES.APPROVAL_TOKENS);
+    var auditSheet = ss.getSheetByName(SHEET_NAMES.AUDIT_LOGS);
+
+    if (!reqSheet || !tokenSheet) {
+      return {
+        ok: false,
+        code: 'SETUP_INCOMPLETE',
+        message: 'Spreadsheet tabs are not initialized. Run setupSpreadsheet() first.',
+      };
+    }
+
+    var reqEntry = findSignupRequestById_(reqSheet, requestId);
+    if (!reqEntry) {
+      safeAuditLog_(auditSheet, 'approval_request_resend_failed', requestId, actorEmail, {
+        source: source,
+        reason: 'request_not_found',
+      });
+      return {
+        ok: false,
+        code: 'REQUEST_NOT_FOUND',
+        requestId: requestId,
+        message: 'No signup request was found with request ID "' + requestId + '".',
+      };
+    }
+
+    var req = reqEntry.record;
+    var currentStatus = normalizeStatus_(req.status);
+    if (currentStatus !== 'PENDING') {
+      appendAuditLog_(auditSheet, 'approval_request_resend_failed', req.request_id, actorEmail, {
+        source: source,
+        reason: 'not_pending',
+        currentStatus: currentStatus,
+      });
+      return {
+        ok: false,
+        code: 'NOT_PENDING',
+        requestId: req.request_id,
+        status: currentStatus,
+        message: 'Only PENDING signup requests can be resent. Current status is ' + currentStatus + '.',
+      };
+    }
+
+    var role = normalizeRole_(req.requested_role) || req.requested_role;
+    var approver = resolveApproverForRole_(role, cfg);
+    var previousApprovers = parseEmailList_(req.assigned_approver_emails);
+    var nowIso = new Date().toISOString();
+
+    if (!approver.configured || approver.emails.length === 0) {
+      var noApproverErr = 'No approver email is configured in Script Properties for role "' + role + '".';
+      req.assigned_approver_label = '';
+      req.assigned_approver_emails = '';
+      req.approval_email_status = 'not_configured';
+      req.approval_email_error = noApproverErr;
+      req.updated_at = nowIso;
+      updateRowFromRecord_(reqSheet, reqEntry.rowIndex, SIGNUP_HEADERS, req);
+      appendAuditLog_(auditSheet, 'approval_request_resend_failed', req.request_id, actorEmail, {
+        source: source,
+        requestedRole: role,
+        recipients: [],
+        previousApprovers: previousApprovers,
+        approvalEmailStatus: 'not_configured',
+        error: noApproverErr,
+      });
+      return {
+        ok: false,
+        code: 'NO_APPROVER_CONFIGURED',
+        requestId: req.request_id,
+        status: 'PENDING',
+        approvalEmailSent: false,
+        approvalEmailStatus: 'not_configured',
+        approvalEmailError: noApproverErr,
+        message: noApproverErr,
+      };
+    }
+
+    if (!isValidWebAppUrl_(cfg.webAppUrl)) {
+      var badUrlErr = 'WEB_APP_URL is not configured with a valid Apps Script HTTPS /exec URL.';
+      req.assigned_approver_label = approver.label;
+      req.assigned_approver_emails = approver.emails.join(',');
+      req.approval_email_status = 'not_configured';
+      req.approval_email_error = badUrlErr;
+      req.updated_at = nowIso;
+      updateRowFromRecord_(reqSheet, reqEntry.rowIndex, SIGNUP_HEADERS, req);
+      appendAuditLog_(auditSheet, 'approval_request_resend_failed', req.request_id, actorEmail, {
+        source: source,
+        requestedRole: role,
+        recipients: approver.emails,
+        previousApprovers: previousApprovers,
+        approvalEmailStatus: 'not_configured',
+        error: badUrlErr,
+      });
+      return {
+        ok: false,
+        code: 'CONFIG_ERROR',
+        requestId: req.request_id,
+        status: 'PENDING',
+        approvalEmailSent: false,
+        approvalEmailStatus: 'not_configured',
+        approvalEmailError: badUrlErr,
+        message: badUrlErr,
+      };
+    }
+
+    // Check MailApp daily quota BEFORE invalidating existing unused tokens so
+    // live links in an approver's inbox are preserved if quota is exhausted.
+    var remainingQuota = 0;
+    try {
+      remainingQuota = MailApp.getRemainingDailyQuota();
+    } catch (quotaErr) {
+      var quotaCheckErr = 'Unable to check Apps Script daily email quota: ' + safeErrorMessage_(quotaErr);
+      req.assigned_approver_label = approver.label;
+      req.assigned_approver_emails = approver.emails.join(',');
+      req.approval_email_status = 'failed';
+      req.approval_email_error = quotaCheckErr;
+      req.updated_at = nowIso;
+      updateRowFromRecord_(reqSheet, reqEntry.rowIndex, SIGNUP_HEADERS, req);
+      appendAuditLog_(auditSheet, 'approval_request_resend_failed', req.request_id, actorEmail, {
+        source: source,
+        requestedRole: role,
+        recipients: approver.emails,
+        previousApprovers: previousApprovers,
+        approvalEmailStatus: 'failed',
+        error: quotaCheckErr,
+      });
+      return {
+        ok: false,
+        code: 'EMAIL_SEND_FAILED',
+        requestId: req.request_id,
+        status: 'PENDING',
+        assignedApproverLabel: approver.label,
+        assignedApproverEmails: approver.emails,
+        approvalEmailSent: false,
+        approvalEmailStatus: 'failed',
+        approvalEmailError: quotaCheckErr,
+        message: quotaCheckErr,
+      };
+    }
+
+    if (remainingQuota < approver.emails.length) {
+      var quotaMsg =
+        'Apps Script daily email quota is insufficient (' + remainingQuota + ' remaining; need ' + approver.emails.length + '). Existing unused links were left unchanged.';
+      req.assigned_approver_label = approver.label;
+      req.assigned_approver_emails = approver.emails.join(',');
+      req.approval_email_status = 'quota_exceeded';
+      req.approval_email_error = quotaMsg;
+      req.updated_at = nowIso;
+      updateRowFromRecord_(reqSheet, reqEntry.rowIndex, SIGNUP_HEADERS, req);
+      appendAuditLog_(auditSheet, 'approval_request_resend_failed', req.request_id, actorEmail, {
+        source: source,
+        requestedRole: role,
+        recipients: approver.emails,
+        previousApprovers: previousApprovers,
+        remainingQuota: remainingQuota,
+        approvalEmailStatus: 'quota_exceeded',
+        error: quotaMsg,
+      });
+      return {
+        ok: false,
+        code: 'QUOTA_EXCEEDED',
+        requestId: req.request_id,
+        status: 'PENDING',
+        assignedApproverLabel: approver.label,
+        assignedApproverEmails: approver.emails,
+        approvalEmailSent: false,
+        approvalEmailStatus: 'quota_exceeded',
+        approvalEmailError: quotaMsg,
+        message: quotaMsg,
+      };
+    }
+
+    // Invalidate all older unused tokens for this request BEFORE issuing fresh replacements.
+    var invalidatedCount = invalidateTokensForRequest_(
+      tokenSheet,
+      req.request_id,
+      nowIso,
+      'superseded_by_resend:' + actorEmail
+    );
+
+    // Issue fresh CSPRNG approve/reject tokens (only SHA-256 hashes are written to the Sheet).
+    var tokenPair = createApprovalTokenPair_(
+      tokenSheet,
+      req.request_id,
+      approver.emails,
+      cfg.tokenTtlHours,
+      nowIso
+    );
+
+    var emailResult = sendApprovalRequestEmail_({
+      webAppUrl: cfg.webAppUrl,
+      approverLabel: approver.label,
+      approverEmails: approver.emails,
+      requestId: req.request_id,
+      displayName: stripFormulaPrefix_(req.display_name),
+      email: normalizeEmail_(req.email),
+      role: role,
+      mobileNumber: stripFormulaPrefix_(req.mobile_number),
+      note: stripFormulaPrefix_(req.note),
+      approveToken: tokenPair.approveToken,
+      rejectToken: tokenPair.rejectToken,
+      ttlHours: cfg.tokenTtlHours,
+      isResend: true,
+    });
+
+    if (emailResult.status !== 'sent') {
+      // Do not leave unsent replacement tokens active if delivery failed.
+      invalidateTokensForRequest_(
+        tokenSheet,
+        req.request_id,
+        nowIso,
+        'send_failed:' + actorEmail
+      );
+    }
+
+    // Preserve status as PENDING and update only the existing row.
+    req.status = 'PENDING';
+    req.assigned_approver_label = approver.label;
+    req.assigned_approver_emails = approver.emails.join(',');
+    req.approval_email_status = emailResult.status;
+    req.approval_email_error = emailResult.error || '';
+    req.updated_at = nowIso;
+    updateRowFromRecord_(reqSheet, reqEntry.rowIndex, SIGNUP_HEADERS, req);
+
+    var sentOk = emailResult.status === 'sent';
+    appendAuditLog_(
+      auditSheet,
+      sentOk ? 'approval_request_resent' : 'approval_request_resend_failed',
+      req.request_id,
+      actorEmail,
+      {
+        source: source,
+        requestedRole: role,
+        recipients: approver.emails,
+        previousApprovers: previousApprovers,
+        invalidatedTokenCount: invalidatedCount,
+        tokenExpiresAt: sentOk ? tokenPair.expiresAt : null,
+        approvalEmailStatus: emailResult.status,
+        error: emailResult.error || null,
+      }
+    );
+
+    if (!sentOk) {
+      return {
+        ok: false,
+        code: emailResult.status === 'quota_exceeded' ? 'QUOTA_EXCEEDED' : 'EMAIL_SEND_FAILED',
+        requestId: req.request_id,
+        status: 'PENDING',
+        email: normalizeEmail_(req.email),
+        displayName: stripFormulaPrefix_(req.display_name),
+        requestedRole: role,
+        assignedApproverLabel: approver.label,
+        assignedApproverEmails: approver.emails,
+        invalidatedTokenCount: invalidatedCount,
+        approvalEmailSent: false,
+        approvalEmailStatus: emailResult.status,
+        approvalEmailError: emailResult.error || 'Email delivery failed.',
+        message: 'Failed to resend approval email (' + emailResult.status + '): ' + (emailResult.error || 'Unexpected mail error.'),
+      };
+    }
+
+    return {
+      ok: true,
+      code: 'RESENT',
+      requestId: req.request_id,
+      status: 'PENDING',
+      email: normalizeEmail_(req.email),
+      displayName: stripFormulaPrefix_(req.display_name),
+      requestedRole: role,
+      assignedApproverLabel: approver.label,
+      assignedApproverEmails: approver.emails,
+      invalidatedTokenCount: invalidatedCount,
+      tokenExpiresAt: tokenPair.expiresAt,
+      approvalEmailSent: true,
+      approvalEmailStatus: 'sent',
+      approvalEmailError: null,
+      message: 'Approval request resent to ' + approver.emails.join(', ') + '. Earlier unused links have been invalidated.',
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      code: 'SERVER_ERROR',
+      message: 'Unable to resend approval request: ' + safeErrorMessage_(err),
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function isAuthorizedAdminEmail_(email, cfg) {
+  var normalized = normalizeEmail_(email);
+  if (!normalized) return false;
+  return (
+    cfg.ownerEmails.indexOf(normalized) !== -1 ||
+    cfg.adminEmails.indexOf(normalized) !== -1
+  );
 }
 
 function handleReviewPageGet_(rawToken) {
@@ -887,10 +1316,16 @@ function sendApprovalRequestEmail_(params) {
   var rejectUrl = params.webAppUrl + '?action=review&token=' + encodeURIComponent(params.rejectToken);
   var roleLabel = ROLE_LABELS[params.role] || params.role;
 
-  var subject = '[WTMG] Approval request: ' + params.displayName + ' (' + roleLabel + ')';
+  var isResend = params.isResend === true;
+  var subject = isResend
+    ? '[WTMG] Approval request (Resent): ' + params.displayName + ' (' + roleLabel + ')'
+    : '[WTMG] Approval request: ' + params.displayName + ' (' + roleLabel + ')';
+  var introLine = isResend
+    ? 'An administrator resent this pending WTMG signup request. Any earlier approval links for this request have been deactivated.'
+    : 'A new WTMG member verified their Google identity and is waiting for your approval.';
   var plainBody =
     'Hello ' + params.approverLabel + ',\n\n' +
-    'A new WTMG member verified their Google identity and is waiting for your approval.\n\n' +
+    introLine + '\n\n' +
     'Request ID: ' + params.requestId + '\n' +
     'Name: ' + params.displayName + '\n' +
     'Verified Google Email: ' + params.email + '\n' +
@@ -904,8 +1339,8 @@ function sendApprovalRequestEmail_(params) {
 
   var htmlBody =
     '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#111827;line-height:1.5;max-width:560px;margin:0 auto;padding:24px">' +
-    '<h2 style="margin:0 0 12px;color:#0A6670;">WTMG Access Request</h2>' +
-    '<p>Hello <strong>' + escapeHtml_(params.approverLabel) + '</strong>, a new member signed in with Google and is awaiting approval.</p>' +
+    '<h2 style="margin:0 0 12px;color:#0A6670;">' + (isResend ? 'WTMG Access Request (Resent)' : 'WTMG Access Request') + '</h2>' +
+    '<p>Hello <strong>' + escapeHtml_(params.approverLabel) + '</strong>, ' + escapeHtml_(introLine) + '</p>' +
     '<table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;border-top:1px solid #EAECF0;border-bottom:1px solid #EAECF0;">' +
     '<tr><td style="padding:6px 0;color:#475467;">Request ID</td><td style="padding:6px 0;font-weight:bold;">' + escapeHtml_(params.requestId) + '</td></tr>' +
     '<tr><td style="padding:6px 0;color:#475467;">Name</td><td style="padding:6px 0;font-weight:bold;">' + escapeHtml_(params.displayName) + '</td></tr>' +
@@ -997,6 +1432,7 @@ function getConfig_() {
   var props = PropertiesService.getScriptProperties();
   var allowedClientIds = parseList_(props.getProperty('ALLOWED_GOOGLE_CLIENT_IDS'));
   var ownerEmails = parseEmailList_(props.getProperty('OWNER_EMAILS'));
+  var adminEmails = parseEmailList_(props.getProperty('ADMIN_EMAILS'));
   var webAppUrl = String(props.getProperty('WEB_APP_URL') || '').trim().replace(/\/+$/, '');
   var spreadsheetId = String(props.getProperty('SPREADSHEET_ID') || '').trim();
   var defaultApproverEmail = parseEmailList_(props.getProperty('DEFAULT_APPROVER_EMAIL'));
@@ -1038,6 +1474,7 @@ function getConfig_() {
   return {
     allowedClientIds: allowedClientIds,
     ownerEmails: ownerEmails,
+    adminEmails: adminEmails,
     webAppUrl: webAppUrl,
     spreadsheetId: spreadsheetId,
     roleApproverMap: roleApproverMap,
@@ -1120,7 +1557,8 @@ function rowToRecord_(headers, rowValues) {
 
 function recordToRow_(headers, rec) {
   return headers.map(function (h) {
-    return sanitizeSheetCell_(rec[h] === undefined || rec[h] === null ? '' : rec[h]);
+    var raw = rec[h] === undefined || rec[h] === null ? '' : rec[h];
+    return sanitizeSheetCell_(stripFormulaPrefix_(raw));
   });
 }
 
@@ -1212,16 +1650,19 @@ function findTokenByHash_(tokenSheet, targetHash) {
 
 function invalidateTokensForRequest_(tokenSheet, requestId, nowIso, usedBy) {
   var lastRow = tokenSheet.getLastRow();
-  if (lastRow < 2) return;
+  if (lastRow < 2) return 0;
   var values = tokenSheet.getRange(2, 1, lastRow - 1, TOKEN_HEADERS.length).getValues();
+  var count = 0;
   for (var i = 0; i < values.length; i++) {
     var rec = rowToRecord_(TOKEN_HEADERS, values[i]);
     if (rec.request_id === requestId && !rec.used_at) {
       rec.used_at = nowIso;
       rec.used_by = usedBy;
       updateRowFromRecord_(tokenSheet, i + 2, TOKEN_HEADERS, rec);
+      count++;
     }
   }
+  return count;
 }
 
 function appendAuditLog_(auditSheet, eventType, requestId, actorEmail, details) {

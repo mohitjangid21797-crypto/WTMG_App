@@ -13,12 +13,15 @@ function createMockGasEnv({
   tokenInfoHandler = null,
   mailQuota = 100,
   mailThrows = false,
+  activeUserEmail = '',
 } = {}) {
   const scriptProps = new Map(Object.entries(props));
   const sheets = new Map();
   const sentEmails = [];
   let lockCount = 0;
   let currentQuota = mailQuota;
+  let shouldMailThrow = mailThrows;
+  let currentActiveUser = activeUserEmail;
 
   class MockRange {
     constructor(sheet, row, col, numRows, numCols) {
@@ -136,10 +139,15 @@ function createMockGasEnv({
     MailApp: {
       getRemainingDailyQuota: () => currentQuota,
       sendEmail: (msg) => {
-        if (mailThrows) throw new Error('Simulated MailApp failure');
+        if (shouldMailThrow) throw new Error('Simulated MailApp failure');
         sentEmails.push(msg);
         currentQuota = Math.max(0, currentQuota - 1);
       },
+    },
+    Session: {
+      getActiveUser: () => ({
+        getEmail: () => currentActiveUser,
+      }),
     },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'SHA-256' },
@@ -184,9 +192,19 @@ function createMockGasEnv({
     ctx: sandbox,
     sheets,
     sentEmails,
+    setProp: (k, v) => {
+      if (v === null || v === undefined) scriptProps.delete(k);
+      else scriptProps.set(k, String(v));
+    },
     getQuota: () => currentQuota,
     setQuota: (q) => {
       currentQuota = q;
+    },
+    setMailThrows: (flag) => {
+      shouldMailThrow = flag;
+    },
+    setActiveUser: (email) => {
+      currentActiveUser = email;
     },
     getLockCount: () => lockCount,
     postJson: (body) => {
@@ -517,5 +535,273 @@ describe('WTMG Google Apps Script + Sheets Auth Backend', () => {
     assert.equal(noRoleRes.ok, false);
     assert.equal(noRoleRes.code, 'ROLE_REQUIRED');
     assert.equal(env.sheets.get('SignupRequests').rows.length, 1);
+  });
+
+  it('enforces admin auth, blocks forbidden fields/non-pending/missing requests, replaces tokens, and resends to updated recipients', () => {
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const ownerToken = makeFakeToken('sub-owner');
+    const nonAdminToken = makeFakeToken('sub-random');
+
+    const env = createMockGasEnv({
+      props: baseProps({
+        OWNER_EMAILS: 'mohit.admin@example.edu',
+        ADMIN_EMAILS: 'ops.admin@example.edu',
+        ROLE_APPROVER_MAP_JSON: JSON.stringify({
+          phd: { label: 'PhD Approvers', emails: ['anshulyadav.iitr@gmail.com'] },
+        }),
+      }),
+      activeUserEmail: 'mohit.admin@example.edu',
+      tokenInfoHandler: makeTokenVerifier({
+        [ownerToken]: {
+          status: 200,
+          body: {
+            iss: 'https://accounts.google.com',
+            aud: CLIENT_ID,
+            exp,
+            email_verified: 'true',
+            sub: 'sub-owner',
+            email: 'mohit.admin@example.edu',
+            name: 'Owner Admin',
+          },
+        },
+        [nonAdminToken]: {
+          status: 200,
+          body: {
+            iss: 'https://accounts.google.com',
+            aud: CLIENT_ID,
+            exp,
+            email_verified: 'true',
+            sub: 'sub-random',
+            email: 'random.user@example.edu',
+            name: 'Random User',
+          },
+        },
+      }),
+    });
+    env.ctx.setupSpreadsheet();
+
+    // Create initial pending request routed only to anshulyadav.iitr@gmail.com
+    const created = env.postJson({
+      action: 'googleAuth',
+      idToken: makeFakeToken('sub-meera'),
+      requestedRole: 'phd',
+      mobileNumber: '+91 98765 43210',
+      note: 'Initial note',
+    });
+    assert.equal(created.ok, true);
+    assert.equal(created.status, 'PENDING');
+    assert.equal(env.sentEmails.length, 1);
+    assert.equal(env.sentEmails[0].to, 'anshulyadav.iitr@gmail.com');
+    const oldApproveTok = extractTokenFromEmail(env.sentEmails[0].body, 'Approve');
+    const oldRejectTok = extractTokenFromEmail(env.sentEmails[0].body, 'Reject');
+
+    // GET never resends emails
+    const getRes = env.get({ action: 'resendApprovalRequest', requestId: created.requestId });
+    assert.doesNotMatch(getRes, /RESENT/);
+    assert.equal(env.sentEmails.length, 1);
+
+    // Reject missing ID token
+    const noAuth = env.postJson({
+      action: 'resendApprovalRequest',
+      requestId: created.requestId,
+    });
+    assert.equal(noAuth.ok, false);
+    assert.equal(noAuth.code, 'ID_TOKEN_REQUIRED');
+
+    // Reject forbidden client-supplied recipient override
+    const forbiddenRes = env.postJson({
+      action: 'resendApprovalRequest',
+      idToken: ownerToken,
+      requestId: created.requestId,
+      recipients: ['evil@example.com'],
+    });
+    assert.equal(forbiddenRes.ok, false);
+    assert.equal(forbiddenRes.code, 'FORBIDDEN_FIELDS');
+
+    // Reject non-admin verified Google user
+    const unauth = env.postJson({
+      action: 'resendApprovalRequest',
+      idToken: nonAdminToken,
+      requestId: created.requestId,
+    });
+    assert.equal(unauth.ok, false);
+    assert.equal(unauth.code, 'UNAUTHORIZED_ADMIN');
+
+    // Reject missing requestId & unknown requestId
+    assert.equal(
+      env.postJson({ action: 'resendApprovalRequest', idToken: ownerToken }).code,
+      'REQUEST_ID_REQUIRED'
+    );
+    assert.equal(
+      env.postJson({ action: 'resendApprovalRequest', idToken: ownerToken, requestId: 'req_missing' }).code,
+      'REQUEST_NOT_FOUND'
+    );
+
+    // Update ROLE_APPROVER_MAP_JSON to include BOTH anshulyadav.iitr@gmail.com and reaquaflow@gmail.com
+    env.setProp(
+      'ROLE_APPROVER_MAP_JSON',
+      JSON.stringify({
+        phd: {
+          label: 'PhD Approvers',
+          emails: ['anshulyadav.iitr@gmail.com', 'reaquaflow@gmail.com'],
+        },
+      })
+    );
+
+    // Insufficient quota preserves existing unused tokens and reports failure honestly
+    env.setQuota(1);
+    const quotaFail = env.postJson({
+      action: 'resendApprovalRequest',
+      idToken: ownerToken,
+      requestId: created.requestId,
+    });
+    assert.equal(quotaFail.ok, false);
+    assert.equal(quotaFail.code, 'QUOTA_EXCEEDED');
+    assert.equal(quotaFail.approvalEmailSent, false);
+    assert.match(env.get({ action: 'review', token: oldApproveTok }), /Confirm Member Approval/i);
+
+    // MailApp send failure invalidates newly issued unsent tokens and reports failure accurately
+    env.setQuota(20);
+    env.setMailThrows(true);
+    const sendFail = env.postJson({
+      action: 'resendApprovalRequest',
+      idToken: ownerToken,
+      requestId: created.requestId,
+    });
+    assert.equal(sendFail.ok, false);
+    assert.equal(sendFail.code, 'EMAIL_SEND_FAILED');
+    assert.equal(sendFail.approvalEmailSent, false);
+    assert.equal(env.sentEmails.length, 1);
+
+    // Successful resend sends to BOTH recipients, invalidates old links, updates row in place, logs audit
+    env.setMailThrows(false);
+    const resent = env.postJson({
+      action: 'resendApprovalRequest',
+      idToken: ownerToken,
+      requestId: created.requestId,
+    });
+    assert.equal(resent.ok, true);
+    assert.equal(resent.code, 'RESENT');
+    assert.equal(resent.status, 'PENDING');
+    assert.equal(resent.approvalEmailSent, true);
+    assert.deepEqual(resent.assignedApproverEmails, [
+      'anshulyadav.iitr@gmail.com',
+      'reaquaflow@gmail.com',
+    ]);
+    assert.equal(env.sentEmails.length, 2);
+    assert.equal(
+      env.sentEmails[1].to,
+      'anshulyadav.iitr@gmail.com,reaquaflow@gmail.com'
+    );
+    assert.match(env.sentEmails[1].subject, /Resent/i);
+    assert.doesNotMatch(env.sentEmails[1].body, /'\+91/);
+
+    // No duplicate row created; existing row updated with both approver emails & status stays PENDING
+    const reqRows = env.sheets.get('SignupRequests').rows;
+    assert.equal(reqRows.length, 2);
+    assert.equal(reqRows[1][8], 'PENDING');
+    assert.equal(reqRows[1][10], 'anshulyadav.iitr@gmail.com,reaquaflow@gmail.com');
+    assert.equal(reqRows[1][11], 'sent');
+
+    // Old links are invalidated
+    assert.match(env.get({ action: 'review', token: oldApproveTok }), /Already Used/i);
+    assert.match(env.get({ action: 'review', token: oldRejectTok }), /Already Used/i);
+
+    // New tokens are stored ONLY as SHA-256 hashes (never raw tokens in Sheets or AuditLogs)
+    const newApproveTok = extractTokenFromEmail(env.sentEmails[1].body, 'Approve');
+    const allTokenText = JSON.stringify(env.sheets.get('ApprovalTokens').rows);
+    const allAuditText = JSON.stringify(env.sheets.get('AuditLogs').rows);
+    assert.doesNotMatch(allTokenText, new RegExp(newApproveTok));
+    assert.doesNotMatch(allAuditText, new RegExp(newApproveTok));
+    assert.match(allAuditText, /approval_request_resent/);
+    assert.match(allAuditText, /reaquaflow@gmail\.com/);
+
+    // Editor helper blocks non-admin and succeeds for owner
+    env.setActiveUser('not-admin@example.edu');
+    assert.equal(env.ctx.resendPendingRequestAsOwner(created.requestId).code, 'UNAUTHORIZED_ADMIN');
+    env.setActiveUser('mohit.admin@example.edu');
+    const editorResent = env.ctx.resendPendingRequestAsOwner(created.requestId);
+    assert.equal(editorResent.ok, true);
+    assert.equal(env.sentEmails.length, 3);
+    assert.equal(env.sentEmails[2].to, 'anshulyadav.iitr@gmail.com,reaquaflow@gmail.com');
+
+    // Newly added recipient reaquaflow@gmail.com can approve using the latest token
+    const latestApproveTok = extractTokenFromEmail(env.sentEmails[2].body, 'Approve');
+    const approveHtml = env.postForm({
+      action: 'confirmDecision',
+      token: latestApproveTok,
+      decision: 'APPROVE',
+      approverEmail: 'reaquaflow@gmail.com',
+      approvedRole: 'phd',
+    });
+    assert.match(approveHtml, /Request Approved/i);
+
+    // Non-pending (APPROVED) request can no longer be resent
+    const afterApproved = env.postJson({
+      action: 'resendApprovalRequest',
+      idToken: ownerToken,
+      requestId: created.requestId,
+    });
+    assert.equal(afterApproved.ok, false);
+    assert.equal(afterApproved.code, 'NOT_PENDING');
+    assert.equal(afterApproved.status, 'APPROVED');
+    assert.equal(env.getLockCount(), 0);
+  });
+
+  it('returns NO_APPROVER_CONFIGURED when role, default, and owner approvers are empty on resend', () => {
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const adminToken = makeFakeToken('sub-admin');
+    const env = createMockGasEnv({
+      props: baseProps({
+        OWNER_EMAILS: '',
+        ADMIN_EMAILS: 'ops.admin@example.edu',
+        DEFAULT_APPROVER_EMAIL: '',
+        ROLE_APPROVER_MAP_JSON: JSON.stringify({
+          phd: { label: 'PhD Approvers', emails: ['anshulyadav.iitr@gmail.com'] },
+        }),
+      }),
+      tokenInfoHandler: makeTokenVerifier({
+        [adminToken]: {
+          status: 200,
+          body: {
+            iss: 'https://accounts.google.com',
+            aud: CLIENT_ID,
+            exp,
+            email_verified: 'true',
+            sub: 'sub-admin',
+            email: 'ops.admin@example.edu',
+            name: 'Ops Admin',
+          },
+        },
+      }),
+    });
+    env.ctx.setupSpreadsheet();
+    const created = env.postJson({
+      action: 'googleAuth',
+      idToken: makeFakeToken('sub-meera'),
+      requestedRole: 'phd',
+    });
+    assert.equal(created.ok, true);
+
+    env.setProp('ROLE_APPROVER_MAP_JSON', '{}');
+    const noApproverRes = env.postJson({
+      action: 'resendApprovalRequest',
+      idToken: adminToken,
+      requestId: created.requestId,
+    });
+    assert.equal(noApproverRes.ok, false);
+    assert.equal(noApproverRes.code, 'NO_APPROVER_CONFIGURED');
+    assert.equal(noApproverRes.approvalEmailSent, false);
+    assert.equal(env.sentEmails.length, 1);
+
+    // Adding OWNER_EMAILS fallback lets resend succeed
+    env.setProp('OWNER_EMAILS', 'mohit.admin@example.edu');
+    const fallbackRes = env.postJson({
+      action: 'resendApprovalRequest',
+      idToken: adminToken,
+      requestId: created.requestId,
+    });
+    assert.equal(fallbackRes.ok, true);
+    assert.deepEqual(fallbackRes.assignedApproverEmails, ['mohit.admin@example.edu']);
   });
 });
