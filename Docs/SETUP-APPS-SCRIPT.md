@@ -103,8 +103,9 @@ Example `ROLE_APPROVER_MAP_JSON`:
 Replace the angle-bracket placeholders with **your own** deployed `/exec` URL and OAuth Client IDs. Do **not** commit real private URLs or secrets to source control.
 
 ### Android (Recommended — full native `idToken` support)
+No `WTMG_SERVER_URL` is needed to test Google Apps Script signup/login:
 ```bash
-flutter run \
+flutter run --release \
   --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec \
   --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com
 ```

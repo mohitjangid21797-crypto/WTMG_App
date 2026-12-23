@@ -43,9 +43,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _submit(AppState appState) async {
+    if (!appState.hasEmailPasswordServerConfigured) {
+      setState(() {
+        _infoText = null;
+        _errorText =
+            'Email/password sign-up requires WTMG_SERVER_URL. You can request access using Google Apps Script by tapping Continue with Google below.';
+      });
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _errorText = null;
+      _infoText = null;
       _submitting = true;
     });
 
@@ -102,16 +111,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
     setState(() => _googleSubmitting = false);
     switch (res.status) {
       case GoogleAuthStatus.approved:
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).popUntil((route) => route.isFirst);
-        }
-        return;
       case GoogleAuthStatus.pending:
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res.message)),
-        );
-        Navigator.of(context)
-            .pushReplacementNamed(RouteNames.authPendingApproval);
+      case GoogleAuthStatus.rejected:
+        final isRootShell =
+            ModalRoute.of(context)?.settings.name == RouteNames.home;
+        if (!isRootShell) {
+          Navigator.of(context)
+              .pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
+        }
         return;
       case GoogleAuthStatus.cancelled:
         setState(() {
@@ -132,7 +139,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
           _errorText = res.message;
         });
         return;
-      case GoogleAuthStatus.rejected:
       case GoogleAuthStatus.configurationError:
       case GoogleAuthStatus.networkError:
       case GoogleAuthStatus.platformUnsupported:

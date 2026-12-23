@@ -113,6 +113,15 @@ class _SignInScreenState extends State<SignInScreen> {
       return;
     }
 
+    if (!appState.hasEmailPasswordServerConfigured) {
+      setState(() {
+        _infoText = null;
+        _errorText =
+            'Email/password login requires WTMG_SERVER_URL. You can test Google sign-in right away with Continue with Google below.';
+      });
+      return;
+    }
+
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_selectedRank == null) {
       setState(() => _errorText = 'Please select your role.');
@@ -160,6 +169,15 @@ class _SignInScreenState extends State<SignInScreen> {
         _isSignUpMode = true;
         _errorText = null;
         _infoText = null;
+      });
+      return;
+    }
+
+    if (!appState.hasEmailPasswordServerConfigured) {
+      setState(() {
+        _infoText = null;
+        _errorText =
+            'Email/password sign-up requires WTMG_SERVER_URL. To request access through Google Apps Script, choose your role and tap Continue with Google below.';
       });
       return;
     }
@@ -243,24 +261,19 @@ class _SignInScreenState extends State<SignInScreen> {
 
     switch (result.status) {
       case GoogleAuthStatus.approved:
-        _passwordController.clear();
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).popUntil((route) => route.isFirst);
-        }
-        return;
       case GoogleAuthStatus.pending:
-        _passwordController.clear();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result.message)),
-        );
-        Navigator.of(context)
-            .pushReplacementNamed(RouteNames.authPendingApproval);
-        return;
       case GoogleAuthStatus.rejected:
-        setState(() {
-          _errorText = result.message;
-          _infoText = null;
-        });
+        _passwordController.clear();
+        // If SignInScreen is hosted inside AppShell's root route, AppShell
+        // rebuilds automatically to Dashboard / PendingApprovalScreen /
+        // _BlockedAccountView. Otherwise return to the root shell cleanly so
+        // AppShell is never replaced or bypassed.
+        final isRootShell =
+            ModalRoute.of(context)?.settings.name == RouteNames.home;
+        if (!isRootShell) {
+          Navigator.of(context)
+              .pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
+        }
         return;
       case GoogleAuthStatus.roleRequired:
         if (result.email.isNotEmpty) {
@@ -591,7 +604,9 @@ class _SignInScreenState extends State<SignInScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'The server routes your request to the configured approver for your selected role after email verification. Dashboard access stays blocked until approved.',
+                                      appState.hasEmailPasswordServerConfigured
+                                          ? 'New requests stay PENDING until an assigned approver confirms access. Google sign-up uses Apps Script directly; email/password sign-up uses WTMG_SERVER_URL.'
+                                          : 'Select your role and tap Continue with Google to request access via Apps Script approval (no WTMG email/password server required).',
                                       style:
                                           theme.textTheme.bodySmall?.copyWith(
                                         color: AppColors.mutedText(isDark),
@@ -750,7 +765,10 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Google sign-in verifies your email identity only. New accounts stay PENDING until an assigned approver confirms access.',
+                            appState.isAppsScriptConfigured &&
+                                    !appState.hasEmailPasswordServerConfigured
+                                ? 'Uses Google Apps Script approval directly (no WTMG email/password server needed). New accounts stay PENDING until approved.'
+                                : 'Google sign-in verifies your email identity only. New accounts stay PENDING until an assigned approver confirms access.',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: AppColors.mutedText(isDark),
                               height: 1.3,

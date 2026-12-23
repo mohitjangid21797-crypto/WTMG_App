@@ -34,11 +34,15 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
           _statusNote = res.message;
         }
       });
-      if ((res.isApproved ||
-              res.isRejected ||
-              res.status == GoogleAuthStatus.roleRequired) &&
-          Navigator.of(context).canPop()) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
+      if (res.isApproved ||
+          res.isRejected ||
+          res.status == GoogleAuthStatus.roleRequired) {
+        final isRootShell =
+            ModalRoute.of(context)?.settings.name == RouteNames.home;
+        if (!isRootShell) {
+          Navigator.of(context)
+              .pushNamedAndRemoveUntil(RouteNames.home, (route) => false);
+        }
       }
       return;
     }
@@ -215,10 +219,18 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                   onPressed: _checking
                       ? null
                       : () async {
+                          final isRootShell =
+                              ModalRoute.of(context)?.settings.name ==
+                                  RouteNames.home;
                           final navigator = Navigator.of(context);
                           await appState.signOut();
                           if (!mounted) return;
-                          navigator.pushReplacementNamed(RouteNames.authSignIn);
+                          if (!isRootShell) {
+                            navigator.pushNamedAndRemoveUntil(
+                              RouteNames.home,
+                              (route) => false,
+                            );
+                          }
                         },
                   child: const Text('Sign In / Use Different Account'),
                 ),

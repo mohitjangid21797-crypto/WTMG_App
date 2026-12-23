@@ -97,6 +97,12 @@ class AppState extends ChangeNotifier {
       !_isGoogleAppsScriptMode &&
       _serverUrl.trim().isNotEmpty &&
       _serverUrl != localModeServerMarker;
+  bool get hasEmailPasswordServerConfigured {
+    final active = _serverUrl.trim();
+    if (active.isNotEmpty && active != localModeServerMarker) return true;
+    final builtIn = defaultServerUrl.trim();
+    return builtIn.isNotEmpty && builtIn != localModeServerMarker;
+  }
   bool get hasWorkspaceConfigured =>
       isServerConfigured ||
       _isGoogleAppsScriptMode ||
