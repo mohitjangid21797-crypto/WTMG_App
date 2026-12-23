@@ -5,6 +5,7 @@ import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/models/academic_rank.dart';
 import '../../data/models/account_status.dart';
+import '../../data/services/apps_script_auth_service.dart';
 import '../../state/app_state.dart';
 
 /// Modern Login / Sign Up entry screen replacing the legacy Setup Workspace view.
@@ -33,6 +34,7 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _isSignUpMode = false;
   bool _obscurePassword = true;
   bool _submitting = false;
+  bool _googleSubmitting = false;
   bool _initialized = false;
   String? _errorText;
   String? _infoText;
@@ -201,6 +203,86 @@ class _SignInScreenState extends State<SignInScreen> {
       SnackBar(content: Text(result.message)),
     );
     Navigator.of(context).pushReplacementNamed(RouteNames.authConfirmEmail);
+  }
+
+  Future<void> _handleGoogleSignIn(AppState appState) async {
+    if (_submitting || _googleSubmitting) return;
+
+    final mobileErr = _isSignUpMode ? _validateMobile(_mobileController.text) : null;
+    if (mobileErr != null) {
+      setState(() {
+        _errorText = mobileErr;
+        _infoText = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _errorText = null;
+      _infoText = null;
+      _googleSubmitting = true;
+    });
+
+    final result = await appState.signInWithGoogleAppsScript(
+      requestedRole: _selectedRank,
+      mobileNumber: _mobileController.text.trim(),
+      note: _noteController.text.trim(),
+    );
+
+    if (!mounted) return;
+    setState(() => _googleSubmitting = false);
+
+    switch (result.status) {
+      case GoogleAuthStatus.approved:
+        _passwordController.clear();
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
+        return;
+      case GoogleAuthStatus.pending:
+        _passwordController.clear();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.message)),
+        );
+        Navigator.of(context)
+            .pushReplacementNamed(RouteNames.authPendingApproval);
+        return;
+      case GoogleAuthStatus.rejected:
+        setState(() {
+          _errorText = result.message;
+          _infoText = null;
+        });
+        return;
+      case GoogleAuthStatus.roleRequired:
+        if (result.email.isNotEmpty) {
+          _emailController.text = result.email;
+        }
+        if (result.displayName.isNotEmpty &&
+            _nameController.text.trim().isEmpty) {
+          _nameController.text = result.displayName;
+        }
+        setState(() {
+          _isSignUpMode = true;
+          _infoText = null;
+          _errorText = result.message;
+        });
+        return;
+      case GoogleAuthStatus.cancelled:
+        setState(() {
+          _errorText = null;
+          _infoText = result.message;
+        });
+        return;
+      case GoogleAuthStatus.configurationError:
+      case GoogleAuthStatus.networkError:
+      case GoogleAuthStatus.platformUnsupported:
+      case GoogleAuthStatus.error:
+        setState(() {
+          _infoText = null;
+          _errorText = result.message;
+        });
+        return;
+    }
   }
 
   void _handleEnterDemo(AppState appState) {
@@ -602,14 +684,71 @@ class _SignInScreenState extends State<SignInScreen> {
                             ),
                             const SizedBox(height: 10),
                             OutlinedButton.icon(
-                              onPressed: _submitting
+                              onPressed: (_submitting || _googleSubmitting)
                                   ? null
                                   : () => _handleLogin(appState),
                               icon: const Icon(Icons.login_rounded),
                               label: const Text('Login'),
                             ),
                           ],
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Divider(
+                                  height: 1,
+                                  color: AppColors.border(isDark),
+                                ),
+                              ),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 10),
+                                child: Text(
+                                  'or with Google',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: AppColors.mutedText(isDark),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: Divider(
+                                  height: 1,
+                                  color: AppColors.border(isDark),
+                                ),
+                              ),
+                            ],
+                          ),
                           const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: (_submitting || _googleSubmitting)
+                                ? null
+                                : () => _handleGoogleSignIn(appState),
+                            icon: _googleSubmitting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                    ),
+                                  )
+                                : const Icon(Icons.account_circle_outlined),
+                            label: Text(
+                              _googleSubmitting
+                                  ? 'Verifying with Google...'
+                                  : 'Continue with Google',
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Google sign-in verifies your email identity only. New accounts stay PENDING until an assigned approver confirms access.',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: AppColors.mutedText(isDark),
+                              height: 1.3,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 10),
                           Wrap(
                             alignment: WrapAlignment.center,
                             spacing: 6,

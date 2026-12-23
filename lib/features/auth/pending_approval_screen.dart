@@ -22,6 +22,22 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
       _checking = true;
       _statusNote = null;
     });
+    if (appState.isGoogleAppsScriptPending) {
+      final res = await appState.refreshGoogleApprovalStatus();
+      if (!mounted) return;
+      setState(() {
+        _checking = false;
+        if (res.isApproved) {
+          _statusNote = 'Your account has been approved! Entering workspace...';
+        } else {
+          _statusNote = res.message;
+        }
+      });
+      if (res.isApproved && Navigator.of(context).canPop()) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+      return;
+    }
     if (appState.sessionToken != null) {
       await appState.refreshSessionStatus();
       if (!mounted) return;
@@ -77,14 +93,18 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                 const SizedBox(height: 8),
                 Text(
                   appState.pendingApprovalEmailSent
-                      ? 'Your email is verified and the backend confirmed sending an approval email to ${appState.pendingApproverLabel.isNotEmpty ? appState.pendingApproverLabel : 'your assigned approver'}. Access to the workspace stays blocked until approved.'
+                      ? 'Your request is saved and the backend confirmed sending an approval email to ${appState.pendingApproverLabel.isNotEmpty ? appState.pendingApproverLabel : 'your assigned approver'}. Access to the workspace stays blocked until approved.'
                       : appState.pendingApprovalEmailStatus == 'approver_not_configured'
-                          ? 'Your email is verified and your request is saved, but no approver email is configured on the server for this role yet.'
-                          : appState.pendingApprovalEmailStatus == 'mail_not_configured'
-                              ? 'Your email is verified and your request is saved, but no approval email was sent because server email delivery is not configured yet.'
-                              : appState.pendingApprovalEmailStatus == 'delivery_failed'
-                                  ? 'Your email is verified and your request is saved, but sending the approval email failed. Contact your administrator to review your request.'
-                                  : 'Your request is pending approval. Access to the workspace stays blocked until an authorized approver activates your account.',
+                          ? 'Your request is saved, but no approver email is configured for this role yet.'
+                          : appState.pendingApprovalEmailStatus == 'mail_not_configured' ||
+                                  appState.pendingApprovalEmailStatus == 'not_configured'
+                              ? 'Your request is saved, but no approval email was sent because email delivery is not configured yet.'
+                              : appState.pendingApprovalEmailStatus == 'quota_exceeded'
+                                  ? 'Your request is saved, but the daily Apps Script email quota was reached so no approval email was sent.'
+                                  : appState.pendingApprovalEmailStatus == 'delivery_failed' ||
+                                          appState.pendingApprovalEmailStatus == 'failed'
+                                      ? 'Your request is saved, but sending the approval email failed. Contact your administrator to review your request.'
+                                      : 'Your request is pending approval. Access to the workspace stays blocked until an authorized approver activates your account.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: AppColors.mutedText(isDark),
                   ),
@@ -92,6 +112,7 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                 ),
                 if ((pendingEmail ?? '').isNotEmpty ||
                     requestedRank != null ||
+                    appState.pendingRequestId.isNotEmpty ||
                     (appState.pendingMobileNumber ?? '').isNotEmpty ||
                     appState.pendingApproverLabel.isNotEmpty) ...[
                   const SizedBox(height: 16),
@@ -105,6 +126,16 @@ class _PendingApprovalScreenState extends State<PendingApprovalScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (appState.pendingRequestId.isNotEmpty) ...[
+                          Text(
+                            'Request ID: ${appState.pendingRequestId}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.mutedText(isDark),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                        ],
                         if ((pendingEmail ?? '').isNotEmpty)
                           Text(
                             'Account: $pendingEmail',

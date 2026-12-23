@@ -4,6 +4,7 @@ import '../../core/layout/content_width.dart';
 import '../../core/navigation/route_names.dart';
 import '../../core/widgets/app_card.dart';
 import '../../data/models/academic_rank.dart';
+import '../../data/services/apps_script_auth_service.dart';
 import '../../state/app_state.dart';
 
 class SignUpScreen extends StatefulWidget {
@@ -68,6 +69,46 @@ class _SignUpScreenState extends State<SignUpScreen> {
       SnackBar(content: Text(res.message)),
     );
     Navigator.of(context).pushReplacementNamed(RouteNames.authConfirmEmail);
+  }
+
+  Future<void> _handleGoogleSignUp(AppState appState) async {
+    if (_submitting) return;
+    final mobile = _mobileController.text.trim();
+    if (mobile.isNotEmpty) {
+      final digits = mobile.replaceAll(RegExp(r'\D'), '');
+      if (!RegExp(r'^[+\d\s\-()]{7,24}$').hasMatch(mobile) ||
+          digits.length < 7 ||
+          digits.length > 15) {
+        setState(() => _errorText = 'Enter a valid mobile number (7-15 digits).');
+        return;
+      }
+    }
+    setState(() {
+      _errorText = null;
+      _submitting = true;
+    });
+    final res = await appState.signInWithGoogleAppsScript(
+      requestedRole: _selectedRank,
+      mobileNumber: mobile,
+      note: _noteController.text.trim(),
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (res.status == GoogleAuthStatus.approved) {
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+      return;
+    }
+    if (res.status == GoogleAuthStatus.pending) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res.message)),
+      );
+      Navigator.of(context)
+          .pushReplacementNamed(RouteNames.authPendingApproval);
+      return;
+    }
+    setState(() => _errorText = res.message);
   }
 
   @override
@@ -250,6 +291,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ? 'Submitting Request...'
                           : 'Submit Registration',
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed:
+                        _submitting ? null : () => _handleGoogleSignUp(appState),
+                    icon: const Icon(Icons.account_circle_outlined),
+                    label: const Text('Continue with Google'),
                   ),
                   const SizedBox(height: 8),
                   TextButton(

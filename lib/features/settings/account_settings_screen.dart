@@ -234,9 +234,11 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                     Text(
                       appState.isDemoMode
                           ? 'Mode: Local demo session (not authenticated, no server connected)'
-                          : (isServerMode
-                              ? 'Server: ${appState.serverUrl}'
-                              : 'Mode: Local offline workspace (server features inactive)'),
+                          : appState.isGoogleAppsScriptMode
+                              ? 'Mode: Google OAuth + Apps Script (approval verified by Sheet backend)'
+                              : (isServerMode
+                                  ? 'Server: ${appState.serverUrl}'
+                                  : 'Mode: Local offline workspace (server features inactive)'),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.mutedText(isDark),
                       ),
@@ -263,6 +265,25 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                               },
                         icon: const Icon(Icons.sync_rounded, size: 18),
                         label: const Text('Refresh Server Status & Sync'),
+                      ),
+                    ] else if (appState.isGoogleAppsScriptMode) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () async {
+                                setState(() => _busy = true);
+                                final res = await appState
+                                    .refreshGoogleApprovalStatus();
+                                if (mounted) {
+                                  setState(() {
+                                    _busy = false;
+                                    _feedback = res.message;
+                                  });
+                                }
+                              },
+                        icon: const Icon(Icons.sync_rounded, size: 18),
+                        label: const Text('Refresh Approval Status'),
                       ),
                     ],
                   ],

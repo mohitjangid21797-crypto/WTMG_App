@@ -13,6 +13,7 @@ import '../data/models/task_comment.dart';
 import '../data/models/task_priority.dart';
 import '../data/models/task_status.dart';
 import '../data/models/work_list.dart';
+import '../data/services/apps_script_auth_service.dart';
 import '../data/services/google_drive_backup_service.dart';
 import '../data/services/wtmg_api_client.dart';
 import 'demo_user_state.dart';
@@ -24,8 +25,10 @@ class AppState extends ChangeNotifier {
   AppState({
     SessionStorage? sessionStorage,
     WtmgApiClient? apiClient,
+    AppsScriptAuthService? appsScriptAuthService,
   })  : _storage = sessionStorage ?? PlatformSessionStorage(),
-        _api = apiClient ?? WtmgApiClient() {
+        _api = apiClient ?? WtmgApiClient(),
+        _appsScriptAuth = appsScriptAuthService ?? AppsScriptAuthService() {
     userState.addListener(_relay);
     taskState.addListener(_relay);
     listState.addListener(_relay);
@@ -38,6 +41,7 @@ class AppState extends ChangeNotifier {
 
   final SessionStorage _storage;
   final WtmgApiClient _api;
+  final AppsScriptAuthService _appsScriptAuth;
 
   final DemoUserState userState = DemoUserState();
   final TaskState taskState = TaskState();
@@ -52,6 +56,9 @@ class AppState extends ChangeNotifier {
   bool _isSyncing = false;
   bool _isLocalWorkspaceMode = false;
   bool _isDemoMode = false;
+  bool _isGoogleAppsScriptMode = false;
+  bool _isGoogleAppsScriptPending = false;
+  String _pendingRequestId = '';
   String _savedServerUrlBeforeDemo = '';
   String? _statusMessage;
   String? _pendingEmail;
@@ -79,12 +86,21 @@ class AppState extends ChangeNotifier {
   bool get isSyncing => _isSyncing;
   bool get isLocalWorkspaceMode => _isLocalWorkspaceMode;
   bool get isDemoMode => _isDemoMode;
+  bool get isGoogleAppsScriptMode => _isGoogleAppsScriptMode;
+  bool get isGoogleAppsScriptPending => _isGoogleAppsScriptPending;
+  bool get isAppsScriptConfigured => _appsScriptAuth.isConfigured;
+  String get appsScriptUrl => _appsScriptAuth.scriptUrl;
+  String get pendingRequestId => _pendingRequestId;
   bool get isServerConfigured =>
       !_isDemoMode &&
+      !_isGoogleAppsScriptMode &&
       _serverUrl.trim().isNotEmpty &&
       _serverUrl != localModeServerMarker;
   bool get hasWorkspaceConfigured =>
-      isServerConfigured || _isLocalWorkspaceMode || _isDemoMode;
+      isServerConfigured ||
+      _isGoogleAppsScriptMode ||
+      _isLocalWorkspaceMode ||
+      _isDemoMode;
   String get workspaceAccountEmail {
     final configured = userState.groupDetails.workspaceEmail.trim();
     if (configured.isNotEmpty) return configured;
@@ -332,6 +348,8 @@ class AppState extends ChangeNotifier {
     }
     _isDemoMode = true;
     _isLocalWorkspaceMode = true;
+    _isGoogleAppsScriptMode = false;
+    _isGoogleAppsScriptPending = false;
     _serverUrl = '';
     _sessionToken = null;
     _accountState = AccountState.signedOut;
@@ -362,6 +380,8 @@ class AppState extends ChangeNotifier {
     _savedServerUrlBeforeDemo = '';
     _isDemoMode = false;
     _isLocalWorkspaceMode = false;
+    _isGoogleAppsScriptMode = false;
+    _isGoogleAppsScriptPending = false;
     _sessionToken = null;
     _accountState = AccountState.signedOut;
     _statusMessage = null;
@@ -390,6 +410,8 @@ class AppState extends ChangeNotifier {
     required String department,
   }) async {
     _isDemoMode = false;
+    _isGoogleAppsScriptMode = false;
+    _isGoogleAppsScriptPending = false;
     _savedServerUrlBeforeDemo = '';
     _isLocalWorkspaceMode = true;
     _serverUrl = '';
@@ -432,6 +454,8 @@ class AppState extends ChangeNotifier {
 
     _serverUrl = candidateServer;
     _isDemoMode = false;
+    _isGoogleAppsScriptMode = false;
+    _isGoogleAppsScriptPending = false;
     _savedServerUrlBeforeDemo = '';
     _isLocalWorkspaceMode = false;
     await _storage.writeServerUrl(candidateServer);
@@ -516,6 +540,8 @@ class AppState extends ChangeNotifier {
 
   void _clearPendingRegistrationState() {
     _pendingMobileNumber = null;
+    _pendingRequestId = '';
+    _isGoogleAppsScriptPending = false;
     _pendingApproverLabel = '';
     _pendingApproverConfigured = false;
     _pendingMailConfigured = false;
@@ -524,6 +550,104 @@ class AppState extends ChangeNotifier {
     _pendingApprovalEmailSent = false;
     _pendingApprovalEmailStatus = '';
     _pendingApprovalEmailReason = null;
+  }
+
+  /// Signs in with Google OAuth and validates approval strictly against the
+  /// configured Google Apps Script + Google Sheets backend.
+  /// Never trusts local state or grants admin roles client-side.
+  Future<GoogleAuthFlowResult> signInWithGoogleAppsScript({
+    AcademicRank? requestedRole,
+    String mobileNumber = '',
+    String note = '',
+    bool interactive = true,
+    bool statusOnly = false,
+  }) async {
+    final result = await _appsScriptAuth.signInAndVerify(
+      requestedRole: requestedRole,
+      mobileNumber: mobileNumber,
+      note: note,
+      interactive: interactive,
+      statusOnly: statusOnly,
+    );
+    _applyGoogleAppsScriptResult(result);
+    notifyListeners();
+    return result;
+  }
+
+  /// Re-checks the applicant's status against Google Apps Script using a fresh
+  /// Google ID token. Dashboard stays locked unless Apps Script returns APPROVED.
+  Future<GoogleAuthFlowResult> refreshGoogleApprovalStatus() async {
+    return signInWithGoogleAppsScript(
+      requestedRole: _pendingRequestedRank,
+      interactive: true,
+      statusOnly: true,
+    );
+  }
+
+  void _applyGoogleAppsScriptResult(GoogleAuthFlowResult result) {
+    if (result.status == GoogleAuthStatus.cancelled ||
+        result.status == GoogleAuthStatus.configurationError ||
+        result.status == GoogleAuthStatus.networkError ||
+        result.status == GoogleAuthStatus.platformUnsupported ||
+        result.status == GoogleAuthStatus.roleRequired ||
+        result.status == GoogleAuthStatus.error) {
+      if (result.email.isNotEmpty) {
+        _pendingEmail = result.email;
+      }
+      _statusMessage = result.message;
+      return;
+    }
+
+    _isDemoMode = false;
+    _savedServerUrlBeforeDemo = '';
+    _isLocalWorkspaceMode = false;
+    _sessionToken = null;
+    _pendingEmail = result.email.isNotEmpty ? result.email : _pendingEmail;
+    _pendingMobileNumber =
+        result.mobileNumber.isNotEmpty ? result.mobileNumber : _pendingMobileNumber;
+    _pendingRequestedRank = result.requestedRole ?? _pendingRequestedRank;
+    _pendingRequestId = result.requestId;
+    _pendingApproverLabel = result.assignedApproverLabel;
+    _pendingApproverConfigured = result.assignedApproverLabel.isNotEmpty;
+    _pendingMailConfigured = result.approvalEmailStatus != 'not_configured';
+    _pendingApprovalEmailSent = result.approvalEmailSent;
+    _pendingApprovalEmailStatus = result.approvalEmailStatus;
+    _pendingApprovalEmailReason = result.approvalEmailError;
+    _statusMessage = result.message;
+
+    if (result.isApproved && result.user != null) {
+      _isGoogleAppsScriptMode = true;
+      _isGoogleAppsScriptPending = false;
+      _accountState = AccountState.approved;
+      userState.applyServerUserSession(
+        currentUser: result.user!,
+        groupDetails: userState.groupDetails.copyWith(
+          workspaceEmail: result.user!.emailPlaceholder,
+        ),
+      );
+      taskState.replaceState(tasks: const [], comments: const []);
+      listState.replaceState(
+        lists: const [],
+        categories: const [],
+        projects: const [],
+      );
+      _lastSyncedAt = DateTime.now();
+      return;
+    }
+
+    if (result.isRejected) {
+      _isGoogleAppsScriptMode = false;
+      _isGoogleAppsScriptPending = false;
+      _accountState = AccountState.rejected;
+      userState.clearSessionUsers();
+      return;
+    }
+
+    // Pending approval — strictly block dashboard entry.
+    _isGoogleAppsScriptMode = false;
+    _isGoogleAppsScriptPending = true;
+    _accountState = AccountState.approvalPending;
+    userState.clearSessionUsers();
   }
 
   Future<
@@ -859,8 +983,12 @@ class AppState extends ChangeNotifier {
       exitDemoMode();
       return;
     }
+    final wasGoogleMode = _isGoogleAppsScriptMode || _isGoogleAppsScriptPending;
     final token = _sessionToken;
     final srv = _serverUrl;
+    if (wasGoogleMode) {
+      await _appsScriptAuth.signOut();
+    }
     if (isServerConfigured && token != null && token.isNotEmpty) {
       try {
         await _api.logout(serverUrl: srv, token: token, allDevices: allDevices);
@@ -879,6 +1007,8 @@ class AppState extends ChangeNotifier {
     }
     _isLocalWorkspaceMode = false;
     _isDemoMode = false;
+    _isGoogleAppsScriptMode = false;
+    _isGoogleAppsScriptPending = false;
     _savedServerUrlBeforeDemo = '';
     _accountState = AccountState.signedOut;
     _statusMessage = null;
@@ -1231,7 +1361,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _persistWorkspaceCache() async {
-    if (_isDemoMode) return;
+    if (_isDemoMode || _isGoogleAppsScriptMode) return;
     try {
       if (!userState.hasUsers) return;
       await _storage.writeCachedWorkspaceJson(exportWorkspaceJson());
