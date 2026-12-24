@@ -138,26 +138,39 @@ Use this procedure whenever you update `ROLE_APPROVER_MAP_JSON` or `DEFAULT_APPR
 
 ## 4. Exact Flutter Run & Build Commands
 
-Replace the angle-bracket placeholders with **your own** deployed `/exec` URL and OAuth Client IDs. Do **not** commit real private URLs or secrets to source control.
+The project's deployed Android Apps Script HTTPS `/exec` URL is stored in `config/android-release.json` (`WTMG_APPS_SCRIPT_URL`) so Android release builds receive it consistently via `--dart-define-from-file`. Never commit OAuth client secrets, private keys, or admin tokens to source control.
+
+> **Why not `android/app/build.gradle.kts`?** `lib/data/services/apps_script_auth_service.dart` reads `WTMG_APPS_SCRIPT_URL` at Dart compile time via `String.fromEnvironment('WTMG_APPS_SCRIPT_URL')`, which is evaluated by the Dart compiler (`--dart-define` / `--dart-define-from-file`) rather than Gradle `defaultConfig` / `BuildConfig`. Validation remains strict: if a build omits `WTMG_APPS_SCRIPT_URL` or supplies a non-HTTPS/non-`/exec` URL, the app continues to show the configuration error.
 
 ### Android (Recommended — full native `idToken` support)
-No `WTMG_SERVER_URL` is needed to test Google Apps Script signup/login:
+No `WTMG_SERVER_URL` is needed to test Google Apps Script signup/login. Supply your **Web application** OAuth Client ID via `WTMG_GOOGLE_SERVER_CLIENT_ID` (required on Android for Google Sign-In to issue an ID token):
+
+**PowerShell (build & install release APK):**
+```powershell
+flutter build apk --release `
+  --dart-define-from-file=config/android-release.json `
+  --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com
+
+adb install -r build\app\outputs\flutter-apk\app-release.apk
+```
+*(You can also run directly on a connected Android device with `flutter run --release --dart-define-from-file=config/android-release.json --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com`.)*
+
+**Bash (run / release APK):**
 ```bash
 flutter run --release \
-  --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec \
+  --dart-define-from-file=config/android-release.json \
   --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com
 ```
-Release APK:
 ```bash
 flutter build apk --release \
-  --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec \
+  --dart-define-from-file=config/android-release.json \
   --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com
 ```
 
 ### iOS / macOS
 ```bash
 flutter run -d ios \
-  --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec \
+  --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycbyiR4qc6Di_YP7uz2RSPFsAjcwEMHTIjRb0TAiv1N0VktKltnOxw_WrqMsMPov0-O_ycw/exec \
   --dart-define=WTMG_GOOGLE_CLIENT_ID=<IOS_CLIENT_ID>.apps.googleusercontent.com \
   --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com
 ```
@@ -166,15 +179,15 @@ flutter run -d ios \
 ### Flutter Web
 ```bash
 flutter run -d chrome --web-port=3000 \
-  --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec \
+  --dart-define=WTMG_APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycbyiR4qc6Di_YP7uz2RSPFsAjcwEMHTIjRb0TAiv1N0VktKltnOxw_WrqMsMPov0-O_ycw/exec \
   --dart-define=WTMG_GOOGLE_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com
 ```
 > **Web `google_sign_in ^6.2.2` caveat:** On some browsers/configurations, `google_sign_in_web` 6.x `signIn()` returns an `accessToken` without an `idToken`. WTMG intentionally **refuses** to skip ID token validation; if you see `ID_TOKEN_MISSING` on Web, test on Android/iOS or upgrade Web sign-in to render Google Identity Services' `renderButton()` / One Tap button that emits a signed `idToken`.
 
 ### Where to insert your values
 - **Never** edit `lib/data/services/apps_script_auth_service.dart` to hardcode URLs or IDs.
-- Always pass them at build/run time via `--dart-define`:
-  - `WTMG_APPS_SCRIPT_URL`: your deployed `https://script.google.com/macros/s/.../exec` URL (not `/dev`).
+- Always pass them at build/run time via `--dart-define-from-file` / `--dart-define`:
+  - `WTMG_APPS_SCRIPT_URL`: already set in `config/android-release.json` to your deployed HTTPS `/exec` URL (`https://script.google.com/macros/s/AKfycbyiR4qc6Di_YP7uz2RSPFsAjcwEMHTIjRb0TAiv1N0VktKltnOxw_WrqMsMPov0-O_ycw/exec`).
   - `WTMG_GOOGLE_SERVER_CLIENT_ID`: your **Web application** OAuth Client ID (required on Android; optional on iOS/macOS).
   - `WTMG_GOOGLE_CLIENT_ID`: your **iOS**, **macOS**, or **Web** OAuth Client ID (required on those platforms; **do not** pass an iOS/Web client ID as Android `clientId` — the app already omits `clientId` on Android).
 
