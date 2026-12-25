@@ -35,14 +35,14 @@ class LocalBackupFileService {
     final bytes = Uint8List.fromList(utf8.encode(jsonContent));
 
     try {
-      final savedPath = await FilePicker.saveFile(
+      final savedUri = await FilePicker.saveFile(
         dialogTitle: 'Save Workspace Backup',
         fileName: targetName,
         mimeType: 'application/json',
         bytes: bytes,
       );
 
-      if (savedPath == null) {
+      if (savedUri == null) {
         if (kIsWeb) {
           return LocalBackupSaveResult(
             saved: true,
@@ -56,18 +56,23 @@ class LocalBackupFileService {
         );
       }
 
-      // On desktop platforms saveFile returns a path without writing bytes.
-      if (!kIsWeb && savedPath.isNotEmpty) {
-        final file = File(savedPath);
+      final filePath = savedUri.scheme == 'file' ? savedUri.toFilePath() : '';
+
+      // On desktop platforms saveFile returns a file URI without writing bytes.
+      if (!kIsWeb && filePath.isNotEmpty) {
+        final file = File(filePath);
         if (!await file.exists() || await file.length() == 0) {
           await file.writeAsBytes(bytes, flush: true);
         }
       }
 
+      final locationLabel =
+          filePath.isNotEmpty ? filePath : savedUri.toString();
+
       return LocalBackupSaveResult(
         saved: true,
         fileName: targetName,
-        locationLabel: savedPath.isEmpty ? targetName : savedPath,
+        locationLabel: locationLabel.isEmpty ? targetName : locationLabel,
       );
     } on UnsupportedError {
       return _writeToAppDocumentsFallback(targetName, bytes);
