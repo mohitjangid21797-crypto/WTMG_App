@@ -89,11 +89,11 @@ class AppsScriptAuthService {
         _client = httpClient ?? http.Client();
 
   static const String defaultScriptUrl =
-      String.fromEnvironment('WTMG_APPS_SCRIPT_URL');
+      String.fromEnvironment('https://script.google.com/macros/s/AKfycbyiR4qc6Di_YP7uz2RSPFsAjcwEMHTIjRb0TAiv1N0VktKltnOxw_WrqMsMPov0-O_ycw/exec');
   static const String defaultServerClientId =
-      String.fromEnvironment('WTMG_GOOGLE_SERVER_CLIENT_ID');
+      String.fromEnvironment('705264781863-rtmb2l4l7eoto2q73t58s7pkm9ss03pr.apps.googleusercontent.com');
   static const String defaultClientId =
-      String.fromEnvironment('WTMG_GOOGLE_CLIENT_ID');
+      String.fromEnvironment('705264781863-rtmb2l4l7eoto2q73t58s7pkm9ss03pr.apps.googleusercontent.com');
 
   static final RegExp _webAppUrlRegex = RegExp(
     r'^https://script\.google\.com/(?:a/[^/]+/)?macros/s/[A-Za-z0-9_-]+/exec$',
@@ -158,7 +158,7 @@ class AppsScriptAuthService {
       clientId.isNotEmpty ? clientId : serverClientId;
 
   GoogleSignIn _getGoogleSignIn() {
-    if (_injectedGoogleSignIn != null) return _injectedGoogleSignIn!;
+    if (_injectedGoogleSignIn != null) return _injectedGoogleSignIn;
     if (_googleSignInInstance != null) return _googleSignInInstance!;
 
     if (kIsWeb) {

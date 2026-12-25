@@ -1,4 +1,4 @@
-package com.example.wtmg_app
+package com.wtmgapp
 
 import io.flutter.embedding.android.FlutterActivity
 

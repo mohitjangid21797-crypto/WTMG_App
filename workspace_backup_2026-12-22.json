@@ -1,0 +1,164 @@
+{
+  "version": 2,
+  "exportedAt": "2026-12-22T15:59:34.215813Z",
+  "workspaceEmail": "mohitjangid21797@gmail.com",
+  "settings": {
+    "themeMode": "light"
+  },
+  "groupDetails": {
+    "groupName": "Hydrology",
+    "institution": "IIT",
+    "department": "CSE",
+    "policySummary": "Personal lists stay private unless explicitly shared. Work lists may allow visibility to senior academic ranks and direct supervisors. Admin roles manage group settings and categories without automatically exposing someone else's personal or restricted work.",
+    "seniorVisibilityDefault": true,
+    "requireApprovalForNewMembers": true,
+    "workspaceEmail": "mohitjangid21797@gmail.com"
+  },
+  "currentUserId": "usr-local-1797684324242",
+  "users": [
+    {
+      "id": "usr-local-1797684324242",
+      "displayName": "Mohit Suthar",
+      "emailPlaceholder": "mohitjangid21797@gmail.com",
+      "email": "mohitjangid21797@gmail.com",
+      "academicRank": "mtech",
+      "approvedAcademicRank": "mtech",
+      "requestedAcademicRank": "mtech",
+      "adminRoles": [],
+      "avatarColor": 4280110808,
+      "supervisorIds": [],
+      "coSupervisorIds": [],
+      "mentorIds": [],
+      "researchFocus": "Hydrology",
+      "accountStatus": "approved",
+      "approvalStatus": "approved",
+      "emailVerified": false,
+      "isOwner": false,
+      "isDeveloper": false,
+      "isCategoryAdmin": false,
+      "categoryAdminReason": null
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat-78126",
+      "name": "dfjvejfvjehfv",
+      "iconLabel": "modeling",
+      "displayColor": 4280110808,
+      "description": "Workspace task category"
+    }
+  ],
+  "projects": [],
+  "lists": [
+    {
+      "id": "lst-78126",
+      "name": "ejfvefve",
+      "description": "Created from task composer",
+      "type": "work",
+      "ownerId": "usr-local-1797684324242",
+      "categoryId": "cat-78126",
+      "projectId": null,
+      "visibilityLabel": "Work list · Senior & team visibility",
+      "sharedWithUserIds": [],
+      "seniorVisibilityEnabled": true
+    }
+  ],
+  "tasks": [
+    {
+      "id": "tsk-1797954878126",
+      "title": "sdfhbefvberv",
+      "description": "djfvdfnvjef",
+      "listId": "lst-78126",
+      "projectId": null,
+      "ownerId": "usr-local-1797684324242",
+      "status": "blocked",
+      "priority": "medium",
+      "categoryId": "cat-78126",
+      "startDate": "2026-12-22T21:24:38.126175",
+      "dueDate": "2026-12-25T21:24:23.721639",
+      "dueTimeLabel": "17:00",
+      "assigneeIds": [
+        "usr-local-1797684324242"
+      ],
+      "collaboratorIds": [],
+      "reviewerIds": [],
+      "watcherIds": [],
+      "dependencyIds": [],
+      "restricted": false,
+      "progress": 100,
+      "reviewDecision": "pending",
+      "reviewNotes": null
+    }
+  ],
+  "calendarEvents": [
+    {
+      "taskId": "tsk-1797954878126",
+      "title": "sdfhbefvberv",
+      "startDate": "2026-12-22T21:24:38.126175",
+      "dueDate": "2026-12-25T21:24:23.721639",
+      "dueTimeLabel": "17:00",
+      "assigneeIds": [
+        "usr-local-1797684324242"
+      ],
+      "status": "blocked"
+    }
+  ],
+  "comments": [
+    {
+      "id": "cmt-1797954878127",
+      "taskId": "tsk-1797954878126",
+      "authorId": "usr-local-1797684324242",
+      "text": "Created task.",
+      "createdAt": "2026-12-22T21:24:38.127176",
+      "kind": "activity"
+    },
+    {
+      "id": "cmt-1797954884279",
+      "taskId": "tsk-1797954878126",
+      "authorId": "usr-local-1797684324242",
+      "text": "Updated status to Done.",
+      "createdAt": "2026-12-22T21:24:44.279596",
+      "kind": "activity"
+    },
+    {
+      "id": "cmt-1797955115829",
+      "taskId": "tsk-1797954878126",
+      "authorId": "usr-local-1797684324242",
+      "text": "Updated status to To Do.",
+      "createdAt": "2026-12-22T21:28:35.829123",
+      "kind": "activity"
+    },
+    {
+      "id": "cmt-1797955141036",
+      "taskId": "tsk-1797954878126",
+      "authorId": "usr-local-1797684324242",
+      "text": "Updated status to In Progress.",
+      "createdAt": "2026-12-22T21:29:01.036667",
+      "kind": "activity"
+    },
+    {
+      "id": "cmt-1797955142229",
+      "taskId": "tsk-1797954878126",
+      "authorId": "usr-local-1797684324242",
+      "text": "Updated status to In Review.",
+      "createdAt": "2026-12-22T21:29:02.229184",
+      "kind": "activity"
+    },
+    {
+      "id": "cmt-1797955143923",
+      "taskId": "tsk-1797954878126",
+      "authorId": "usr-local-1797684324242",
+      "text": "Updated status to Done.",
+      "createdAt": "2026-12-22T21:29:03.923507",
+      "kind": "activity"
+    },
+    {
+      "id": "cmt-1797955144943",
+      "taskId": "tsk-1797954878126",
+      "authorId": "usr-local-1797684324242",
+      "text": "Updated status to Blocked.",
+      "createdAt": "2026-12-22T21:29:04.943055",
+      "kind": "activity"
+    }
+  ]
+}

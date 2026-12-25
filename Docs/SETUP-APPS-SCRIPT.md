@@ -16,7 +16,7 @@ In [Google Cloud Console](https://console.cloud.google.com/) > **APIs & Services
 
 | Platform | OAuth Client Type in Google Cloud | Extra Native File Setup | `--dart-define` Flag(s) |
 | --- | --- | --- | --- |
-| **Android** | **Android** (`package`: `com.example.wtmg_app` or your `applicationId` + SHA-1) **AND** **Web application** | `android/app/src/main/AndroidManifest.xml` already includes `android.permission.INTERNET` | `WTMG_APPS_SCRIPT_URL` + `WTMG_GOOGLE_SERVER_CLIENT_ID` (**Web Client ID**) |
+| **Android** | **Android** (`applicationId`: `com.wtmgapp` + release/debug SHA-1 as applicable) **AND** **Web application** | `android/app/src/main/AndroidManifest.xml` already includes `android.permission.INTERNET` | `WTMG_APPS_SCRIPT_URL` + `WTMG_GOOGLE_SERVER_CLIENT_ID` (**Web Client ID**) |
 | **iOS** | **iOS** (Bundle ID matching `PRODUCT_BUNDLE_IDENTIFIER`) | Add reversed client ID URL scheme (`CFBundleURLTypes`) + optional `GIDClientID` in `ios/Runner/Info.plist` | `WTMG_APPS_SCRIPT_URL` + `WTMG_GOOGLE_CLIENT_ID` (**iOS Client ID**) *(optional: `WTMG_GOOGLE_SERVER_CLIENT_ID`)* |
 | **macOS** | **iOS** / macOS-compatible OAuth Client ID per `google_sign_in` docs | Add reversed client ID URL scheme (`CFBundleURLTypes`) in `macos/Runner/Info.plist` | `WTMG_APPS_SCRIPT_URL` + `WTMG_GOOGLE_CLIENT_ID` (**macOS Client ID**) *(optional: `WTMG_GOOGLE_SERVER_CLIENT_ID`)* |
 | **Web** | **Web application** (add Authorized JavaScript origins, e.g. `http://localhost:3000`, `https://your-domain.edu`) | No hardcoded client ID required in `web/index.html` when passing `--dart-define=WTMG_GOOGLE_CLIENT_ID=...` | `WTMG_APPS_SCRIPT_URL` + `WTMG_GOOGLE_CLIENT_ID` (**Web Client ID**) |
@@ -147,13 +147,14 @@ No `WTMG_SERVER_URL` is needed to test Google Apps Script signup/login. Supply y
 
 **PowerShell (build & install release APK):**
 ```powershell
-flutter build apk --release `
-  --dart-define-from-file=config/android-release.json `
-  --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com
-
-adb install -r build\app\outputs\flutter-apk\app-release.apk
+flutter build apk --release --dart-define-from-file=config/android-release.json --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=705264781863-rtmb2l4l7eoto2q73t58s7pkm9ss03pr.apps.googleusercontent.com
 ```
-*(You can also run directly on a connected Android device with `flutter run --release --dart-define-from-file=config/android-release.json --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=<WEB_CLIENT_ID>.apps.googleusercontent.com`.)*
+The APK is written to `build\app\outputs\flutter-apk\app-release.apk`. Install it by opening the file on the phone, or use `adb install -r build\app\outputs\flutter-apk\app-release.apk` if Android SDK Platform Tools are installed and `adb` is on `PATH`.
+
+To run directly on a connected Android device:
+```powershell
+flutter run --release --dart-define-from-file=config/android-release.json --dart-define=WTMG_GOOGLE_SERVER_CLIENT_ID=705264781863-rtmb2l4l7eoto2q73t58s7pkm9ss03pr.apps.googleusercontent.com
+```
 
 **Bash (run / release APK):**
 ```bash
