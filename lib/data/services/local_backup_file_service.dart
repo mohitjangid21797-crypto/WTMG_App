@@ -35,11 +35,10 @@ class LocalBackupFileService {
     final bytes = Uint8List.fromList(utf8.encode(jsonContent));
 
     try {
-      final savedPath = await FilePicker.platform.saveFile(
+      final savedPath = await FilePicker.saveFile(
         dialogTitle: 'Save Workspace Backup',
         fileName: targetName,
-        type: FileType.custom,
-        allowedExtensions: const ['json'],
+        mimeType: 'application/json',
         bytes: bytes,
       );
 

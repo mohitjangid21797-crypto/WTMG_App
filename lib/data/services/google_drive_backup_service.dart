@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
+import 'apps_script_auth_service.dart';
 
 /// Exception raised when Google Drive OAuth or API backup operations fail.
 class GoogleDriveBackupException implements Exception {
@@ -85,8 +86,7 @@ class GoogleDriveBackupService {
   GoogleDriveBackupService({
     GoogleSignIn? googleSignIn,
     http.Client? httpClient,
-  })  : _googleSignIn = googleSignIn ??
-            GoogleSignIn(scopes: const [driveFileScope]),
+  })  : _injectedGoogleSignIn = googleSignIn,
         _client = httpClient ?? http.Client();
 
   static const String driveFileScope =
@@ -99,10 +99,25 @@ class GoogleDriveBackupService {
   static const String _appPropertyValue = 'true';
   static const Set<int> supportedVersions = {1, 2};
 
-  final GoogleSignIn _googleSignIn;
+  final GoogleSignIn? _injectedGoogleSignIn;
   final http.Client _client;
+  GoogleSignInAccount? _currentAccount;
+  bool _injectedInitialized = false;
 
-  GoogleSignInAccount? get currentAccount => _googleSignIn.currentUser;
+  GoogleSignIn get _googleSignIn =>
+      _injectedGoogleSignIn ?? GoogleSignIn.instance;
+
+  GoogleSignInAccount? get currentAccount => _currentAccount;
+
+  Future<void> _ensureInitialized() async {
+    if (_injectedGoogleSignIn != null) {
+      if (_injectedInitialized) return;
+      await _injectedGoogleSignIn.initialize();
+      _injectedInitialized = true;
+      return;
+    }
+    await AppsScriptAuthService.initializeSharedGoogleSignIn();
+  }
 
   /// Generates a descriptive backup filename, e.g. `workspace_backup_2026-12-21.json`.
   static String buildBackupFileName({DateTime? now}) {
@@ -204,24 +219,48 @@ class GoogleDriveBackupService {
   /// headers scoped strictly to `drive.file`.
   Future<Map<String, String>> _getAuthHeaders() async {
     try {
-      var account = _googleSignIn.currentUser;
-      account ??= await _googleSignIn.signInSilently();
-      account ??= await _googleSignIn.signIn();
+      await _ensureInitialized();
+      var account = _currentAccount;
       if (account == null) {
+        final lightweight = _googleSignIn.attemptLightweightAuthentication();
+        account = lightweight == null ? null : await lightweight;
+      }
+      if (account == null) {
+        if (!_googleSignIn.supportsAuthenticate()) {
+          throw const GoogleDriveBackupException(
+            'Interactive Google sign-in is not supported via authenticate() on this platform.',
+          );
+        }
+        account = await _googleSignIn.authenticate(
+          scopeHint: const [driveFileScope],
+        );
+      }
+      _currentAccount = account;
+
+      var authorization = await account.authorizationClient
+          .authorizationForScopes(const [driveFileScope]);
+      authorization ??= await account.authorizationClient
+          .authorizeScopes(const [driveFileScope]);
+      final accessToken = authorization.accessToken.trim();
+      if (accessToken.isEmpty) {
+        throw const GoogleDriveBackupException(
+          'Unable to obtain Google Drive access token.',
+        );
+      }
+      return {'Authorization': 'Bearer $accessToken'};
+    } on GoogleDriveBackupException {
+      rethrow;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
         throw const GoogleDriveBackupException(
           'Google sign-in was cancelled.',
           isCancelled: true,
         );
       }
-      final headers = await account.authHeaders;
-      if (headers.isEmpty) {
-        throw const GoogleDriveBackupException(
-          'Unable to obtain Google Drive access token.',
-        );
-      }
-      return headers;
-    } on GoogleDriveBackupException {
-      rethrow;
+      throw GoogleDriveBackupException(
+        'Google OAuth failed (${e.code.name}). Ensure Google Drive API and OAuth credentials '
+        'are configured for this app${e.description != null ? ' (${e.description})' : ''}.',
+      );
     } on Exception catch (e) {
       throw GoogleDriveBackupException(
         'Google OAuth failed. Ensure Google Drive API and OAuth credentials '
@@ -232,6 +271,8 @@ class GoogleDriveBackupService {
 
   Future<void> signOut() async {
     try {
+      _currentAccount = null;
+      await _ensureInitialized();
       await _googleSignIn.signOut();
     } catch (_) {
       // Ignore sign-out errors if no active session exists.

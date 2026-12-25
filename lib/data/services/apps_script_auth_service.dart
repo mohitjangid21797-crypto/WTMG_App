@@ -89,11 +89,11 @@ class AppsScriptAuthService {
         _client = httpClient ?? http.Client();
 
   static const String defaultScriptUrl =
-      String.fromEnvironment('https://script.google.com/macros/s/AKfycbyiR4qc6Di_YP7uz2RSPFsAjcwEMHTIjRb0TAiv1N0VktKltnOxw_WrqMsMPov0-O_ycw/exec');
+      String.fromEnvironment('WTMG_APPS_SCRIPT_URL');
   static const String defaultServerClientId =
-      String.fromEnvironment('705264781863-rtmb2l4l7eoto2q73t58s7pkm9ss03pr.apps.googleusercontent.com');
+      String.fromEnvironment('WTMG_GOOGLE_SERVER_CLIENT_ID');
   static const String defaultClientId =
-      String.fromEnvironment('705264781863-rtmb2l4l7eoto2q73t58s7pkm9ss03pr.apps.googleusercontent.com');
+      String.fromEnvironment('WTMG_GOOGLE_CLIENT_ID');
 
   static final RegExp _webAppUrlRegex = RegExp(
     r'^https://script\.google\.com/(?:a/[^/]+/)?macros/s/[A-Za-z0-9_-]+/exec$',
@@ -118,7 +118,10 @@ class AppsScriptAuthService {
   final String clientId;
   final GoogleSignIn? _injectedGoogleSignIn;
   final http.Client _client;
-  GoogleSignIn? _googleSignInInstance;
+  bool _injectedInitialized = false;
+
+  static bool _sharedInitialized = false;
+  static Future<void>? _sharedInitFuture;
 
   bool get isPlatformSupported {
     if (kIsWeb) return true;
@@ -158,33 +161,78 @@ class AppsScriptAuthService {
       clientId.isNotEmpty ? clientId : serverClientId;
 
   GoogleSignIn _getGoogleSignIn() {
-    if (_injectedGoogleSignIn != null) return _injectedGoogleSignIn;
-    if (_googleSignInInstance != null) return _googleSignInInstance!;
+    return _injectedGoogleSignIn ?? GoogleSignIn.instance;
+  }
 
+  /// Initializes the shared [GoogleSignIn.instance] singleton once for the
+  /// current platform (safe to call from both auth and Drive backup services).
+  static Future<void> initializeSharedGoogleSignIn({
+    String? clientId,
+    String? serverClientId,
+  }) async {
+    if (_sharedInitialized) return;
+    final resolvedClientId = (clientId ?? defaultClientId).trim();
+    final resolvedServerClientId =
+        (serverClientId ?? defaultServerClientId).trim();
+    final effectiveWebClientId = resolvedClientId.isNotEmpty
+        ? resolvedClientId
+        : resolvedServerClientId;
+
+    await (_sharedInitFuture ??= _runInitialize(
+      GoogleSignIn.instance,
+      clientId: resolvedClientId,
+      serverClientId: resolvedServerClientId,
+      effectiveWebClientId: effectiveWebClientId,
+    ).then((_) {
+      _sharedInitialized = true;
+    }).whenComplete(() {
+      _sharedInitFuture = null;
+    }));
+  }
+
+  static Future<void> _runInitialize(
+    GoogleSignIn googleSignIn, {
+    required String clientId,
+    required String serverClientId,
+    required String effectiveWebClientId,
+  }) {
     if (kIsWeb) {
-      _googleSignInInstance = GoogleSignIn(
-        scopes: const ['openid', 'email', 'profile'],
-        clientId:
-            _effectiveWebClientId.isNotEmpty ? _effectiveWebClientId : null,
+      return googleSignIn.initialize(
+        clientId: effectiveWebClientId.isNotEmpty ? effectiveWebClientId : null,
       );
-    } else if (defaultTargetPlatform == TargetPlatform.android) {
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
       // On Android, google_sign_in matches the Android OAuth client by
       // package name + SHA-1 and requires `serverClientId` (the Web OAuth
       // client ID) to issue an ID token. Do NOT pass `clientId` on Android.
-      _googleSignInInstance = GoogleSignIn(
-        scopes: const ['openid', 'email', 'profile'],
-        serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
-      );
-    } else {
-      // iOS / macOS use the platform OAuth client ID and may optionally supply
-      // `serverClientId` (Web client ID) for server audience consistency.
-      _googleSignInInstance = GoogleSignIn(
-        scopes: const ['openid', 'email', 'profile'],
-        clientId: clientId.isNotEmpty ? clientId : null,
+      return googleSignIn.initialize(
         serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
       );
     }
-    return _googleSignInInstance!;
+    // iOS / macOS use the platform OAuth client ID and may optionally supply
+    // `serverClientId` (Web client ID) for server audience consistency.
+    return googleSignIn.initialize(
+      clientId: clientId.isNotEmpty ? clientId : null,
+      serverClientId: serverClientId.isNotEmpty ? serverClientId : null,
+    );
+  }
+
+  Future<void> _ensureInitialized(GoogleSignIn googleSignIn) async {
+    if (_injectedGoogleSignIn != null) {
+      if (_injectedInitialized) return;
+      await _runInitialize(
+        googleSignIn,
+        clientId: clientId,
+        serverClientId: serverClientId,
+        effectiveWebClientId: _effectiveWebClientId,
+      );
+      _injectedInitialized = true;
+      return;
+    }
+    await initializeSharedGoogleSignIn(
+      clientId: clientId,
+      serverClientId: serverClientId,
+    );
   }
 
   GoogleAuthFlowResult? _validatePlatformConfig() {
@@ -193,7 +241,7 @@ class AppsScriptAuthService {
         status: GoogleAuthStatus.platformUnsupported,
         code: 'PLATFORM_UNSUPPORTED',
         message:
-            'Google Sign-In is not natively supported on this desktop platform by google_sign_in 6.x. Use Android, iOS, macOS, or Web, or sign in with email/password.',
+            'Google Sign-In is not natively supported on this desktop platform by google_sign_in. Use Android, iOS, macOS, or Web, or sign in with email/password.',
       );
     }
 
@@ -270,14 +318,41 @@ class AppsScriptAuthService {
     bool usedSilent = false;
 
     try {
+      await _ensureInitialized(googleSignIn);
       if (statusOnly || !interactive) {
-        account = await googleSignIn.signInSilently();
+        final lightweight = googleSignIn.attemptLightweightAuthentication();
+        account = lightweight == null ? null : await lightweight;
         usedSilent = account != null;
       }
       if (account == null && interactive) {
-        account = await googleSignIn.signIn();
+        if (!googleSignIn.supportsAuthenticate()) {
+          return const GoogleAuthFlowResult(
+            status: GoogleAuthStatus.configurationError,
+            code: 'INTERACTIVE_AUTH_UNSUPPORTED',
+            message:
+                'Interactive Google Sign-In is not supported via authenticate() on this platform. Use Android, iOS, macOS, or render a Google Identity Services button on Web.',
+          );
+        }
+        account = await googleSignIn.authenticate(
+          scopeHint: const ['openid', 'email', 'profile'],
+        );
         usedSilent = false;
       }
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        return const GoogleAuthFlowResult(
+          status: GoogleAuthStatus.cancelled,
+          code: 'USER_CANCELLED',
+          message: 'Google sign-in was cancelled.',
+        );
+      }
+      final detail = (e.description ?? '').trim();
+      return GoogleAuthFlowResult(
+        status: GoogleAuthStatus.configurationError,
+        code: 'GOOGLE_SIGN_IN_FAILED',
+        message:
+            'Google Sign-In failed (${e.code.name}${detail.isNotEmpty ? ': $detail' : ''}). Check your OAuth client ID, Android SHA-1 fingerprint, Web authorized origins, or iOS/macOS URL scheme.',
+      );
     } on PlatformException catch (e) {
       final normalizedCode = e.code.trim().toLowerCase();
       if (_cancelCodes.contains(normalizedCode)) {
@@ -312,7 +387,7 @@ class AppsScriptAuthService {
       );
     }
 
-    final tokenResult = await _readIdToken(account);
+    final tokenResult = _readIdToken(account);
     if (tokenResult.error != null) return tokenResult.error!;
 
     var backendResult = await submitIdToken(
@@ -329,15 +404,18 @@ class AppsScriptAuthService {
         backendResult.code == 'TOKEN_EXPIRED') {
       try {
         await googleSignIn.signOut();
-        final freshAccount = await googleSignIn.signIn();
-        if (freshAccount == null) {
+        if (!googleSignIn.supportsAuthenticate()) {
           return const GoogleAuthFlowResult(
-            status: GoogleAuthStatus.cancelled,
-            code: 'USER_CANCELLED',
-            message: 'Google sign-in was cancelled.',
+            status: GoogleAuthStatus.configurationError,
+            code: 'INTERACTIVE_AUTH_UNSUPPORTED',
+            message:
+                'Interactive Google Sign-In is not supported via authenticate() on this platform.',
           );
         }
-        final freshToken = await _readIdToken(freshAccount);
+        final freshAccount = await googleSignIn.authenticate(
+          scopeHint: const ['openid', 'email', 'profile'],
+        );
+        final freshToken = _readIdToken(freshAccount);
         if (freshToken.error != null) return freshToken.error!;
         backendResult = await submitIdToken(
           idToken: freshToken.idToken,
@@ -345,6 +423,20 @@ class AppsScriptAuthService {
           mobileNumber: mobileNumber,
           note: note,
           statusOnly: statusOnly,
+        );
+      } on GoogleSignInException catch (e) {
+        if (e.code == GoogleSignInExceptionCode.canceled) {
+          return const GoogleAuthFlowResult(
+            status: GoogleAuthStatus.cancelled,
+            code: 'USER_CANCELLED',
+            message: 'Google sign-in was cancelled.',
+          );
+        }
+        return GoogleAuthFlowResult(
+          status: GoogleAuthStatus.configurationError,
+          code: 'GOOGLE_SIGN_IN_FAILED',
+          message:
+              'Unable to refresh your Google sign-in token (${e.code.name}).',
         );
       } on PlatformException catch (e) {
         if (_cancelCodes.contains(e.code.trim().toLowerCase())) {
@@ -371,12 +463,12 @@ class AppsScriptAuthService {
     return backendResult;
   }
 
-  Future<({String idToken, GoogleAuthFlowResult? error})> _readIdToken(
+  ({String idToken, GoogleAuthFlowResult? error}) _readIdToken(
     GoogleSignInAccount account,
-  ) async {
+  ) {
     final GoogleSignInAuthentication auth;
     try {
-      auth = await account.authentication;
+      auth = account.authentication;
     } on Exception catch (e) {
       return (
         idToken: '',
@@ -396,7 +488,7 @@ class AppsScriptAuthService {
           status: GoogleAuthStatus.configurationError,
           code: 'ID_TOKEN_MISSING',
           message: kIsWeb
-              ? 'Google did not return an ID token on Web. google_sign_in 6.x on Web may omit idToken during popup signIn(); use Android/iOS or a Google Identity Services button that emits an ID token.'
+              ? 'Google did not return an ID token on Web. Use Android/iOS or a Google Identity Services button that emits an ID token.'
               : 'Google did not return an ID token. Verify WTMG_GOOGLE_SERVER_CLIENT_ID (Android Web Client ID) and your OAuth client configuration.',
         ),
       );
